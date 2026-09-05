@@ -1,106 +1,102 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1520" viewBox="0 0 1240 1520">
-<defs>
-<marker id="open-1e1e1e" markerWidth="13" markerHeight="13" refX="11" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,0 L11,5 L1,10" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
-<marker id="hollow-1e1e1e" markerWidth="16" markerHeight="16" refX="14" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L14,7 L1,13 Z" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" stroke-linejoin="round"/></marker>
-<marker id="open-e03131" markerWidth="13" markerHeight="13" refX="11" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,0 L11,5 L1,10" fill="none" stroke="#e03131" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
-<marker id="hollow-e03131" markerWidth="16" markerHeight="16" refX="14" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L14,7 L1,13 Z" fill="#ffffff" stroke="#e03131" stroke-width="1.8" stroke-linejoin="round"/></marker>
-<marker id="open-f08c00" markerWidth="13" markerHeight="13" refX="11" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,0 L11,5 L1,10" fill="none" stroke="#f08c00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
-<marker id="hollow-f08c00" markerWidth="16" markerHeight="16" refX="14" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L14,7 L1,13 Z" fill="#ffffff" stroke="#f08c00" stroke-width="1.8" stroke-linejoin="round"/></marker>
-<marker id="open-1971c2" markerWidth="13" markerHeight="13" refX="11" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,0 L11,5 L1,10" fill="none" stroke="#1971c2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
-<marker id="hollow-1971c2" markerWidth="16" markerHeight="16" refX="14" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L14,7 L1,13 Z" fill="#ffffff" stroke="#1971c2" stroke-width="1.8" stroke-linejoin="round"/></marker>
-<marker id="open-868e96" markerWidth="13" markerHeight="13" refX="11" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,0 L11,5 L1,10" fill="none" stroke="#868e96" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
-<marker id="hollow-868e96" markerWidth="16" markerHeight="16" refX="14" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L14,7 L1,13 Z" fill="#ffffff" stroke="#868e96" stroke-width="1.8" stroke-linejoin="round"/></marker>
-</defs>
-<rect width="1240" height="1520" fill="#ffffff"/>
-<text x="640.0" y="53.1" font-family="Helvetica,Arial,sans-serif" font-size="26" fill="#1e1e1e" text-anchor="middle" font-weight="bold" font-style="normal">TuitionFinder SG — Use Case Diagram</text>
-<text x="640.0" y="80.9" font-family="Helvetica,Arial,sans-serif" font-size="14" fill="#868e96" text-anchor="middle" font-weight="normal" font-style="italic">SC2006 Lab #1  ·  Initial Use Case Model  ·  v1.0</text>
-<rect x="360" y="110" width="570" height="1120" rx="0" fill="none" stroke="#495057" stroke-width="2" />
-<text x="645.0" y="146.3" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#495057" text-anchor="middle" font-weight="bold" font-style="normal">TuitionFinder SG</text>
-<line x1="360.0" y1="166.0" x2="930.0" y2="166.0" stroke="#495057" stroke-width="1"/>
-<ellipse cx="500.0" cy="227.0" rx="112.0" ry="37.0" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
-<text x="500.0" y="222.9" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">UC-01</text>
-<text x="500.0" y="241.6" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">Register Account</text>
-<ellipse cx="500.0" cy="323.0" rx="112.0" ry="37.0" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
-<text x="500.0" y="318.9" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">UC-02</text>
-<text x="500.0" y="337.6" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">Log In and Log Out</text>
-<ellipse cx="500.0" cy="419.0" rx="112.0" ry="37.0" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
-<text x="500.0" y="414.9" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">UC-03</text>
-<text x="500.0" y="433.6" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">Browse Centres on Map</text>
-<ellipse cx="500.0" cy="515.0" rx="112.0" ry="37.0" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
-<text x="500.0" y="510.9" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">UC-04</text>
-<text x="500.0" y="529.6" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">View Centre Details</text>
-<ellipse cx="500.0" cy="643.0" rx="112.0" ry="37.0" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
-<text x="500.0" y="638.9" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">UC-05</text>
-<text x="500.0" y="657.6" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">Manage Child Profiles</text>
-<ellipse cx="500.0" cy="739.0" rx="112.0" ry="37.0" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
-<text x="500.0" y="734.9" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">UC-06</text>
-<text x="500.0" y="753.6" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">Set Search Preferences</text>
-<ellipse cx="500.0" cy="858.0" rx="126.0" ry="46.0" fill="#ffc9c9" stroke="#e03131" stroke-width="3"/>
-<text x="500.0" y="853.6" font-family="Helvetica,Arial,sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">UC-07</text>
-<text x="500.0" y="873.6" font-family="Helvetica,Arial,sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">Find Matching Centres</text>
-<ellipse cx="500.0" cy="1023.0" rx="112.0" ry="37.0" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
-<text x="500.0" y="1018.9" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">UC-08</text>
-<text x="500.0" y="1037.6" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">Shortlist Centre</text>
-<ellipse cx="500.0" cy="1119.0" rx="112.0" ry="37.0" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
-<text x="500.0" y="1106.4" font-family="Helvetica,Arial,sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">UC-09</text>
-<text x="500.0" y="1123.9" font-family="Helvetica,Arial,sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">Compare Shortlisted</text>
-<text x="500.0" y="1141.4" font-family="Helvetica,Arial,sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">Centres</text>
-<ellipse cx="778.0" cy="713.0" rx="112.0" ry="37.0" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
-<text x="778.0" y="709.1" font-family="Helvetica,Arial,sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">UC-07a</text>
-<text x="778.0" y="726.6" font-family="Helvetica,Arial,sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">Compute Travel Time</text>
-<ellipse cx="778.0" cy="809.0" rx="112.0" ry="37.0" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
-<text x="778.0" y="805.1" font-family="Helvetica,Arial,sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">UC-07b</text>
-<text x="778.0" y="822.6" font-family="Helvetica,Arial,sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal" font-style="normal">Evaluate Match</text>
-<circle cx="190" cy="314.0" r="14.0" fill="none" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="190.0" y1="328.0" x2="190.0" y2="366.0" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="164.0" y1="340.0" x2="216.0" y2="340.0" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="190.0" y1="366.0" x2="170.0" y2="396.0" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="190.0" y1="366.0" x2="210.0" y2="396.0" stroke="#1e1e1e" stroke-width="2"/>
-<text x="190.0" y="423.2" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="bold" font-style="normal">Guest Visitor</text>
-<circle cx="190" cy="814.0" r="14.0" fill="none" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="190.0" y1="828.0" x2="190.0" y2="866.0" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="164.0" y1="840.0" x2="216.0" y2="840.0" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="190.0" y1="866.0" x2="170.0" y2="896.0" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="190.0" y1="866.0" x2="210.0" y2="896.0" stroke="#1e1e1e" stroke-width="2"/>
-<text x="190.0" y="923.2" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="bold" font-style="normal">Parent</text>
-<line x1="190.0" y1="792.0" x2="190.0" y2="450.0" stroke="#1e1e1e" stroke-width="2" marker-end="url(#hollow-1e1e1e)"/>
-<text x="206.0" y="604.5" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#868e96" text-anchor="start" font-weight="normal" font-style="italic">generalises</text>
-<rect x="986" y="300" width="190" height="86" rx="8" fill="none" stroke="#868e96" stroke-width="2" />
-<text x="1081.0" y="331.3" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#868e96" text-anchor="middle" font-weight="normal" font-style="normal">«system»</text>
-<text x="1081.0" y="347.6" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#868e96" text-anchor="middle" font-weight="normal" font-style="normal">Places</text>
-<text x="1081.0" y="363.8" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#868e96" text-anchor="middle" font-weight="normal" font-style="normal">Provider</text>
-<rect x="986" y="676" width="190" height="86" rx="8" fill="none" stroke="#868e96" stroke-width="2" />
-<text x="1081.0" y="707.3" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#868e96" text-anchor="middle" font-weight="normal" font-style="normal">«system»</text>
-<text x="1081.0" y="723.5" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#868e96" text-anchor="middle" font-weight="normal" font-style="normal">Routing</text>
-<text x="1081.0" y="739.8" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#868e96" text-anchor="middle" font-weight="normal" font-style="normal">Provider</text>
-<line x1="216.0" y1="340.0" x2="395.9" y2="240.7" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="216.0" y1="340.0" x2="388.2" y2="325.2" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="216.0" y1="340.0" x2="392.1" y2="409.1" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="216.0" y1="340.0" x2="404.6" y2="495.6" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="216.0" y1="840.0" x2="408.0" y2="664.1" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="216.0" y1="840.0" x2="394.5" y2="751.4" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="216.0" y1="840.0" x2="374.3" y2="855.1" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="216.0" y1="840.0" x2="405.9" y2="1003.0" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="216.0" y1="840.0" x2="420.1" y2="1093.1" stroke="#1e1e1e" stroke-width="2"/>
-<line x1="986.0" y1="343.0" x2="610.7" y2="413.3" stroke="#868e96" stroke-width="2"/>
-<line x1="986.0" y1="343.0" x2="605.6" y2="502.7" stroke="#868e96" stroke-width="2"/>
-<line x1="986.0" y1="719.0" x2="890.0" y2="714.1" stroke="#868e96" stroke-width="2"/>
-<line x1="594.9" y1="827.7" x2="697.0" y2="738.5" stroke="#e03131" stroke-width="2" stroke-dasharray="9 7" marker-end="url(#open-e03131)"/>
-<line x1="620.8" y1="845.0" x2="671.4" y2="820.4" stroke="#e03131" stroke-width="2" stroke-dasharray="9 7" marker-end="url(#open-e03131)"/>
-<text x="650.0" y="718.5" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#e03131" text-anchor="middle" font-weight="normal" font-style="italic">«include»</text>
-<text x="650.0" y="804.5" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#e03131" text-anchor="middle" font-weight="normal" font-style="italic">«include»</text>
-<rect x="360" y="1290" width="816" height="206" rx="8" fill="none" stroke="#868e96" stroke-width="2" />
-<text x="384.0" y="1321.2" font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#1e1e1e" text-anchor="start" font-weight="bold" font-style="normal">Legend</text>
-<ellipse cx="408" cy="1344" rx="22" ry="11" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
-<text x="446.0" y="1348.5" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#1e1e1e" text-anchor="start" font-weight="normal" font-style="normal">Use case</text>
-<ellipse cx="408" cy="1363" rx="22" ry="11" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/>
-<text x="446.0" y="1367.5" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#1e1e1e" text-anchor="start" font-weight="normal" font-style="normal">UC-07 — the core use case the product exists for</text>
-<ellipse cx="408" cy="1382" rx="22" ry="11" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
-<text x="446.0" y="1386.5" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#1e1e1e" text-anchor="start" font-weight="normal" font-style="normal">Included sub-behaviour</text>
-<line x1="386.0" y1="1401.0" x2="430.0" y2="1401.0" stroke="#1e1e1e" stroke-width="2"/>
-<text x="446.0" y="1405.5" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#1e1e1e" text-anchor="start" font-weight="normal" font-style="normal">Association between an actor and a use case</text>
-<line x1="386.0" y1="1420.0" x2="430.0" y2="1420.0" stroke="#1e1e1e" stroke-width="2" marker-end="url(#hollow-1e1e1e)"/>
-<text x="446.0" y="1424.5" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#1e1e1e" text-anchor="start" font-weight="normal" font-style="normal">Generalisation — Parent inherits every Guest Visitor use case</text>
-<line x1="386.0" y1="1439.0" x2="430.0" y2="1439.0" stroke="#e03131" stroke-width="2" stroke-dasharray="9 7" marker-end="url(#open-e03131)"/>
-<text x="446.0" y="1443.5" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#1e1e1e" text-anchor="start" font-weight="normal" font-style="normal">«include» — always executed as part of the base use case</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1330" viewBox="0 0 1120 1330" font-family="Helvetica, Arial, sans-serif">
+<rect width="1120" height="1330" fill="#ffffff"/>
+<defs><marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#6b6b6b" stroke-width="1.6"/></marker><marker id="gen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path d="M0,0 L12,6 L0,12 Z" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/></marker></defs>
+<text x="560.0" y="46" text-anchor="middle" font-size="24" font-weight="600" fill="#1e1e1e">TuitionFinder SG — Use Case Diagram</text>
+<text x="560.0" y="74" text-anchor="middle" font-size="13" fill="#6b6b6b">SC2006 Lab 1  ·  Initial Use Case Model  ·  Version 1.2</text>
+<rect x="290" y="130" width="540" height="880" rx="8" fill="#fafafa" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="560.0" y="156" text-anchor="middle" font-size="15" font-weight="600" fill="#1e1e1e">TuitionFinder SG</text>
+<line x1="179.0" y1="300.5" x2="355.1" y2="212.5" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="179.0" y1="312.3" x2="322.5" y2="284.1" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="179.0" y1="324.2" x2="313.6" y2="338.6" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="179.0" y1="336.0" x2="346.8" y2="404.9" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="179.0" y1="749.4" x2="373.7" y2="596.4" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="179.0" y1="761.2" x2="353.5" y2="677.0" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="179.0" y1="782.8" x2="311.1" y2="792.2" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="179.0" y1="773.7" x2="598.6" y2="706.3" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="179.0" y1="803.7" x2="363.3" y2="915.6" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="881.0" y1="214.8" x2="528.6" y2="188.2" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="881.0" y1="225.9" x2="528.0" y2="255.8" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="881.0" y1="419.6" x2="522.4" y2="365.5" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="881.0" y1="430.7" x2="531.0" y2="434.0" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="888.4" y1="473.0" x2="470.9" y2="764.5" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="881.0" y1="870.0" x2="811.0" y2="870.0" stroke="#6b6b6b" stroke-width="1.3"/>
+<line x1="511.2" y1="822.8" x2="608.8" y2="847.2" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="560.0" y="814.0" text-anchor="middle" font-size="11.5" fill="#1e1e1e" paint-order="stroke" stroke="#ffffff" stroke-width="4">«include»</text>
+<text x="560.0" y="828.0" text-anchor="middle" font-size="11.5" fill="#1e1e1e" paint-order="stroke" stroke="#ffffff" stroke-width="4">{exact origin set}</text>
+<line x1="479.2" y1="833.8" x2="640.8" y2="926.2" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="560.0" y="866.0" text-anchor="middle" font-size="11.5" fill="#1e1e1e" paint-order="stroke" stroke="#ffffff" stroke-width="4">«include»</text>
+<line x1="659.2" y1="652.8" x2="460.8" y2="472.2" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="560.0" y="541.5" text-anchor="middle" font-size="11.5" fill="#1e1e1e" paint-order="stroke" stroke="#ffffff" stroke-width="4">«extend»</text>
+<text x="560.0" y="555.5" text-anchor="middle" font-size="11.5" fill="#1e1e1e" paint-order="stroke" stroke="#ffffff" stroke-width="4">{Centre actions}</text>
+<line x1="625.0" y1="719.5" x2="495.0" y2="770.5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="560.0" y="724.0" text-anchor="middle" font-size="11.5" fill="#1e1e1e" paint-order="stroke" stroke="#ffffff" stroke-width="4">«extend»</text>
+<text x="560.0" y="738.0" text-anchor="middle" font-size="11.5" fill="#1e1e1e" paint-order="stroke" stroke="#ffffff" stroke-width="4">{Result actions}</text>
+<ellipse cx="420" cy="180" rx="105" ry="34" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="420" y="176.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">UC-01</text>
+<text x="420" y="191.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1e1e1e">Register Account</text>
+<ellipse cx="420" cy="265" rx="105" ry="34" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="420" y="261.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">UC-02</text>
+<text x="420" y="276.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1e1e1e">Log In and Log Out</text>
+<ellipse cx="420" cy="350" rx="105" ry="34" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="420" y="346.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">UC-03</text>
+<text x="420" y="361.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1e1e1e">Browse Centres on Map</text>
+<ellipse cx="420" cy="435" rx="105" ry="34" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="420" y="431.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">UC-04</text>
+<text x="420" y="446.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1e1e1e">View Centre Details</text>
+<ellipse cx="420" cy="560" rx="105" ry="34" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="420" y="556.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">UC-05</text>
+<text x="420" y="571.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1e1e1e">Manage Child Profiles</text>
+<ellipse cx="420" cy="645" rx="105" ry="34" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="420" y="641.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">UC-06</text>
+<text x="420" y="656.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1e1e1e">Set Search Preferences</text>
+<ellipse cx="420" cy="800" rx="105" ry="34" fill="#fff4d6" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="420" y="796.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">UC-07</text>
+<text x="420" y="811.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1e1e1e">Find Matching Centres</text>
+<ellipse cx="420" cy="950" rx="105" ry="34" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="420" y="939.0" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">UC-09</text>
+<text x="420" y="954.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1e1e1e">Compare Shortlisted</text>
+<text x="420" y="969.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1e1e1e">Centres</text>
+<ellipse cx="700" cy="690" rx="105" ry="34" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="700" y="686.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">UC-08</text>
+<text x="700" y="701.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1e1e1e">Shortlist Centre</text>
+<ellipse cx="700" cy="870" rx="105" ry="34" fill="#eef3ff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="700" y="866.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">UC-07a</text>
+<text x="700" y="881.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1e1e1e">Compute Travel Time</text>
+<ellipse cx="700" cy="960" rx="105" ry="34" fill="#eef3ff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="700" y="956.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">UC-07b</text>
+<text x="700" y="971.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1e1e1e">Evaluate Match</text>
+<g stroke="#1e1e1e" stroke-width="1.8" fill="none" stroke-linecap="round"><circle cx="140" cy="274" r="15" fill="#ffffff"/><line x1="140" y1="289" x2="140" y2="330"/><line x1="114" y1="306" x2="166" y2="306"/><line x1="140" y1="330" x2="120" y2="362"/><line x1="140" y1="330" x2="160" y2="362"/></g>
+<text x="140" y="384" text-anchor="middle" font-size="13" font-weight="600" fill="#1e1e1e">Guest Visitor</text>
+<g stroke="#1e1e1e" stroke-width="1.8" fill="none" stroke-linecap="round"><circle cx="140" cy="734" r="15" fill="#ffffff"/><line x1="140" y1="749" x2="140" y2="790"/><line x1="114" y1="766" x2="166" y2="766"/><line x1="140" y1="790" x2="120" y2="822"/><line x1="140" y1="790" x2="160" y2="822"/></g>
+<text x="140" y="844" text-anchor="middle" font-size="13" font-weight="600" fill="#1e1e1e">Parent</text>
+<line x1="140" y1="716" x2="140" y2="392" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#gen)"/>
+<text x="148" y="556.0" font-size="11.5" fill="#1e1e1e" paint-order="stroke" stroke="#ffffff" stroke-width="4">generalises</text>
+<rect x="885.0" y="181.0" width="130" height="78" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="950" y="204" text-anchor="middle" font-size="11" font-weight="400" fill="#1e1e1e">«system»</text>
+<text x="950" y="221" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">Identity</text>
+<text x="950" y="238" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">Provider</text>
+<rect x="885.0" y="391.0" width="130" height="78" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="950" y="414" text-anchor="middle" font-size="11" font-weight="400" fill="#1e1e1e">«system»</text>
+<text x="950" y="431" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">Places</text>
+<text x="950" y="448" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">Provider</text>
+<rect x="885.0" y="831.0" width="130" height="78" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="950" y="854" text-anchor="middle" font-size="11" font-weight="400" fill="#1e1e1e">«system»</text>
+<text x="950" y="871" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">Routing</text>
+<text x="950" y="888" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e1e1e">Provider</text>
+<rect x="290" y="1060" width="540" height="238" rx="8" fill="#ffffff" stroke="#6b6b6b" stroke-width="1.2"/>
+<text x="310" y="1086" font-size="14" font-weight="600" fill="#1e1e1e">Legend</text>
+<ellipse cx="336" cy="1108" rx="26" ry="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="378" y="1112" font-size="12" fill="#1e1e1e">Use case</text>
+<ellipse cx="336" cy="1134" rx="26" ry="9" fill="#fff4d6" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="378" y="1138" font-size="12" fill="#1e1e1e">UC-07 — the core use case the product exists for</text>
+<ellipse cx="336" cy="1160" rx="26" ry="9" fill="#eef3ff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="378" y="1164" font-size="12" fill="#1e1e1e">Use case initiated by the system (NULL actor)</text>
+<line x1="310" y1="1186" x2="362" y2="1186" stroke="#6b6b6b" stroke-width="1.3"/>
+<text x="378" y="1190" font-size="12" fill="#1e1e1e">Association between an actor and a use case</text>
+<line x1="310" y1="1212" x2="356" y2="1212" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#gen)"/>
+<text x="378" y="1216" font-size="12" fill="#1e1e1e">Generalisation — Parent inherits every Guest Visitor use case</text>
+<line x1="310" y1="1238" x2="356" y2="1238" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="378" y="1242" font-size="12" fill="#1e1e1e">«include» — always performed as part of the base use case</text>
+<line x1="310" y1="1264" x2="356" y2="1264" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="378" y="1268" font-size="12" fill="#1e1e1e">«extend» — performed only when its condition holds</text>
 </svg>
