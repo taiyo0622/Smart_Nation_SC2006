@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="900" viewBox="0 0 440 900">
+  <rect x="0" y="0" width="440" height="900" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="440" height="900" fill="#F2F2F2"/>
+  <rect x="20" y="20" width="400" height="860" rx="32" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+
+  <!-- Status bar -->
+  <text x="44" y="46" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#999999">9:41</text>
+  <rect x="350" y="39" width="3" height="5" rx="1" fill="#999999"/>
+  <rect x="356" y="37" width="3" height="7" rx="1" fill="#999999"/>
+  <rect x="362" y="35" width="3" height="9" rx="1" fill="#999999"/>
+  <path d="M370 39 Q376 33 382 39 M373 42 Q376 39 379 42" fill="none" stroke="#999999" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="376" cy="44" r="1.3" fill="#999999"/>
+  <rect x="387" y="35" width="18" height="10" rx="2" fill="none" stroke="#999999" stroke-width="1.4"/>
+  <rect x="405" y="38" width="2" height="4" rx="1" fill="#999999"/>
+  <rect x="389" y="37" width="12" height="6" rx="1" fill="#999999"/>
+  <line x1="21" y1="60" x2="419" y2="60" stroke="#DDDDDD" stroke-width="1"/>
+
+  <!-- App header with back action -->
+  <path d="M54 78 L44 87 L54 96" fill="none" stroke="#333333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="70" y="91" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#333333">Compare centres</text>
+  <rect x="343" y="74" width="53" height="24" rx="12" fill="#EAF0FB"/>
+  <text x="369.5" y="90" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#2E5AAC">3 saved</text>
+  <line x1="21" y1="108" x2="419" y2="108" stroke="#DDDDDD" stroke-width="1"/>
+
+  <!-- HCI annotations above table -->
+  <circle cx="52" cy="134" r="9" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+  <text x="52" y="138" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#777777">1</text>
+  <text x="68" y="138" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">Same criteria, same rows</text>
+  <circle cx="254" cy="134" r="9" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+  <text x="254" y="138" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#777777">2</text>
+  <text x="270" y="138" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">Best value shaded</text>
+
+  <!-- Comparison table outer frame -->
+  <rect x="44" y="156" width="352" height="560" rx="8" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1.5"/>
+  <rect x="44" y="156" width="78" height="560" rx="8" fill="#F7F7F7"/>
+  <rect x="44" y="156" width="352" height="76" rx="8" fill="#EEEEEE"/>
+  <rect x="44" y="224" width="352" height="8" fill="#EEEEEE"/>
+
+  <!-- Best-value highlights -->
+  <rect x="212" y="232" width="90" height="56" fill="#EAF0FB"/>
+  <rect x="212" y="288" width="90" height="56" fill="#EAF0FB"/>
+  <rect x="122" y="344" width="90" height="56" fill="#EAF0FB"/>
+  <rect x="122" y="400" width="90" height="64" fill="#EAF0FB"/>
+  <rect x="212" y="464" width="90" height="72" fill="#EAF0FB"/>
+  <rect x="212" y="536" width="90" height="56" fill="#EAF0FB"/>
+  <rect x="302" y="592" width="94" height="56" fill="#EAF0FB"/>
+  <rect x="122" y="648" width="90" height="68" fill="#E8F3E9"/>
+  <rect x="302" y="648" width="94" height="68" fill="#E8F3E9"/>
+
+  <!-- Table grid -->
+  <line x1="122" y1="156" x2="122" y2="716" stroke="#CCCCCC" stroke-width="1"/>
+  <line x1="212" y1="156" x2="212" y2="716" stroke="#CCCCCC" stroke-width="1"/>
+  <line x1="302" y1="156" x2="302" y2="716" stroke="#CCCCCC" stroke-width="1"/>
+  <line x1="44" y1="232" x2="396" y2="232" stroke="#BBBBBB" stroke-width="1"/>
+  <line x1="44" y1="288" x2="396" y2="288" stroke="#DDDDDD" stroke-width="1"/>
+  <line x1="44" y1="344" x2="396" y2="344" stroke="#DDDDDD" stroke-width="1"/>
+  <line x1="44" y1="400" x2="396" y2="400" stroke="#DDDDDD" stroke-width="1"/>
+  <line x1="44" y1="464" x2="396" y2="464" stroke="#DDDDDD" stroke-width="1"/>
+  <line x1="44" y1="536" x2="396" y2="536" stroke="#DDDDDD" stroke-width="1"/>
+  <line x1="44" y1="592" x2="396" y2="592" stroke="#DDDDDD" stroke-width="1"/>
+  <line x1="44" y1="648" x2="396" y2="648" stroke="#DDDDDD" stroke-width="1"/>
+
+  <!-- Table headings -->
+  <text x="55" y="195" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#333333">CENTRE</text>
+  <text x="167" y="178" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Tampines</text>
+  <text x="167" y="193" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Learning</text>
+  <text x="167" y="208" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Hub</text>
+  <text x="257" y="185" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Bedok</text>
+  <text x="257" y="200" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Learning Lab</text>
+  <text x="349" y="178" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Bishan</text>
+  <text x="349" y="193" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Study</text>
+  <text x="349" y="208" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Studio</text>
+
+  <!-- Fee row -->
+  <text x="55" y="264" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Fee/month</text>
+  <text x="167" y="264" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333">$320</text>
+  <text x="257" y="264" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#2E5AAC">$300</text>
+  <text x="349" y="264" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333">$340</text>
+
+  <!-- Travel time row -->
+  <text x="55" y="320" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Travel time</text>
+  <text x="167" y="320" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333">22 min</text>
+  <text x="257" y="320" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#2E5AAC">18 min</text>
+  <text x="349" y="320" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333">31 min</text>
+
+  <!-- Arrival time row -->
+  <text x="55" y="376" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Arrival time</text>
+  <text x="167" y="376" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#2E5AAC">3:05 PM</text>
+  <text x="257" y="376" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333">3:42 PM</text>
+  <text x="349" y="376" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333">3:16 PM</text>
+
+  <!-- Session days row -->
+  <text x="55" y="426" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Session</text>
+  <text x="55" y="441" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">days</text>
+  <text x="167" y="425" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#2E5AAC">Tue · Thu</text>
+  <text x="167" y="442" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#2E5AAC">Sat</text>
+  <text x="257" y="434" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Tue · Thu</text>
+  <text x="349" y="434" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Thu · Sat</text>
+
+  <!-- Subjects row -->
+  <text x="55" y="504" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Subjects</text>
+  <text x="167" y="493" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Math</text>
+  <text x="167" y="510" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Science</text>
+  <text x="257" y="484" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#2E5AAC">Math</text>
+  <text x="257" y="501" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#2E5AAC">Science</text>
+  <text x="257" y="518" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#2E5AAC">English</text>
+  <text x="349" y="493" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Math</text>
+  <text x="349" y="510" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Science</text>
+
+  <!-- Levels row -->
+  <text x="55" y="568" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Levels</text>
+  <text x="167" y="568" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">P5 · P6</text>
+  <text x="257" y="568" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#2E5AAC">P4–Sec 1</text>
+  <text x="349" y="568" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">P5 · P6</text>
+
+  <!-- Rating row -->
+  <text x="55" y="624" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Rating</text>
+  <text x="167" y="624" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333">4.5 ★</text>
+  <text x="257" y="624" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333">4.3 ★</text>
+  <text x="349" y="624" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#2E5AAC">4.6 ★</text>
+
+  <!-- Feasible row -->
+  <text x="55" y="686" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#333333">Feasible?</text>
+  <circle cx="167" cy="682" r="11" fill="#2E7D32"/>
+  <path d="M161 682 L165 686 L173 677" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="167" y="705" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#2E7D32">YES</text>
+  <circle cx="257" cy="682" r="11" fill="#C62828"/>
+  <line x1="252" y1="677" x2="262" y2="687" stroke="#FFFFFF" stroke-width="2"/>
+  <line x1="262" y1="677" x2="252" y2="687" stroke="#FFFFFF" stroke-width="2"/>
+  <text x="257" y="705" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#C62828">NO</text>
+  <circle cx="349" cy="682" r="11" fill="#2E7D32"/>
+  <path d="M343 682 L347 686 L355 677" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="349" y="705" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#2E7D32">YES</text>
+
+  <!-- Right-edge horizontal-scroll affordance -->
+  <rect x="386" y="156" width="10" height="560" rx="5" fill="#FFFFFF" opacity="0.86"/>
+  <path d="M389 420 L394 426 L389 432" fill="none" stroke="#2E5AAC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="306" y1="732" x2="388" y2="732" stroke="#DDDDDD" stroke-width="4" stroke-linecap="round"/>
+  <line x1="306" y1="732" x2="356" y2="732" stroke="#2E5AAC" stroke-width="4" stroke-linecap="round"/>
+  <text x="300" y="736" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#777777">Swipe for more detail</text>
+  <path d="M390 729 L394 732 L390 735" fill="none" stroke="#777777" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- HCI annotation 3 -->
+  <circle cx="52" cy="758" r="9" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+  <text x="52" y="762" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#777777">3</text>
+  <text x="68" y="762" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">Feasibility stays explicit, not implied</text>
+
+  <!-- Decision context -->
+  <rect x="44" y="778" width="352" height="28" rx="6" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="56" y="790" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#777777">Primary 5 · Math, Science · Tue/Thu/Sat</text>
+  <text x="56" y="802" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#777777">Budget $350 · from school</text>
+
+  <!-- Bottom tab bar -->
+  <line x1="21" y1="810" x2="419" y2="810" stroke="#DDDDDD" stroke-width="1"/>
+  <path d="M70 823 C64 823 61 827 61 832 C61 839 70 846 70 846 C70 846 79 839 79 832 C79 827 76 823 70 823 Z" fill="none" stroke="#777777" stroke-width="1.5"/>
+  <circle cx="70" cy="832" r="2.5" fill="#777777"/>
+  <text x="70" y="862" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">Map</text>
+  <circle cx="170" cy="834" r="10" fill="none" stroke="#777777" stroke-width="1.5"/>
+  <path d="M165 834 L169 838 L176 829" fill="none" stroke="#777777" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="170" y="862" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">Match</text>
+  <polygon points="263,823 277,823 277,846 270,841 263,846" fill="#2E5AAC"/>
+  <text x="270" y="862" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#2E5AAC">Shortlist</text>
+  <circle cx="370" cy="829" r="6" fill="none" stroke="#777777" stroke-width="1.5"/>
+  <path d="M359 846 Q370 837 381 846" fill="none" stroke="#777777" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="370" y="862" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">Profile</text>
+
+  <!-- Caption outside phone -->
+  <rect x="20" y="883" width="400" height="14" rx="4" fill="#FFFFFF"/>
+  <text x="28" y="894" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#333333">08 · Compare Shortlisted Centres</text>
+  <text x="412" y="894" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#777777">UC-09 · Parent · Could-have</text>
+</svg>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TuitionFinder SG — SC2006 Lab 1 UI Mockups</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Helvetica, Arial, sans-serif;
+      background: #e7e7e7;
+      color: #333333;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: #e7e7e7;
+    }
+
+    header {
+      padding: 32px clamp(20px, 4vw, 56px) 20px;
+      border-bottom: 1px solid #cfcfcf;
+      background: #f7f7f7;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 3vw, 36px);
+      line-height: 1.1;
+    }
+
+    header p {
+      max-width: 760px;
+      margin: 0;
+      color: #666666;
+      line-height: 1.5;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      gap: 28px;
+      padding: 28px clamp(20px, 4vw, 56px) 48px;
+      align-items: start;
+    }
+
+    figure {
+      margin: 0;
+      padding: 16px;
+      background: #ffffff;
+      border: 1px solid #cfcfcf;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      max-width: 440px;
+      height: auto;
+      margin: 0 auto;
+      background: #f2f2f2;
+      border: 1px solid #dddddd;
+    }
+
+    figcaption {
+      padding: 14px 4px 2px;
+    }
+
+    figcaption strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 15px;
+    }
+
+    figcaption span {
+      color: #2e5aac;
+      font-size: 13px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TuitionFinder SG</h1>
+    <p>SC2006 Lab #1 — low-fidelity mobile web wireframes for travel-feasibility matching.</p>
+  </header>
+  <main>
+    <figure>
+      <img src="screen-01-map-browse.svg" alt="Browse Centres on Map wireframe">
+      <figcaption><strong>01 · Browse Centres on Map</strong><span>UC-03 · Guest</span></figcaption>
+    </figure>
+    <figure>
+      <img src="screen-02-centre-details.svg" alt="View Centre Details wireframe">
+      <figcaption><strong>02 · View Centre Details</strong><span>UC-04 · Guest</span></figcaption>
+    </figure>
+    <figure>
+      <img src="screen-03-register-login.svg" alt="Register and Log In wireframe">
+      <figcaption><strong>03 · Register / Log In</strong><span>UC-01, UC-02 · Guest</span></figcaption>
+    </figure>
+    <figure>
+      <img src="screen-04-child-profile.svg" alt="Manage Child Profile wireframe">
+      <figcaption><strong>04 · Manage Child Profile</strong><span>UC-05 · Parent</span></figcaption>
+    </figure>
+    <figure>
+      <img src="screen-05-search-preferences.svg" alt="Set Search Preferences wireframe">
+      <figcaption><strong>05 · Set Search Preferences</strong><span>UC-06 · Parent</span></figcaption>
+    </figure>
+    <figure>
+      <img src="screen-06-feasibility-results.svg" alt="Find Feasible Centres wireframe">
+      <figcaption><strong>06 · Find Feasible Centres</strong><span>UC-07 · Parent</span></figcaption>
+    </figure>
+    <figure>
+      <img src="screen-07-shortlist.svg" alt="Shortlist Centre wireframe">
+      <figcaption><strong>07 · Shortlist Centre</strong><span>UC-08 · Parent</span></figcaption>
+    </figure>
+    <figure>
+      <img src="screen-08-compare.svg" alt="Compare Shortlisted Centres wireframe">
+      <figcaption><strong>08 · Compare Shortlisted Centres</strong><span>UC-09 · Parent · Could-have</span></figcaption>
+    </figure>
+  </main>
+</body>
+</html>

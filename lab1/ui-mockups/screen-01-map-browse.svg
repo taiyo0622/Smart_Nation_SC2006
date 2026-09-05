@@ -1,0 +1,131 @@
+<svg width="440" height="900" viewBox="0 0 440 900" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="440" height="900" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="440" height="900" fill="#F2F2F2"/>
+  <rect x="20" y="20" width="400" height="860" rx="32" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+
+  <!-- Status bar -->
+  <text x="44" y="47" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#999999">9:41</text>
+  <path d="M354 42 Q362 34 370 42" fill="none" stroke="#999999" stroke-width="1.5"/>
+  <path d="M357 45 Q362 40 367 45" fill="none" stroke="#999999" stroke-width="1.5"/>
+  <circle cx="362" cy="47" r="1.5" fill="#999999"/>
+  <rect x="378" y="37" width="22" height="11" rx="2" fill="none" stroke="#999999" stroke-width="1.5"/>
+  <rect x="400" y="40" width="2.5" height="5" rx="1" fill="#999999"/>
+  <rect x="381" y="40" width="14" height="5" rx="1" fill="#999999"/>
+  <line x1="22" y1="60" x2="418" y2="60" stroke="#DDDDDD" stroke-width="1"/>
+
+  <!-- App header -->
+  <rect x="22" y="61" width="396" height="47" fill="#FFFFFF"/>
+  <text x="44" y="91" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#333333">TuitionFinder SG</text>
+  <text x="396" y="90" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#2E5AAC">BROWSE</text>
+  <line x1="22" y1="108" x2="418" y2="108" stroke="#DDDDDD" stroke-width="1"/>
+
+  <!-- Stylised map -->
+  <rect x="22" y="109" width="396" height="477" fill="#E9E9E9"/>
+  <polygon points="22,109 186,109 170,154 204,196 156,242 172,304 116,344 72,326 22,350" fill="#DEDEDE"/>
+  <polygon points="418,109 286,109 302,158 274,214 318,250 300,312 350,348 418,330" fill="#DCDCDC"/>
+  <polygon points="22,422 84,392 138,416 190,392 248,426 302,402 366,424 418,396 418,586 22,586" fill="#E1E1E1"/>
+  <path d="M30 270 C100 244 142 282 206 260 C278 236 332 252 410 220" fill="none" stroke="#FFFFFF" stroke-width="9"/>
+  <path d="M30 270 C100 244 142 282 206 260 C278 236 332 252 410 220" fill="none" stroke="#C8C8C8" stroke-width="1.5"/>
+  <path d="M78 116 C84 190 116 226 130 294 C140 352 126 420 150 506" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+  <path d="M78 116 C84 190 116 226 130 294 C140 352 126 420 150 506" fill="none" stroke="#C8C8C8" stroke-width="1.5"/>
+  <path d="M330 112 C308 170 326 212 300 278 C278 336 296 402 262 500" fill="none" stroke="#FFFFFF" stroke-width="7"/>
+  <path d="M330 112 C308 170 326 212 300 278 C278 336 296 402 262 500" fill="none" stroke="#C8C8C8" stroke-width="1.5"/>
+  <path d="M28 374 C112 354 178 370 238 346 C302 322 356 346 412 324" fill="none" stroke="#F7F7F7" stroke-width="5"/>
+  <line x1="196" y1="111" x2="226" y2="492" stroke="#D2D2D2" stroke-width="2"/>
+  <text x="324" y="302" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#B0B0B0">BEDOK</text>
+  <text x="54" y="396" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#B0B0B0">TAMPINES</text>
+
+  <!-- Search overlay -->
+  <rect x="44" y="124" width="352" height="48" rx="10" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+  <circle cx="64" cy="148" r="7" fill="none" stroke="#777777" stroke-width="1.5"/>
+  <line x1="69" y1="153" x2="74" y2="158" stroke="#777777" stroke-width="1.5"/>
+  <text x="84" y="153" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#777777">Search area or postal code</text>
+  <rect x="44" y="184" width="132" height="32" rx="16" fill="#FFFFFF" stroke="#2E5AAC" stroke-width="1"/>
+  <circle cx="60" cy="200" r="5" fill="none" stroke="#2E5AAC" stroke-width="1.5"/>
+  <circle cx="60" cy="200" r="1.5" fill="#2E5AAC"/>
+  <line x1="60" y1="192" x2="60" y2="195" stroke="#2E5AAC" stroke-width="1"/>
+  <line x1="60" y1="205" x2="60" y2="208" stroke="#2E5AAC" stroke-width="1"/>
+  <text x="72" y="204" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#2E5AAC">Use my location</text>
+
+  <!-- Numbered centre pins -->
+  <g>
+    <polygon points="101,301 113,301 107,313" fill="#2E5AAC"/>
+    <circle cx="107" cy="286" r="16" fill="#2E5AAC" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="107" y="291" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">1</text>
+    <polygon points="250,289 262,289 256,301" fill="#2E5AAC"/>
+    <circle cx="256" cy="274" r="16" fill="#2E5AAC" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="256" y="279" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">2</text>
+    <polygon points="348,356 360,356 354,368" fill="#2E5AAC"/>
+    <circle cx="354" cy="341" r="16" fill="#2E5AAC" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="354" y="346" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">3</text>
+    <polygon points="184,379 196,379 190,391" fill="#2E5AAC"/>
+    <circle cx="190" cy="364" r="16" fill="#2E5AAC" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="190" y="369" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">4</text>
+    <polygon points="70,449 82,449 76,461" fill="#777777"/>
+    <circle cx="76" cy="434" r="16" fill="#777777" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="76" y="439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">5</text>
+    <polygon points="302,461 314,461 308,473" fill="#777777"/>
+    <circle cx="308" cy="446" r="16" fill="#777777" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="308" y="451" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">6</text>
+  </g>
+
+  <!-- HCI annotations on map -->
+  <circle cx="188" cy="200" r="9" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+  <text x="188" y="204" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#777777">1</text>
+  <text x="204" y="204" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#777777">Location control</text>
+  <circle cx="48" cy="474" r="9" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+  <text x="48" y="478" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#777777">2</text>
+  <text x="62" y="478" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#777777">Pins match list numbers</text>
+
+  <!-- Bottom sheet -->
+  <rect x="22" y="500" width="396" height="310" rx="20" fill="#FFFFFF" stroke="#DDDDDD" stroke-width="1"/>
+  <rect x="190" y="509" width="60" height="4" rx="2" fill="#CCCCCC"/>
+  <text x="44" y="532" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#333333">Nearby centres</text>
+  <text x="396" y="532" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#2E5AAC">List view</text>
+
+  <rect x="44" y="544" width="352" height="64" rx="8" fill="#FAFAFA" stroke="#DDDDDD" stroke-width="1"/>
+  <circle cx="62" cy="562" r="11" fill="#2E5AAC"/>
+  <text x="62" y="566" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">1</text>
+  <text x="82" y="563" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#333333">Bedok Learning Lab</text>
+  <text x="82" y="582" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">0.8 km · ★★★★☆ 4.3</text>
+  <text x="382" y="588" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#333333">from $300/mo</text>
+
+  <rect x="44" y="616" width="352" height="56" rx="8" fill="#FAFAFA" stroke="#DDDDDD" stroke-width="1"/>
+  <circle cx="62" cy="634" r="11" fill="#2E5AAC"/>
+  <text x="62" y="638" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">2</text>
+  <text x="82" y="635" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#333333">Tampines Study Point</text>
+  <text x="82" y="654" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">1.4 km · ★★★★☆ 4.1</text>
+  <text x="382" y="654" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#333333">from $280/mo</text>
+
+  <!-- Guest wall -->
+  <rect x="44" y="684" width="352" height="100" rx="8" fill="#F1F5FF" stroke="#2E5AAC" stroke-width="1"/>
+  <circle cx="62" cy="706" r="10" fill="#2E5AAC"/>
+  <rect x="57" y="705" width="10" height="8" rx="1" fill="#FFFFFF"/>
+  <path d="M59 705 C59 698 65 698 65 705" fill="none" stroke="#FFFFFF" stroke-width="1.5"/>
+  <text x="80" y="706" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#333333">Sign in to see which centres</text>
+  <text x="80" y="722" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#333333">your child can reach in time</text>
+  <text x="80" y="744" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">Travel, dismissal time and budget checked.</text>
+  <rect x="292" y="748" width="88" height="28" rx="6" fill="#2E5AAC"/>
+  <text x="336" y="766" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">Sign in</text>
+  <circle cx="56" cy="766" r="8" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+  <text x="56" y="769" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#777777">3</text>
+  <text x="68" y="770" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#777777">Clear guest boundary</text>
+
+  <!-- Bottom tab bar -->
+  <line x1="22" y1="810" x2="418" y2="810" stroke="#DDDDDD" stroke-width="1"/>
+  <circle cx="70" cy="832" r="8" fill="none" stroke="#2E5AAC" stroke-width="2"/>
+  <circle cx="70" cy="832" r="2" fill="#2E5AAC"/>
+  <text x="70" y="862" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#2E5AAC">Map</text>
+  <path d="M160 839 L170 824 L180 839 Z" fill="none" stroke="#777777" stroke-width="1.5"/>
+  <text x="170" y="862" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">Match</text>
+  <path d="M264 824 L276 824 L276 841 L270 837 L264 841 Z" fill="none" stroke="#777777" stroke-width="1.5"/>
+  <text x="270" y="862" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">Shortlist</text>
+  <circle cx="370" cy="830" r="5" fill="none" stroke="#777777" stroke-width="1.5"/>
+  <path d="M362 842 Q370 835 378 842" fill="none" stroke="#777777" stroke-width="1.5"/>
+  <text x="370" y="862" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">Profile</text>
+
+  <!-- Caption outside phone -->
+  <rect x="20" y="883" width="400" height="14" rx="4" fill="#FFFFFF"/>
+  <text x="28" y="894" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#333333">01 · Browse Centres on Map</text>
+  <text x="412" y="894" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#777777">UC-03 · Guest</text>
+</svg>

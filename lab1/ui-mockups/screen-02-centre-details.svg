@@ -1,0 +1,145 @@
+<svg width="440" height="900" viewBox="0 0 440 900" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="440" height="900" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="440" height="900" fill="#F2F2F2"/>
+  <rect x="20" y="20" width="400" height="860" rx="32" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+
+  <!-- Status bar -->
+  <text x="44" y="47" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#999999">9:41</text>
+  <path d="M354 42 Q362 34 370 42" fill="none" stroke="#999999" stroke-width="1.5"/>
+  <path d="M357 45 Q362 40 367 45" fill="none" stroke="#999999" stroke-width="1.5"/>
+  <circle cx="362" cy="47" r="1.5" fill="#999999"/>
+  <rect x="378" y="37" width="22" height="11" rx="2" fill="none" stroke="#999999" stroke-width="1.5"/>
+  <rect x="400" y="40" width="2.5" height="5" rx="1" fill="#999999"/>
+  <rect x="381" y="40" width="14" height="5" rx="1" fill="#999999"/>
+  <line x1="22" y1="60" x2="418" y2="60" stroke="#DDDDDD" stroke-width="1"/>
+
+  <!-- App header -->
+  <rect x="22" y="61" width="396" height="47" fill="#FFFFFF"/>
+  <path d="M52 75 L42 83 L52 91" fill="none" stroke="#333333" stroke-width="2"/>
+  <text x="68" y="91" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#333333">Centre details</text>
+  <line x1="22" y1="108" x2="418" y2="108" stroke="#DDDDDD" stroke-width="1"/>
+
+  <!-- Photo placeholder -->
+  <rect x="44" y="116" width="352" height="104" rx="8" fill="#E8E8E8" stroke="#BBBBBB" stroke-width="1"/>
+  <line x1="44" y1="116" x2="396" y2="220" stroke="#D1D1D1" stroke-width="1"/>
+  <line x1="396" y1="116" x2="44" y2="220" stroke="#D1D1D1" stroke-width="1"/>
+  <rect x="172" y="143" width="96" height="51" fill="#EFEFEF" stroke="#AAAAAA" stroke-width="1"/>
+  <rect x="185" y="157" width="12" height="12" fill="#D6D6D6"/>
+  <rect x="207" y="157" width="12" height="12" fill="#D6D6D6"/>
+  <rect x="229" y="157" width="12" height="12" fill="#D6D6D6"/>
+  <rect x="250" y="157" width="8" height="37" fill="#D6D6D6"/>
+  <text x="220" y="210" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#777777">CENTRE PHOTO PLACEHOLDER</text>
+  <circle cx="376" cy="132" r="9" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+  <text x="376" y="136" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#777777">1</text>
+  <text x="368" y="151" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#777777">Visual recognition</text>
+
+  <!-- Centre identity -->
+  <text x="44" y="246" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#333333">Bedok Learning Lab</text>
+  <text x="44" y="265" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#777777">210 Bedok Central, Singapore 460210</text>
+  <text x="44" y="284" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#333333">★ 4.3</text>
+  <text x="86" y="284" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#777777">128 reviews</text>
+  <text x="180" y="284" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#2E5AAC">View on map</text>
+
+  <!-- Contact and opening hours -->
+  <circle cx="51" cy="307" r="7" fill="none" stroke="#777777" stroke-width="1.2"/>
+  <path d="M47 303 Q50 310 55 311" fill="none" stroke="#777777" stroke-width="1.2"/>
+  <text x="66" y="311" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333">+65 6448 2200</text>
+  <circle cx="219" cy="307" r="7" fill="none" stroke="#777777" stroke-width="1.2"/>
+  <line x1="219" y1="307" x2="219" y2="302" stroke="#777777" stroke-width="1.2"/>
+  <line x1="219" y1="307" x2="223" y2="309" stroke="#777777" stroke-width="1.2"/>
+  <text x="234" y="311" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333">Open · closes 8:30 PM</text>
+  <line x1="44" y1="328" x2="396" y2="328" stroke="#DDDDDD" stroke-width="1"/>
+
+  <!-- Levels and subjects -->
+  <text x="44" y="348" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#333333">Levels offered</text>
+  <rect x="44" y="356" width="42" height="26" rx="13" fill="#F3F3F3" stroke="#BBBBBB" stroke-width="1"/>
+  <text x="65" y="373" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">P4</text>
+  <rect x="94" y="356" width="42" height="26" rx="13" fill="#F3F3F3" stroke="#BBBBBB" stroke-width="1"/>
+  <text x="115" y="373" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">P5</text>
+  <rect x="144" y="356" width="42" height="26" rx="13" fill="#F3F3F3" stroke="#BBBBBB" stroke-width="1"/>
+  <text x="165" y="373" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">P6</text>
+  <rect x="194" y="356" width="56" height="26" rx="13" fill="#F3F3F3" stroke="#BBBBBB" stroke-width="1"/>
+  <text x="222" y="373" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Sec 1</text>
+  <circle cx="376" cy="368" r="8" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+  <text x="376" y="371" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#777777">2</text>
+  <text x="366" y="385" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#777777">Scannable chips</text>
+
+  <text x="44" y="401" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#333333">Subjects</text>
+  <rect x="44" y="409" width="56" height="26" rx="13" fill="#F3F3F3" stroke="#BBBBBB" stroke-width="1"/>
+  <text x="72" y="426" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Math</text>
+  <rect x="108" y="409" width="66" height="26" rx="13" fill="#F3F3F3" stroke="#BBBBBB" stroke-width="1"/>
+  <text x="141" y="426" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Science</text>
+  <rect x="182" y="409" width="68" height="26" rx="13" fill="#F3F3F3" stroke="#BBBBBB" stroke-width="1"/>
+  <text x="216" y="426" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">English</text>
+
+  <!-- Session timetable -->
+  <text x="44" y="458" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#333333">Session timetable</text>
+  <circle cx="376" cy="453" r="8" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+  <text x="376" y="456" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#777777">3</text>
+  <text x="366" y="469" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#777777">Times before travel</text>
+  <rect x="44" y="476" width="352" height="132" rx="6" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+  <rect x="44" y="476" width="352" height="24" rx="6" fill="#EFEFEF"/>
+  <line x1="108" y1="476" x2="108" y2="608" stroke="#DDDDDD" stroke-width="1"/>
+  <line x1="178" y1="476" x2="178" y2="608" stroke="#DDDDDD" stroke-width="1"/>
+  <line x1="248" y1="476" x2="248" y2="608" stroke="#DDDDDD" stroke-width="1"/>
+  <line x1="44" y1="500" x2="396" y2="500" stroke="#DDDDDD" stroke-width="1"/>
+  <line x1="44" y1="527" x2="396" y2="527" stroke="#DDDDDD" stroke-width="1"/>
+  <line x1="44" y1="554" x2="396" y2="554" stroke="#DDDDDD" stroke-width="1"/>
+  <line x1="44" y1="581" x2="396" y2="581" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="54" y="492" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#777777">Day</text>
+  <text x="118" y="492" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#777777">Start</text>
+  <text x="188" y="492" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#777777">End</text>
+  <text x="258" y="492" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#777777">Subject</text>
+  <text x="54" y="518" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Tue</text>
+  <text x="118" y="518" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">3:30 PM</text>
+  <text x="188" y="518" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">5:00 PM</text>
+  <text x="258" y="518" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Math</text>
+  <text x="54" y="545" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Thu</text>
+  <text x="118" y="545" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">4:00 PM</text>
+  <text x="188" y="545" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">5:30 PM</text>
+  <text x="258" y="545" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Science</text>
+  <text x="54" y="572" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Sat</text>
+  <text x="118" y="572" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">10:00 AM</text>
+  <text x="188" y="572" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">11:30 AM</text>
+  <text x="258" y="572" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">English</text>
+  <text x="54" y="599" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Sat</text>
+  <text x="118" y="599" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">1:00 PM</text>
+  <text x="188" y="599" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">2:30 PM</text>
+  <text x="258" y="599" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333">Math</text>
+
+  <!-- Fee and actions -->
+  <text x="44" y="630" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#777777">Fee</text>
+  <text x="396" y="630" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#333333">$300 / month</text>
+  <rect x="44" y="644" width="216" height="42" rx="7" fill="#2E5AAC"/>
+  <path d="M62 656 L72 656 L72 674 L67 670 L62 674 Z" fill="#FFFFFF"/>
+  <text x="159" y="670" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">Add to shortlist</text>
+  <rect x="268" y="644" width="128" height="42" rx="7" fill="#FFFFFF" stroke="#2E5AAC" stroke-width="1.5"/>
+  <path d="M284 672 L284 657 L296 653 L306 657 L306 672 L296 668 Z" fill="none" stroke="#2E5AAC" stroke-width="1.2"/>
+  <text x="348" y="670" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#2E5AAC">Directions</text>
+
+  <!-- Live-data disclosure -->
+  <rect x="44" y="700" width="352" height="48" rx="6" fill="#F7F7F7"/>
+  <circle cx="58" cy="716" r="8" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+  <text x="58" y="719" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#777777">4</text>
+  <text x="72" y="715" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#777777">Ratings, reviews and opening hours provided</text>
+  <text x="72" y="729" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#777777">live by Google Places.</text>
+  <text x="300" y="742" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#777777">Source transparency</text>
+
+  <!-- Bottom tab bar -->
+  <line x1="22" y1="810" x2="418" y2="810" stroke="#DDDDDD" stroke-width="1"/>
+  <circle cx="70" cy="832" r="8" fill="none" stroke="#2E5AAC" stroke-width="2"/>
+  <circle cx="70" cy="832" r="2" fill="#2E5AAC"/>
+  <text x="70" y="862" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#2E5AAC">Map</text>
+  <path d="M160 839 L170 824 L180 839 Z" fill="none" stroke="#777777" stroke-width="1.5"/>
+  <text x="170" y="862" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">Match</text>
+  <path d="M264 824 L276 824 L276 841 L270 837 L264 841 Z" fill="none" stroke="#777777" stroke-width="1.5"/>
+  <text x="270" y="862" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">Shortlist</text>
+  <circle cx="370" cy="830" r="5" fill="none" stroke="#777777" stroke-width="1.5"/>
+  <path d="M362 842 Q370 835 378 842" fill="none" stroke="#777777" stroke-width="1.5"/>
+  <text x="370" y="862" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#777777">Profile</text>
+
+  <!-- Caption outside phone -->
+  <rect x="20" y="883" width="400" height="14" rx="4" fill="#FFFFFF"/>
+  <text x="28" y="894" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#333333">02 · View Centre Details</text>
+  <text x="412" y="894" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#777777">UC-04 · Guest</text>
+</svg>
