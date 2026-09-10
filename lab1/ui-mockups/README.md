@@ -1,5 +1,7 @@
 # UI Mockups — TuitionFinder SG
 
+Historical baseline: the current thirteen-screen set is in [completed-documents/ui-mockup-new](../completed-documents/ui-mockup-new/README.md). Open the [current gallery](../completed-documents/ui-mockup-new/index.html) for centre accounts, administrator workflows, messaging, transport comparisons and ranking.
+
 **Course:** SC2006 Software Engineering — Lab #1 Deliverable 4  
 **Fidelity:** Low-fidelity mobile wireframes at 440 × 900 pixels
 

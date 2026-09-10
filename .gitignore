@@ -1,0 +1,6 @@
+# Local operating-system and editor artifacts.
+.DS_Store
+__pycache__/
+*.py[cod]
+~$*
+.venv/
