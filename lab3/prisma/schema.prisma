@@ -1,0 +1,8 @@
+// Prisma is currently used for schema migrations. The Express application
+// continues to use the small node-postgres pool in src/db/pool.ts at runtime.
+// Add reviewed TuitionFinder domain models here before creating a migration.
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}

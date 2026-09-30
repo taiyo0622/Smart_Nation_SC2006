@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+cd lab3
+
+# Ensure both committed environment files contain ciphertext, then stage any
+# encryption updates made by dotenvx as part of this commit.
+npm run env:encrypt
+git add .env .env.production

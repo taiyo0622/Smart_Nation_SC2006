@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+*.log
+
+# Dotenvx private decryption keys must never be committed.
+.env.keys

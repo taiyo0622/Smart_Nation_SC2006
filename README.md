@@ -4,5 +4,6 @@ A Singapore tuition-centre discovery and comparison project with Parent, tuition
 
 - [Lab 1 — requirements elicitation](lab1/README.md)
 - [Lab 2 — requirements analysis](lab2/README.md)
+- [Lab 3 — design and implementation](lab3/README.md)
 
-The latest analysis deliverables are in `lab2/completed-documents`. Earlier Lab 1 work remains under `lab1`. These are analysis documents and static interface models, not a deployed application.
+The non-Docker application boilerplate begins under `lab3/`. Earlier Lab 1 and Lab 2 work remains available as the requirements and analysis baseline.
