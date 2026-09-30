@@ -59,7 +59,8 @@ Organize a large analysis diagram into separate use-case bands or panels. Within
 
 ## Render and review checklist
 
-- Use roughness/sloppiness `1` and a consistent hand-drawn font.
+- **Connector geometry is a hard rule:** do not use curved, bowed, Bézier, or hand-drawn relationship lines in any SC2006 diagram. Use one straight segment or a sequence of horizontal and vertical segments. Rounded corners on UI state rectangles are still permitted; this restriction applies to connectors.
+- Match the canonical Lab 1 use-case diagram: use `roughness: 0`, `fontFamily: 2` (clean sans-serif), and `strokeWidth: 1.5` unless a UML symbol needs a slightly stronger emphasis.
 - Use at most four restrained accent colours; colour distinguishes responsibility but never replaces notation.
 - Leave at least 60–100 px between nodes and more between use-case bands.
 - For a labelled connector, make the clear gap between adjacent nodes at least the rendered label width plus 40 px. The visible label bounds must not touch or enter either node, even if the connector itself passes behind the label.

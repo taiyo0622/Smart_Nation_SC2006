@@ -31,7 +31,7 @@ A diagram isn't formatted text. It's a visual argument that shows relationships,
 
 When lecture notes, a laboratory manual, marking rubric, or supplied example defines a UML notation, **notation fidelity overrides the generic visual-pattern and evidence-artifact guidance in this skill**. Do not turn a formal UML model into a lifecycle infographic, architecture pipeline, or decorative visual argument.
 
-For SC2006 Lab 2 work, read and follow `references/sc2006-lecture-uml.md` before drawing. It records the notation and orientation taken from the supplied lecture examples for conceptual models, boundary-control-entity analysis diagrams, and dialog maps. The lecture examples govern semantics and symbol choice; this skill governs spacing, legibility, colour restraint, routing, rendering, and visual QA.
+For SC2006 Lab 2 work, read and follow both `references/sc2006-lecture-uml.md` and `references/sc2006-lab1-visual-style.md` before drawing. The lecture reference governs UML semantics, symbol choice, and connector direction. The Lab 1 reference governs typography, stroke treatment, palette, spacing, titles, and composition. When editing the Lab 2 use-case model, reuse `lab1/use-case-diagram.excalidraw` as the actual base whenever it is available; do not redraw or reinterpret that model merely to make it look different.
 
 ### Conceptual / Class Diagrams
 
