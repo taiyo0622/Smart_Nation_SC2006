@@ -34,6 +34,43 @@ describe("Express boilerplate", () => {
     assert.equal(body.application, "TuitionFinder SG");
   });
 
+  it("serves the browser login button and external script", async () => {
+    const response = await fetch(`${baseUrl}/login`);
+    assert.equal(response.status, 200);
+    assert.match(
+      await response.text(),
+      /<button type="submit">Log in<\/button>/,
+    );
+    assert.match(
+      response.headers.get("content-security-policy") ?? "",
+      /script-src 'self'/,
+    );
+    assert.equal((await fetch(`${baseUrl}/login/client.js`)).status, 200);
+    const session = await fetch(`${baseUrl}/login/session`);
+    assert.deepEqual(await session.json(), { signedIn: false });
+  });
+
+  it("allows same-origin browser requests and rejects cross-origin logout", async () => {
+    const response = await fetch(`${baseUrl}/login/logout`, {
+      method: "POST",
+      headers: { Origin: baseUrl },
+    });
+    assert.equal(response.status, 200);
+    assert.match(
+      response.headers.get("set-cookie") ?? "",
+      /login_test_token=;/,
+    );
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/login/logout`, {
+          method: "POST",
+          headers: { Origin: "https://untrusted.example" },
+        })
+      ).status,
+      403,
+    );
+  });
+
   it("reports that the process is healthy", async () => {
     const response = await fetch(`${baseUrl}/health`);
     const body = await response.json();

@@ -1,7 +1,10 @@
 const DEFAULT_PORT = 3000;
 const DEFAULT_DB_POOL_MAX = 5;
 
-function readPositiveInteger(value: string | undefined, fallback: number): number {
+function readPositiveInteger(
+  value: string | undefined,
+  fallback: number,
+): number {
   if (value === undefined || value.trim() === "") {
     return fallback;
   }
@@ -23,5 +26,7 @@ export const env = {
 } as const;
 
 export function hasDatabaseConfiguration(): boolean {
-  return Boolean(env.databaseUrl) && !env.databaseUrl.startsWith("replace-with-");
+  return (
+    Boolean(env.databaseUrl) && !env.databaseUrl.startsWith("replace-with-")
+  );
 }

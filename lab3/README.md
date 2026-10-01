@@ -1,8 +1,10 @@
 # TuitionFinder SG - Lab 3
 
-Non-Docker TypeScript, Node.js, Express and Supabase PostgreSQL boilerplate for the SC2006 Lab 3 implementation.
+Non-Docker OOP TypeScript, Node.js, Express and Supabase PostgreSQL backend for the SC2006 Lab 3 implementation.
 
-Prisma ORM 6.12 manages the PostgreSQL schema and migration history. The Express runtime continues to use `pg` directly, keeping database access explicit while the domain model is still being designed.
+Prisma ORM 6.12 manages the PostgreSQL schema and migration history. The Express runtime continues to use `pg` directly, keeping database access explicit.
+
+The ten HTTP boundary controllers map to the Lab 2 boundary responsibility catalogue and call ten named use-case control classes. Start with [the API guide](docs/API.md) for requests/authentication and [the architecture and traceability guide](docs/ARCHITECTURE.md) for class responsibilities, sequences and Lab 3 requirements.
 
 ## Prerequisites
 
@@ -19,6 +21,8 @@ make install
 make dev
 ```
 
+Stop the server from another terminal with `make stop`. This also stops its dev watcher, including servers started by the coding assistant. It checks process ownership before stopping anything. Use `make stop ENV_FILE=.env.production` for a server using the production port settings. Restart with `make dev`.
+
 Open <http://127.0.0.1:3000>. Expected response:
 
 ```json
@@ -33,6 +37,9 @@ Other endpoints:
 
 - `GET /health` checks the Express process.
 - `GET /health/db` checks PostgreSQL after `DATABASE_URL` is configured.
+- `/api` describes the API entry point; all application routes use this prefix.
+
+Configure identity using the existing OIDC settings or direct Supabase Auth settings in `.env.example`. Live Places/routing requires `GOOGLE_MAPS_API_KEY`. Set secret values with dotenvx, using the hidden-prompt pattern below. Provider configuration is separate from the PostgreSQL URL. The first administrator is provisioned with `make admin-bootstrap`, using a verified provider token; the API never allows public administrator signup.
 
 ## Encrypted environment files
 
@@ -86,46 +93,52 @@ Use a long-running Node host or VM with Node.js 24 LTS and a service manager tha
 
 ## Useful commands
 
-| Command | Purpose |
-| --- | --- |
-| `make help` | List the available Make targets |
-| `make install` | Install dependencies and register the pre-commit hook |
-| `make dev` | Run the TypeScript server with watch mode and development env |
-| `make check` | Type-check, test and build |
-| `make start` | Build and run the production configuration |
-| `make env-encrypt` | Encrypt both committed environment files |
-| `make env-decrypt` | Decrypt both env files locally; they contain plaintext until re-encrypted |
-| `make prisma-validate` | Validate the Prisma schema and configuration |
-| `make db-pull` | Introspect the current database into `prisma/schema.prisma` |
-| `make db-migrate name=change_name` | Create and apply a development migration |
-| `make db-status` | Check applied and pending development migrations |
-| `make db-deploy` | Apply committed migrations using `.env.production` |
-| `make clean` | Delete generated build and coverage output |
-| `npm run dev` | Run the TypeScript server with watch mode and development env |
-| `npm test` | Run the endpoint tests |
-| `npm run typecheck` | Check TypeScript without emitting files |
-| `npm run build` | Compile production JavaScript into `dist/` |
-| `npm run check` | Type-check, test and build |
-| `npm run start` | Run the compiled production configuration |
-| `npm run start:local` | Run the compiled build with the development env |
-| `npm run env:encrypt` | Encrypt both committed env files |
-| `npm run env:decrypt` | Decrypt both env files locally |
+| Command                            | Purpose                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| `make help`                        | List the available Make targets                                           |
+| `make install`                     | Install dependencies and register the pre-commit hook                     |
+| `make dev`                         | Run the TypeScript server with watch mode and development env             |
+| `make check`                       | Type-check, test and build                                                |
+| `make test-db`                     | PostgreSQL/HTTP acceptance tests; all synthetic fixtures roll back        |
+| `make admin-bootstrap`             | Provision the first admin from BOOTSTRAP_ADMIN_TOKEN                      |
+| `make start`                       | Build and run the production configuration                                |
+| `make env-encrypt`                 | Encrypt both committed environment files                                  |
+| `make env-decrypt`                 | Decrypt both env files locally; they contain plaintext until re-encrypted |
+| `make prisma-validate`             | Validate the Prisma schema and configuration                              |
+| `make db-pull`                     | Introspect the current database into `prisma/schema.prisma`               |
+| `make db-migrate name=change_name` | Create and apply a development migration                                  |
+| `make db-status`                   | Check applied and pending development migrations                          |
+| `make db-deploy`                   | Apply committed migrations using `.env.production`                        |
+| `make clean`                       | Delete generated build and coverage output                                |
+| `npm run dev`                      | Run the TypeScript server with watch mode and development env             |
+| `npm test`                         | Run the endpoint tests                                                    |
+| `npm run typecheck`                | Check TypeScript without emitting files                                   |
+| `npm run build`                    | Compile production JavaScript into `dist/`                                |
+| `npm run check`                    | Type-check, test and build                                                |
+| `npm run start`                    | Run the compiled production configuration                                 |
+| `npm run start:local`              | Run the compiled build with the development env                           |
+| `npm run env:encrypt`              | Encrypt both committed env files                                          |
+| `npm run env:decrypt`              | Decrypt both env files locally                                            |
 
 After using `make env-decrypt`, run `make env-encrypt` before committing. The pre-commit hook also performs this encryption automatically.
 
 ## Prisma migrations
 
-Define or update models in `prisma/schema.prisma`, format and validate them, then create a named migration:
+The initial domain migration is `20261001072051_initial_domain_model`. It creates the 14 persisted entity types from the entity-class diagram and data dictionary: accounts, parents, child profiles, search preferences, availability slots, tuition centres, sessions, centre drafts, centre registrations, shortlists, shortlist entries, conversations, messages and audit logs.
+
+`20261001074807_backend_access_controls` adds session-revocation/invitation metadata, expected prior ownership for reviews, an infrastructure revoked-token-hash table, and RLS for guarded server-only data access. Apply both migrations for a new environment. RLS does not grant anonymous Data API access to these tables; frontend data requests go through Express.
+
+Search filters, Places snapshots, travel estimates, match results and failure reasons remain transient application types and are intentionally not database tables.
+
+For later schema changes, update `prisma/schema.prisma`, format and validate it, then create a new named migration:
 
 ```bash
 make prisma-format
 make prisma-validate
-make db-migrate name=initial_domain_model
+make db-migrate name=describe_the_change
 ```
 
 Review and commit both `prisma/schema.prisma` and the generated directory under `prisma/migrations/`. Never edit a migration that has already been applied to a shared database; create a new migration instead.
-
-Before the first model and migration are created, `make db-status` exits with “current database is not managed by Prisma Migrate.” That is expected for the new skeleton; the first successful `make db-migrate name=...` initializes Prisma's migration history.
 
 `make db-pull` is intended for adopting tables that already exist in Supabase. It replaces the schema file with an introspected version, so commit or back up intentional schema edits before using it.
 
@@ -136,3 +149,11 @@ make db-deploy
 ```
 
 Do not use `prisma migrate dev` or destructive reset commands against production. Configure the production database URL in `.env.production` before running `make db-deploy`.
+
+# Browser login test
+
+With `npm run dev` running, open `http://localhost:3000/login`. Enter your email/password and click **Log in**, or **Sign up** for a new Supabase user. Confirm the signup email, then log in. Complete the local account form only after sign-in; public roles are Parent and Tuition centre representative, never Administrator.
+Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `AUTH_EMAIL_REDIRECT_URL=http://localhost:3000/login` in the encrypted `.env`. Leave `OIDC_DISCOVERY` empty for password auth. Keep your existing `DATABASE_URL`; no OAuth client credentials or service-role key are required for signup/login.
+In Supabase, enable Email authentication and keep email confirmation enabled. Set Authentication > URL Configuration > Site URL to `http://localhost:3000` and add `http://localhost:3000/login` to Redirect URLs. Production needs its own HTTPS URL, environment settings and email delivery configuration. Passwords are forwarded to Supabase over HTTPS and are not logged or persisted by the application.
+The page shows provider sign-in and local account status without exposing the access token. Signing in does not automatically create an application account or assign a role.
+The test page stores a short-lived HttpOnly cookie, has no refresh-token persistence, and does not replace the bearer-token API workflow.

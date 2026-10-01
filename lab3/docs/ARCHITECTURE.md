@@ -1,0 +1,112 @@
+# Lab 3 backend design and traceability
+
+The implementation maps the Lab 2 responsibility catalogue to a modular Express application in OOP TypeScript. `Application` is the Lab 3 startup class/composition root. Each boundary controller receives named control objects through constructor injection. Controls coordinate use cases, repositories encapsulate shared entity reads/writes, the Database port executes parameterised SQL and transactions, and gateway interfaces isolate external providers. Composite control transitions use the Database port directly within their unit of work. Persisted entities are typed data projections in `domain/types.ts`; input records and collections are validated in `domain/validation.ts`.
+
+```mermaid
+flowchart LR
+  Actor[Browser / API client] --> Boundary[Boundary controller classes]
+  Boundary --> Control[Use-case control classes]
+  Control --> Repository[Repository classes]
+  Control --> UoW
+  Repository --> UoW[PostgresDatabase transaction]
+  UoW --> DB[(Supabase PostgreSQL)]
+  Control --> Port[Identity / Places / Routing interfaces]
+  Port --> Adapter[OIDC / Supabase / Google adapters]
+  Application[Application startup class] -. constructor injection .-> Boundary
+  Application -. constructor injection .-> Control
+```
+
+## Analysis-to-code crosswalk
+
+The detailed responsibility catalogue is used where the compact analysis picture simplifies or splits names. The picture's AccountCreationControl/SessionControl responsibilities are realised by `AccountControl`; its RegistrationReviewControl responsibility is realised by `CentreRegistrationControl.reviewRegistration`. The database `Session` entity means a recurring tuition lesson; provider authentication sessions are a separate concept, never lesson records.
+
+| Lab 2 boundary            | HTTP boundary class             | Named control collaboration                                      | Use cases                        |
+| ------------------------- | ------------------------------- | ---------------------------------------------------------------- | -------------------------------- |
+| AccountAccessView         | AccountAccessController         | AccountControl; IdentityGateway                                  | UC-01, UC-02, UC-10 signup entry |
+| DiscoveryView             | DiscoveryController             | DiscoveryControl; PlacesGateway                                  | UC-03, UC-04                     |
+| ChildProfileView          | ChildProfileController          | ChildProfileControl; AccountControl                              | UC-05                            |
+| SearchPreferencesView     | SearchPreferencesController     | PreferenceControl; MatchingControl for confirmed mode changes    | UC-06                            |
+| MatchResultsView          | MatchResultsController          | MatchingControl → TravelControl; DiscoveryControl                | UC-07, UC-07a, UC-07b, UC-14     |
+| ShortlistComparisonView   | ShortlistComparisonController   | ShortlistControl → MatchingControl, TravelControl                | UC-08, UC-09, UC-13              |
+| CentreWorkspaceView       | CentreWorkspaceController       | CentreRegistrationControl; CentreProfileControl                  | UC-10, UC-11                     |
+| ConversationView          | ConversationController          | ConversationControl; AccountControl                              | UC-12                            |
+| AccountAdministrationView | AccountAdministrationController | AccountControl; CentreRegistrationControl for transfer proposals | UC-15                            |
+| RegistrationReviewView    | RegistrationReviewController    | CentreRegistrationControl                                        | UC-16                            |
+| IdentityGateway           | IdentityGateway interface       | OidcIdentityGateway / SupabaseIdentityGateway                    | UC-01/02/10/15                   |
+| PlacesGateway             | PlacesGateway interface         | GooglePlacesGateway                                              | UC-03/04/07/09                   |
+| RoutingGateway            | RoutingGateway interface        | GoogleRoutingGateway                                             | UC-07a/13                        |
+
+Controller classes provide API operations for the eventual screens; they do not pretend the frontend view objects have already been implemented. Request-specific actor/context objects are passed to methods rather than stored as shared controller instance state. That avoids one user's state leaking into another request.
+
+## Class responsibilities and design patterns
+
+`AccountControl` authenticates verified identity assertions, checks the current local role/status on each protected entry point and locks/rechecks the actor inside writes. It protects invitations, dependent records, last-admin status and logical removal. `ChildProfileControl` and `PreferenceControl` handle the Parent-owned aggregates. `DiscoveryControl` combines public local offerings and attributed live Places projections. `MatchingControl` implements progressive same-Session filtering and lexicographic ranking; its bounded account-owned result collection permits ordering-only requests without changing verdicts.
+
+`TravelControl` computes the next Singapore lesson occurrence and adds the travel buffer without rounding the provider estimate; only whole minutes over the limit use a ceiling. Alternate modes share representative Session/origin/arrival context. Unsupported timing/transit capabilities remain unavailable. `ShortlistControl` saves references and calls the same matching evaluator for refreshed comparison data. `CentreRegistrationControl` preserves submitted snapshots and coordinates review, ownership, publication and audit. `CentreProfileControl` separates immediate offering/contact edits from identity changes requiring review. `ConversationControl` restricts content to participants and enforces sender-scoped idempotency keys.
+
+Repository + Unit of Work ensure SQL parameterisation and atomic operations. Gateway/Adapter interfaces enable provider replacement and deterministic test doubles. Constructor dependency injection avoids global service lookup. The composition root makes collaboration explicit. TypeScript interfaces realise provider/database ports; concrete classes implement them. Arrays and Maps provide the analysis model's collections. Important public operations carry TSDoc comments with design intent/use-case IDs.
+
+## Persistence and access control
+
+Prisma owns schema/migration history; the runtime uses `pg` through typed repositories. The 14 domain tables follow the entity model, with a fifteenth infrastructure table containing only revoked token hashes/expiry. Access-revocation timestamps and intended invitation identities are infrastructure metadata on accounts. Expected prior ownership guards stale registration reviews.
+
+Row Level Security is enabled without public Data API policies on application tables. Frontend data access goes through Express's guards; the configured database-owner connection serves repositories/migrations. Live ratings, route estimates, guest filters, matching results and provider snapshots remain transient. An explicit provider shortlist/claim operation may save a minimal listing reference, while academic/fee/timetable fields remain missing until supplied by reviewed/curated data.
+
+Confirmed child deletion removes composed preferences/availability. Account removal is logical and retains references/history. Registration status is separate from account status. Effective approval derives from a current APPROVED registration, matching ownership and an active centre-role owner. Draft edits cannot mutate submitted evidence. Reviews, publication/Sessions, ownership and audit commit together. Denial keeps prior published state.
+
+Public routes exclude evidence/drafts. Administrators cannot access child profiles or message content. Suspended/removed accounts are denied; changed roles/reactivation invalidate older access tokens. Input validation rejects unknown ownership/approval/rating fields, trims text and produces field paths. SQL and provider secrets are excluded from API errors. CORS uses an explicit origin list; the single-process lab server has a bounded rate limiter. Use HTTPS termination at the production host. Multiple Node processes would need shared rate-limit/OIDC-state/result-cache storage; that topology is outside the current single-process setup.
+
+## Interactions suitable for sequence diagrams
+
+These names are the actual code collaborations, suitable for tracing or a debugger:
+
+```mermaid
+sequenceDiagram
+  actor Admin
+  participant Boundary as RegistrationReviewController
+  participant Control as CentreRegistrationControl
+  participant Auth as AccountControl
+  participant UoW as PostgresDatabase
+  participant Centres as CentreRepository
+  participant Accounts as AccountRepository
+  Admin->>Boundary: POST decision(reason, version)
+  Boundary->>Auth: authenticate(bearer), authorise(SYSTEM_ADMIN)
+  Boundary->>Control: reviewRegistration(actor, id, decision)
+  Control->>Auth: transaction(actor, SYSTEM_ADMIN, work)
+  Auth->>UoW: BEGIN, lock/recheck actor
+  Control->>UoW: lock registration, verify PENDING/version
+  Control->>Centres: lock centre, check expected owner/duplicate
+  Control->>Accounts: lock/check active applicant
+  alt approve
+    Control->>Centres: publish(reviewed snapshot, owner, registration)
+  else deny
+    Note over Control,Centres: Existing publication retained
+  end
+  Control->>Accounts: audit(reason, metadata)
+  UoW-->>Boundary: COMMIT result (ROLLBACK on failure)
+  Boundary-->>Admin: Accepted decision
+```
+
+Matching follows `MatchResultsController → MatchingControl.findMatches → PreferenceControl.context → DiscoveryControl.searchPublicCentres → MatchingControl.evaluateCandidate → TravelControl.computeTravel → RoutingGateway → MatchingControl.rankResults`. Without origin, TravelControl returns without a provider call. Message sending follows `ConversationController → ConversationControl.sendMessage → participant/current-status checks → idempotency lookup → message insert/conversation update → commit`.
+
+## Requirements-to-tests traceability
+
+| Requirements / use cases                   | Representative automated coverage                                                                                                                                                  |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UC-01/02; SRS 1.2, 2.2, 2.8–2.9            | Idempotent registration/Parent/Shortlist; no public admin role; invalid bearer; local logout revocation; signed OIDC/JWKS/issuer/audience/client validation                        |
+| UC-03/04; SRS 3.12, 4.6, 4.8               | Private targets excluded; local fields retained on fake Places failure; effective approval changes with owner status                                                               |
+| UC-05/06; SRS 5.7–5.8, 6.2–6.10            | Cross-Parent/admin denial; budget/subject/mode/origin/overlap validation; persistence; confirmed child composition deletion                                                        |
+| UC-07/07a/07b/14; SRS 7.6, 7.16, 19.2–19.8 | Same-Session proof; every early failure stage; no-origin/no routing; decimal effective time/ceiling excess; missing-last/rating ordering; cached ranking preserves counts/verdicts |
+| UC-08/09; SRS 8.2–8.9, 9.7                 | Idempotent additions, tenth/eleventh-entry boundary, own shortlist, 2-centre comparison, non-owned comparison rejection                                                            |
+| UC-10/11/16; SRS 15.4, 16.6, 21.4–21.7     | Immutable snapshots, pending conflict, stale/duplicate decisions, Sessions/publication/audit, denied identity preservation, injected audit failure rolls back approval             |
+| UC-12; SRS 17.3–17.8                       | Reused conversation, participant-only read, send-key replay/conflict, unread/read marker precision, suspension blocks send                                                         |
+| UC-13; SRS 18.6, 18.9–18.10                | BUS rail rejection, unsupported arrival, primary mode preserved, next Singapore lesson occurrence                                                                                  |
+| UC-15; SRS 20.5–20.8                       | Self-suspension blocked, suspension/reactivation, badge and send revocation, audit writes                                                                                          |
+
+`test/domain.test.ts` exercises pure rules. `test/oidc.test.ts` exercises signed tokens and PKCE against a local identity server. `test/backend.integration.test.ts` runs repository/control/HTTP acceptance on actual PostgreSQL, with fake external providers, an outer transaction and savepoints; it rolls back every fixture. `test/app.test.ts` covers process/database-health baseline behaviour. See API.md for commands and current integration capabilities.
+
+## Lab 3 submission crosswalk
+
+Manual 3.1/3.2: startup class, explicit architecture, distributed controls, collection classes, persistence and access control are represented in this design and code. Manual 3.4: typed top-level declarations, imports, folder structure, use-case behaviour and TSDoc are implemented. The requested full backend extends the manual's initial implementation milestone; the manual's separate AI-only empty/TODO skeleton exercise is a distinct deliverable and is not substituted by this implemented codebase.
+
+This code/documentation does not claim the separate 3.3.5 prompting/comparison PDF report, updated submitted UML class diagram/dialog map, frontend screens, browser acceptance or benchmark profile P1 measurements are finished. The manual says sequence diagrams are no longer compulsory/examinable; the interaction examples above support the user's requested future sequence-diagram work. Deployment/provider configuration, consent UI, the administrator evidence checklist and production retention policy still need the team's decisions described in the SRS.

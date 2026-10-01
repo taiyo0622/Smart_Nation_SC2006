@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help install dev typecheck test build check start start-local env-encrypt env-decrypt env-keys prisma-format prisma-validate db-pull db-migrate db-status db-deploy clean
+.PHONY: help install dev stop typecheck test test-db admin-bootstrap build check start start-local env-encrypt env-decrypt env-keys prisma-format prisma-validate db-pull db-migrate db-status db-deploy clean
 
 help: ## Show the available commands
 	@awk 'BEGIN {FS = ":.*## "; printf "TuitionFinder SG commands:\n\n"} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -11,11 +11,20 @@ install: ## Install dependencies and register the Git pre-commit hook
 dev: ## Run the development server with automatic reload
 	npm run dev
 
+stop: ## Stop this project's server and dev watcher (default: development env)
+	npm run stop -- -f $(or $(ENV_FILE),.env)
+
 typecheck: ## Check TypeScript without generating JavaScript
 	npm run typecheck
 
 test: ## Run the automated tests
 	npm test
+
+test-db: ## Run database acceptance tests; all synthetic fixtures are rolled back
+	npm run test:db
+
+admin-bootstrap: ## Provision the first admin using BOOTSTRAP_ADMIN_TOKEN (verified provider token)
+	npm run admin:bootstrap
 
 build: ## Compile TypeScript into the production dist directory
 	npm run build

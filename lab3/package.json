@@ -2,18 +2,23 @@
   "name": "tuitionfinder-sg",
   "version": "0.1.0",
   "private": true,
-  "description": "SC2006 Lab 3 TuitionFinder SG application skeleton",
+  "description": "SC2006 Lab 3 TuitionFinder SG OOP TypeScript backend",
   "type": "module",
   "engines": {
     "node": ">=24 <27"
   },
   "scripts": {
     "dev": "dotenvx run -f .env -- tsx watch src/server.ts",
+    "stop": "tsx src/scripts/stopServer.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "dotenvx run -f .env.production -- node dist/server.js",
     "start:local": "dotenvx run -f .env -- node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "format": "prettier --write src test docs README.md package.json",
+    "format:check": "prettier --check src test docs README.md package.json",
     "test": "dotenvx run -f .env -- node --import tsx --test test/**/*.test.ts",
+    "test:db": "dotenvx run -f .env -- env RUN_DATABASE_TESTS=1 node --import tsx --test test/backend.integration.test.ts",
+    "admin:bootstrap": "dotenvx run -f .env -- tsx src/scripts/bootstrapAdmin.ts",
     "check": "npm run prisma:validate && npm run typecheck && npm test && npm run build",
     "env:encrypt": "dotenvx encrypt -f .env --no-create && dotenvx encrypt -f .env.production --no-create",
     "env:decrypt": "dotenvx decrypt -f .env && dotenvx decrypt -f .env.production",
@@ -30,13 +35,16 @@
     "@dotenvx/dotenvx": "^1.51.2",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
-    "pg": "^8.16.3"
+    "jose": "^6.2.12",
+    "pg": "^8.16.3",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "@types/express": "^5.0.3",
     "@types/node": "^24.5.2",
     "@types/pg": "^8.15.5",
     "husky": "^9.1.7",
+    "prettier": "^3.9.9",
     "prisma": "6.12.0",
     "tsx": "^4.20.5",
     "typescript": "^5.9.2"

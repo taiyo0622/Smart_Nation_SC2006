@@ -1,0 +1,812 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { after, before, describe, it } from "node:test";
+import { Pool, type PoolClient, type QueryResultRow } from "pg";
+import { createApp } from "../src/app.js";
+import { Application } from "../src/Application.js";
+import type { Database } from "../src/repositories/Database.js";
+import { AccountRepository } from "../src/repositories/AccountRepository.js";
+import type {
+  Account,
+  ActorContext,
+  IdentityAssertion,
+  Row,
+} from "../src/domain/types.js";
+import type { IdentityGateway } from "../src/gateways/ports.js";
+import { AppError } from "../src/domain/errors.js";
+import { profileData } from "../src/domain/validation.js";
+import { TestPlacesGateway, TestRoutingGateway } from "./fixtures.js";
+
+/** Real SQL tests use one outer transaction; savepoints isolate failures and everything rolls back. */
+class RollbackDatabase implements Database {
+  private next = 0;
+  private queue: Promise<unknown> = Promise.resolve();
+  constructor(readonly client: PoolClient) {}
+  async rows<T extends QueryResultRow>(
+    sql: string,
+    values: unknown[] = [],
+  ): Promise<T[]> {
+    const result = this.queue.then(
+      async () => (await this.client.query<T>(sql, values)).rows,
+    );
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+  async transaction<T>(work: (db: Database) => Promise<T>): Promise<T> {
+    const point = `test_${++this.next}`;
+    await this.client.query(`SAVEPOINT ${point}`);
+    try {
+      const result = await work(this);
+      await this.client.query(`RELEASE SAVEPOINT ${point}`);
+      return result;
+    } catch (error) {
+      await this.client.query(`ROLLBACK TO SAVEPOINT ${point}`);
+      await this.client.query(`RELEASE SAVEPOINT ${point}`);
+      throw error;
+    }
+  }
+}
+class TestIdentity implements IdentityGateway {
+  identities = new Map<string, IdentityAssertion>();
+  async authenticate(token: string) {
+    const identity = this.identities.get(token);
+    if (!identity)
+      throw new AppError(401, "INVALID_TOKEN", "Invalid test token");
+    return identity;
+  }
+  async invite() {
+    return { subject: randomUUID() };
+  }
+  async terminateSession() {}
+}
+
+describe(
+  "Backend use-case acceptance against PostgreSQL (all fixtures rolled back)",
+  { skip: process.env.RUN_DATABASE_TESTS !== "1" },
+  () => {
+    let pool: Pool,
+      db: RollbackDatabase,
+      app: Application,
+      server: Server,
+      url: string;
+    let parent: ActorContext,
+      otherParent: ActorContext,
+      owner: ActorContext,
+      admin: ActorContext;
+    let childId: string,
+      centreId: string,
+      registrationId: string,
+      conversationId: string;
+    const identity = new TestIdentity();
+    const profile = profileData.parse({
+      businessIdentifier: `TEST-${randomUUID()}`,
+      name: "Acceptance test centre",
+      address: `Test address ${randomUUID()}`,
+      postalCode: "238801",
+      latitude: 1.3521,
+      longitude: 103.8198,
+      contactEmail: "centre@example.test",
+      phoneNumber: "61234567",
+      region: "CENTRAL",
+      levelsOffered: ["P3"],
+      subjectsOffered: ["MATHEMATICS"],
+      feePerMonth: 200,
+      sessions: [
+        {
+          day: "MONDAY",
+          startTime: "15:00",
+          endTime: "16:00",
+          level: "P3",
+          subject: "MATHEMATICS",
+        },
+      ],
+    });
+    async function fixture(role: Account["role"]): Promise<ActorContext> {
+      const token = randomUUID();
+      const assertion: IdentityAssertion = {
+        issuer: "urn:tuitionfinder:acceptance-test",
+        subject: randomUUID(),
+        email: `${randomUUID()}@example.test`,
+        emailVerified: true,
+        issuedAt: new Date(Date.now() + 5000),
+        expiresAt: new Date(Date.now() + 3600000),
+      };
+      identity.identities.set(token, assertion);
+      const account = await db.transaction(async (tx) =>
+        new AccountRepository(tx).insert(
+          "Acceptance fixture",
+          assertion.email,
+          role,
+          assertion,
+        ),
+      );
+      return {
+        account,
+        token,
+        issuedAt: assertion.issuedAt,
+        expiresAt: assertion.expiresAt,
+      };
+    }
+    async function http(
+      path: string,
+      actor?: ActorContext,
+      method = "GET",
+      body?: unknown,
+    ) {
+      const response = await fetch(`${url}/api${path}`, {
+        method,
+        headers: {
+          ...(actor ? { Authorization: `Bearer ${actor.token}` } : {}),
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      return { status: response.status, body: (await response.json()) as Row };
+    }
+    before(async () => {
+      assert.ok(
+        process.env.DATABASE_URL &&
+          !process.env.DATABASE_URL.startsWith("replace-with-"),
+        "Configure DATABASE_URL for database acceptance tests",
+      );
+      pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+      const client = await pool.connect();
+      await client.query("BEGIN");
+      db = new RollbackDatabase(client);
+      const dependencies = {
+        database: db,
+        identity,
+        places: new TestPlacesGateway(),
+        routing: new TestRoutingGateway(),
+      };
+      app = new Application(dependencies);
+      parent = await fixture("PARENT");
+      otherParent = await fixture("PARENT");
+      owner = await fixture("TUITION_CENTRE");
+      admin = await fixture("SYSTEM_ADMIN");
+      server = createApp(dependencies).listen(0, "127.0.0.1");
+      await once(server, "listening");
+      url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    });
+    after(async () => {
+      if (server) {
+        server.close();
+        await once(server, "close");
+      }
+      if (db) {
+        await db.client.query("ROLLBACK");
+        db.client.release();
+      }
+      if (pool) await pool.end();
+    });
+
+    it("UC-01 creates one Parent and Shortlist and cannot grant public admin privileges", async () => {
+      const token = randomUUID(),
+        assertion: IdentityAssertion = {
+          issuer: "urn:tuitionfinder:acceptance-test",
+          subject: randomUUID(),
+          email: `${randomUUID()}@example.test`,
+          emailVerified: true,
+          issuedAt: new Date(),
+          expiresAt: new Date(Date.now() + 3600000),
+        };
+      identity.identities.set(token, assertion);
+      const first = await app.accounts.register(token, "New Parent", "PARENT"),
+        second = await app.accounts.register(token, "Retry Parent", "PARENT");
+      assert.equal(first.account_id, second.account_id);
+      const [count] = await db.rows<{ count: number }>(
+        "SELECT count(*)::int AS count FROM parents p JOIN shortlists s ON s.parent_id=p.parent_id WHERE p.account_id=$1",
+        [first.account_id],
+      );
+      assert.equal(count!.count, 1);
+      const response = await http("/auth/register", parent, "POST", {
+        displayName: "Escalation",
+        role: "SYSTEM_ADMIN",
+      });
+      assert.equal(response.status, 400);
+    });
+    it("UC-05/06 persists a child and preferences while blocking another Parent and admins", async () => {
+      const created = await http("/children", parent, "POST", {
+        name: "Test child",
+        level: "P3",
+        subjects: ["MATHEMATICS"],
+      });
+      assert.equal(created.status, 201);
+      childId = String(created.body.child_id);
+      const data = {
+        subject: "MATHEMATICS",
+        budget: 300,
+        preferredRegions: ["CENTRAL"],
+        availabilitySlots: [
+          { day: "MONDAY", startTime: "14:00", endTime: "18:00" },
+        ],
+      };
+      assert.equal(
+        (
+          await http(
+            `/children/${childId}/preferences`,
+            otherParent,
+            "PUT",
+            data,
+          )
+        ).status,
+        404,
+      );
+      assert.equal(
+        (await http(`/children/${childId}/preferences`, admin, "PUT", data))
+          .status,
+        403,
+      );
+      assert.equal(
+        (await http(`/children/${childId}/preferences`, parent, "PUT", data))
+          .status,
+        200,
+      );
+      const context = await app.preferences.context(parent, childId);
+      assert.equal(context.preferences.slots.length, 1);
+      assert.deepEqual(context.child.subjects, ["MATHEMATICS"]);
+      assert.deepEqual(context.preferences.preferred_regions, ["CENTRAL"]);
+      assert.deepEqual(context.preferences.comparison_modes, [
+        "PUBLIC_TRANSPORT",
+        "CAR",
+        "BUS",
+      ]);
+    });
+    it("UC-10 snapshot stays immutable when its private draft changes", async () => {
+      const draft = await app.registrations.prepareDraft(owner, profile);
+      centreId = String(draft!.centre_id);
+      const registration = await app.registrations.submitRegistration(
+        owner,
+        centreId,
+        {
+          representativeName: "Test representative",
+          authorityEvidence: "Synthetic test evidence",
+        },
+      );
+      registrationId = registration.registration_id;
+      await app.registrations.prepareDraft(
+        owner,
+        { ...profile, feePerMonth: 999 },
+        centreId,
+      );
+      const [saved] = await db.rows<{
+        submitted_profile: { feePerMonth: number };
+      }>(
+        "SELECT submitted_profile FROM centre_registrations WHERE registration_id=$1",
+        [registrationId],
+      );
+      assert.equal(saved!.submitted_profile.feePerMonth, 200);
+      assert.equal(
+        (await http(`/workspace/registrations/${registrationId}`, parent))
+          .status,
+        403,
+      );
+      const centres = await http("/centres");
+      assert.equal(JSON.stringify(centres.body).includes(centreId), false);
+      await assert.rejects(
+        app.registrations.submitRegistration(owner, centreId, {
+          representativeName: "Test",
+          authorityEvidence: "Test",
+        }),
+        (error: unknown) =>
+          error instanceof AppError && error.code === "REGISTRATION_PENDING",
+      );
+    });
+    it("UC-16 atomically publishes approved profile, sessions, ownership and audit", async () => {
+      assert.equal(
+        (
+          await http(
+            `/admin/registrations/${registrationId}/decision`,
+            owner,
+            "POST",
+            { decision: "APPROVED", reason: "Test", version: 1 },
+          )
+        ).status,
+        403,
+      );
+      await assert.rejects(
+        app.registrations.reviewRegistration(admin, registrationId, {
+          decision: "APPROVED",
+          reason: "Test",
+          version: 2,
+        }),
+        (error: unknown) =>
+          error instanceof AppError && error.code === "STALE_REVIEW",
+      );
+      await app.registrations.reviewRegistration(admin, registrationId, {
+        decision: "APPROVED",
+        reason: "Synthetic fixture approved",
+        version: 1,
+      });
+      const details = await app.discovery.loadCentreDetails(centreId);
+      assert.equal(details.centre.approved, true);
+      assert.equal(details.centre.fee_per_month, 200);
+      assert.equal(details.centre.sessions.length, 1);
+      assert.deepEqual(details.centre.levels_offered, ["P3"]);
+      assert.deepEqual(details.centre.subjects_offered, ["MATHEMATICS"]);
+      const [audit] = await db.rows<{ count: number }>(
+        "SELECT count(*)::int AS count FROM audit_logs WHERE target_id=$1 AND action='REGISTRATION_APPROVED'",
+        [registrationId],
+      );
+      assert.equal(audit!.count, 1);
+      await assert.rejects(
+        app.registrations.reviewRegistration(admin, registrationId, {
+          decision: "DENIED",
+          reason: "Retry",
+          version: 1,
+        }),
+        (error: unknown) =>
+          error instanceof AppError && error.code === "STALE_REVIEW",
+      );
+    });
+    it("UC-07/14 matches through HTTP and reapplies priorities without changing verdicts", async () => {
+      const result = await http(`/children/${childId}/matches`, parent);
+      assert.equal(result.status, 200);
+      const matches = result.body.matches as Row[];
+      assert.ok(matches.some((m) => (m.centre as Row).centre_id === centreId));
+      const priorities = await http(
+        `/children/${childId}/preferences/priorities`,
+        parent,
+        "PATCH",
+        { rankingPriorities: ["RATING", "MONTHLY_FEE"] },
+      );
+      assert.equal(priorities.status, 200);
+      const ranked = await http(
+        `/children/${childId}/matches/rank`,
+        parent,
+        "POST",
+        { resultSetId: result.body.resultSetId },
+      );
+      assert.equal(ranked.status, 200);
+      assert.deepEqual(ranked.body.counts, result.body.counts);
+      assert.deepEqual(ranked.body.rankingPriorities, [
+        "RATING",
+        "MONTHLY_FEE",
+      ]);
+      assert.equal(
+        (
+          await http(`/children/${childId}/matches/rank`, otherParent, "POST", {
+            resultSetId: result.body.resultSetId,
+          })
+        ).status,
+        404,
+      );
+    });
+    it("UC-11 publishes valid offering edits but requires review for identity changes", async () => {
+      const updated = await app.profiles.updatePublishedProfile(
+        owner,
+        centreId,
+        { ...profile, feePerMonth: 250 },
+      );
+      assert.equal(updated.fee_per_month, 250);
+      await assert.rejects(
+        app.profiles.updatePublishedProfile(owner, centreId, {
+          ...profile,
+          name: "Unreviewed name",
+        }),
+        (error: unknown) =>
+          error instanceof AppError &&
+          error.code === "IDENTITY_REVIEW_REQUIRED",
+      );
+      await app.profiles.updatePublishedProfile(owner, centreId, profile);
+    });
+    it("UC-08 idempotently saves references and refuses an eleventh shortlist centre", async () => {
+      assert.equal(
+        (await app.shortlist.addCentre(parent, centreId)).added,
+        true,
+      );
+      assert.equal(
+        (await app.shortlist.addCentre(parent, centreId)).alreadySaved,
+        true,
+      );
+      for (let i = 0; i < 10; i++) {
+        const [centre] = await db.rows<{ centre_id: string }>(
+          "INSERT INTO tuition_centres(name,address,postal_code,latitude,longitude,levels_offered,subjects_offered,offering_source,is_public,published_at) VALUES($1,'Test address','238801',1.3521,103.8198,'{}','{}','SYNTHETIC',true,now()) RETURNING centre_id",
+          [`Fixture ${randomUUID()}`],
+        );
+        if (i < 9) await app.shortlist.addCentre(parent, centre!.centre_id);
+        else
+          await assert.rejects(
+            app.shortlist.addCentre(parent, centre!.centre_id),
+            (error: unknown) =>
+              error instanceof AppError && error.code === "SHORTLIST_FULL",
+          );
+      }
+      const listed = await app.shortlist.list(parent);
+      assert.equal(listed.entries.length, 10);
+      assert.equal((await app.shortlist.list(otherParent)).entries.length, 0);
+      const entries = await db.rows<{ centre_id: string }>(
+        "SELECT centre_id FROM shortlist_entries WHERE centre_id<>$1 LIMIT 1",
+        [centreId],
+      );
+      const comparison = await app.shortlist.compareCentres(parent, childId, [
+        centreId,
+        entries[0]!.centre_id,
+      ]);
+      assert.equal(comparison.columns.length, 2);
+      await assert.rejects(
+        app.shortlist.compareCentres(otherParent, childId, [
+          centreId,
+          entries[0]!.centre_id,
+        ]),
+        (error: unknown) =>
+          error instanceof AppError && error.code === "NOT_SHORTLISTED",
+      );
+    });
+    it("UC-12 enforces participant privacy, unread state and same-key message retries", async () => {
+      const conversation = await app.conversations.openConversation(
+        parent,
+        centreId,
+      );
+      conversationId = String(conversation!.conversation_id);
+      const repeat = await app.conversations.openConversation(parent, centreId);
+      assert.equal(repeat!.conversation_id, conversationId);
+      const first = await app.conversations.sendMessage(
+        parent,
+        conversationId,
+        { body: "Hello centre", clientSendKey: "retry-test" },
+      );
+      const again = await app.conversations.sendMessage(
+        parent,
+        conversationId,
+        { body: "Hello centre", clientSendKey: "retry-test" },
+      );
+      assert.equal(first.message!.message_id, again.message!.message_id);
+      assert.equal(again.replayed, true);
+      await assert.rejects(
+        app.conversations.sendMessage(parent, conversationId, {
+          body: "Different message",
+          clientSendKey: "retry-test",
+        }),
+        (error: unknown) =>
+          error instanceof AppError && error.code === "SEND_KEY_CONFLICT",
+      );
+      assert.equal(
+        (await http(`/conversations/${conversationId}/messages`, admin)).status,
+        404,
+      );
+      assert.equal(
+        (await http(`/conversations/${conversationId}/messages`, otherParent))
+          .status,
+        404,
+      );
+      const inbox = await app.conversations.inbox(owner, 50, 0);
+      assert.equal(
+        inbox.find((c) => c.conversation_id === conversationId)!.unread_count,
+        1,
+      );
+      await app.conversations.markRead(
+        owner,
+        conversationId,
+        String(first.message!.message_id),
+      );
+      assert.equal(
+        (await app.conversations.inbox(owner, 50, 0)).find(
+          (c) => c.conversation_id === conversationId,
+        )!.unread_count,
+        0,
+      );
+      await app.conversations.sendMessage(parent, conversationId, {
+        body: "Second message",
+        clientSendKey: "second",
+      });
+      const latest = await app.conversations.readHistory(
+        parent,
+        conversationId,
+        1,
+      );
+      assert.equal(latest.messages.length, 1);
+      const cursor = latest.nextCursor!;
+      const older = await app.conversations.readHistory(
+        parent,
+        conversationId,
+        1,
+        String(cursor.before),
+        String(cursor.beforeMessageId),
+      );
+      assert.equal(older.messages.length, 1);
+      assert.notEqual(
+        older.messages[0]!.message_id,
+        latest.messages[0]!.message_id,
+      );
+    });
+    it("UC-13 compares the same lesson across modes without changing the primary mode", async () => {
+      await app.preferences.savePreferences(parent, childId, {
+        subject: "MATHEMATICS",
+        budget: 300,
+        preferredRegions: ["CENTRAL"],
+        availabilitySlots: [
+          { day: "MONDAY", startTime: "14:00", endTime: "18:00" },
+        ],
+        origin: {
+          address: "Test origin",
+          latitude: 1.3,
+          longitude: 103.8,
+          bufferMinutes: 5,
+          maxTravelMinutes: 45,
+        },
+        primaryTransportMode: "PUBLIC_TRANSPORT",
+        comparisonModes: ["PUBLIC_TRANSPORT", "BUS", "CAR"],
+      });
+      const compared = await app.shortlist.compareModes(
+        parent,
+        childId,
+        [centreId],
+        ["PUBLIC_TRANSPORT", "BUS"],
+      );
+      const estimates = compared.centres[0]!.estimates;
+      assert.equal(estimates.length, 2);
+      assert.equal(estimates[0]!.sessionId, estimates[1]!.sessionId);
+      assert.equal(estimates[0]!.arrivalTime, estimates[1]!.arrivalTime);
+      assert.equal(estimates[0]!.effectiveMinutes, 25.25);
+      assert.equal(
+        (await app.preferences.context(parent, childId)).preferences
+          .primary_transport_mode,
+        "PUBLIC_TRANSPORT",
+      );
+      await app.preferences.setPriorities(parent, childId, [
+        "TRAVEL_TIME",
+        "RATING",
+      ]);
+      const withoutOrigin = await app.preferences.removeOrigin(parent, childId);
+      assert.equal(withoutOrigin.origin_address, null);
+      assert.deepEqual(withoutOrigin.ranking_priorities, ["RATING"]);
+    });
+    it("UC-16 denial preserves prior publication and a failed audit rolls back the decision", async () => {
+      await app.registrations.prepareDraft(
+        owner,
+        { ...profile, name: "Proposed identity" },
+        centreId,
+      );
+      const denied = await app.registrations.submitRegistration(
+        owner,
+        centreId,
+        { representativeName: "Test", authorityEvidence: "Test" },
+      );
+      await app.registrations.reviewRegistration(
+        admin,
+        denied.registration_id,
+        {
+          decision: "DENIED",
+          reason: "Synthetic denial",
+          version: denied.version,
+        },
+      );
+      assert.equal(
+        (await app.discovery.loadCentreDetails(centreId)).centre.name,
+        profile.name,
+      );
+      const retried = await app.registrations.submitRegistration(
+        owner,
+        centreId,
+        { representativeName: "Test", authorityEvidence: "Test" },
+      );
+      const failing: Database = {
+        rows: async <T extends QueryResultRow>(
+          sql: string,
+          values?: unknown[],
+        ) => {
+          if (sql.startsWith("INSERT INTO audit_logs"))
+            throw new Error("Simulated audit failure");
+          return db.rows<T>(sql, values);
+        },
+        transaction: (work) => db.transaction(async () => work(failing)),
+      };
+      const failureApp = new Application({
+        database: failing,
+        identity,
+        places: new TestPlacesGateway(),
+        routing: new TestRoutingGateway(),
+      });
+      await assert.rejects(
+        failureApp.registrations.reviewRegistration(
+          admin,
+          retried.registration_id,
+          { decision: "APPROVED", reason: "Test", version: retried.version },
+        ),
+        /Simulated audit failure/,
+      );
+      const [registration] = await db.rows(
+        "SELECT status FROM centre_registrations WHERE registration_id=$1",
+        [retried.registration_id],
+      );
+      assert.equal(registration!.status, "PENDING");
+      assert.equal(
+        (await app.discovery.loadCentreDetails(centreId)).centre.name,
+        profile.name,
+      );
+    });
+    it("UC-15 suspension disables approval and sending; self-suspension is blocked", async () => {
+      await assert.rejects(
+        app.accounts.changeStatus(admin, admin.account.account_id, {
+          action: "SUSPEND",
+          confirmed: false,
+        }),
+        (error: unknown) =>
+          error instanceof AppError && error.code === "SELF_ACCESS_CHANGE",
+      );
+      await app.accounts.changeStatus(admin, owner.account.account_id, {
+        action: "SUSPEND",
+        confirmed: false,
+      });
+      assert.equal(
+        (await app.discovery.loadCentreDetails(centreId)).centre.approved,
+        false,
+      );
+      assert.equal((await http("/workspace", owner)).status, 403);
+      await assert.rejects(
+        app.conversations.sendMessage(parent, conversationId, {
+          body: "Blocked",
+          clientSendKey: "blocked",
+        }),
+        (error: unknown) =>
+          error instanceof AppError && error.code === "MESSAGING_UNAVAILABLE",
+      );
+      await app.accounts.changeStatus(admin, owner.account.account_id, {
+        action: "REACTIVATE",
+        confirmed: false,
+      });
+    });
+    it("UC-15 invitations bind the intended identity and role changes protect domain dependencies", async () => {
+      const invitation = await app.accounts.inviteAccount(admin, {
+        displayName: "Invited representative",
+        contactEmail: `${randomUUID()}@example.test`,
+        role: "TUITION_CENTRE",
+      });
+      assert.equal(invitation.status, "INVITED");
+      const [stored] = await db.rows<{ invited_identity_subject: string }>(
+        "SELECT invited_identity_subject FROM accounts WHERE account_id=$1",
+        [invitation.account_id],
+      );
+      const token = randomUUID();
+      identity.identities.set(token, {
+        issuer: "urn:tuitionfinder:acceptance-test",
+        subject: stored!.invited_identity_subject,
+        email: invitation.contact_email,
+        emailVerified: true,
+        issuedAt: new Date(),
+        expiresAt: new Date(Date.now() + 3600000),
+      });
+      assert.equal(
+        (await app.accounts.acceptInvitation(token)).account_id,
+        invitation.account_id,
+      );
+      await assert.rejects(
+        app.accounts.changeStatus(admin, parent.account.account_id, {
+          action: "CHANGE_ROLE",
+          confirmed: true,
+          role: "TUITION_CENTRE",
+        }),
+        (error: unknown) =>
+          error instanceof AppError && error.code === "ROLE_DEPENDENCIES",
+      );
+      const transferable = await fixture("PARENT");
+      await app.accounts.changeStatus(admin, transferable.account.account_id, {
+        action: "CHANGE_ROLE",
+        confirmed: true,
+        role: "TUITION_CENTRE",
+      });
+      assert.equal(
+        (
+          await db.rows("SELECT parent_id FROM parents WHERE account_id=$1", [
+            transferable.account.account_id,
+          ])
+        ).length,
+        0,
+      );
+    });
+    it("UC-15/16 ownership transfer keeps prior ownership until reviewed approval", async () => {
+      // Resolve the outstanding identity proposal by denial before initiating a separate transfer.
+      const [pending] = await db.rows<{
+        registration_id: string;
+        version: number;
+      }>(
+        "SELECT registration_id,version FROM centre_registrations WHERE centre_id=$1 AND status='PENDING'",
+        [centreId],
+      );
+      await app.registrations.reviewRegistration(
+        admin,
+        pending!.registration_id,
+        {
+          decision: "DENIED",
+          reason: "Close synthetic proposal",
+          version: pending!.version,
+        },
+      );
+      const newOwner = await fixture("TUITION_CENTRE");
+      const transfer = await app.registrations.initiateOwnershipTransfer(
+        admin,
+        centreId,
+        newOwner.account.account_id,
+        profile,
+        {
+          representativeName: "New representative",
+          authorityEvidence: "Synthetic transfer evidence",
+        },
+        true,
+      );
+      const [before] = await db.rows(
+        "SELECT owner_account_id FROM tuition_centres WHERE centre_id=$1",
+        [centreId],
+      );
+      assert.equal(before!.owner_account_id, owner.account.account_id);
+      await app.registrations.reviewRegistration(
+        admin,
+        transfer.registration_id,
+        {
+          decision: "APPROVED",
+          reason: "Reviewed synthetic authority",
+          version: transfer.version,
+        },
+      );
+      const [after] = await db.rows(
+        "SELECT owner_account_id FROM tuition_centres WHERE centre_id=$1",
+        [centreId],
+      );
+      assert.equal(after!.owner_account_id, newOwner.account.account_id);
+      assert.equal(
+        (await http(`/conversations/${conversationId}/messages`, owner)).status,
+        404,
+      );
+      assert.equal(
+        (await http(`/conversations/${conversationId}/messages`, newOwner))
+          .status,
+        200,
+      );
+      const [audit] = await db.rows(
+        "SELECT count(*)::int AS count FROM audit_logs WHERE target_id=$1 AND action='OWNERSHIP_TRANSFERRED'",
+        [centreId],
+      );
+      assert.equal(audit!.count, 1);
+    });
+    it("UC-02 logout immediately revokes the bearer token; confirmed child deletion cascades", async () => {
+      assert.equal(
+        (
+          await http(`/children/${childId}`, parent, "DELETE", {
+            confirmed: false,
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        (
+          await http(`/children/${childId}`, parent, "DELETE", {
+            confirmed: true,
+          })
+        ).status,
+        200,
+      );
+      assert.equal(
+        (
+          await db.rows(
+            "SELECT preferences_id FROM search_preferences WHERE child_id=$1",
+            [childId],
+          )
+        ).length,
+        0,
+      );
+      assert.equal((await http("/auth/logout", parent, "POST")).status, 200);
+      assert.equal((await http("/children", parent)).status, 401);
+    });
+    it("rejects unauthenticated direct requests and keeps private tables behind RLS", async () => {
+      assert.equal((await http("/children")).status, 401);
+      const [state] = await db.rows<{ secure: boolean }>(
+        "SELECT bool_and(relrowsecurity) AS secure FROM pg_class WHERE relnamespace='public'::regnamespace AND relname=ANY($1::text[])",
+        [
+          [
+            "accounts",
+            "child_profiles",
+            "centre_drafts",
+            "centre_registrations",
+            "messages",
+            "audit_logs",
+          ],
+        ],
+      );
+      assert.equal(state!.secure, true);
+    });
+  },
+);
