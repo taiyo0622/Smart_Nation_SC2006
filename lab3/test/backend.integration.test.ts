@@ -208,6 +208,135 @@ describe(
       });
       assert.equal(response.status, 400);
     });
+    it("every stakeholder endpoint rejects missing, invalid and wrong-role tokens before its action", async () => {
+      const id = randomUUID();
+      const cases: [string, string, Account["role"][]][] = [
+        ["GET", "/children", ["PARENT"]],
+        ["POST", "/children", ["PARENT"]],
+        ["PUT", `/children/${id}`, ["PARENT"]],
+        ["DELETE", `/children/${id}`, ["PARENT"]],
+        ["GET", `/children/${id}/preferences`, ["PARENT"]],
+        ["PUT", `/children/${id}/preferences`, ["PARENT"]],
+        ["DELETE", `/children/${id}/preferences/origin`, ["PARENT"]],
+        ["PATCH", `/children/${id}/preferences/priorities`, ["PARENT"]],
+        ["PATCH", `/children/${id}/preferences/primary-mode`, ["PARENT"]],
+        ["GET", `/children/${id}/matches`, ["PARENT"]],
+        ["POST", `/children/${id}/matches/rank`, ["PARENT"]],
+        ["GET", "/shortlist", ["PARENT"]],
+        ["PUT", `/shortlist/${id}`, ["PARENT"]],
+        ["PUT", "/shortlist/places/test-place", ["PARENT"]],
+        ["DELETE", `/shortlist/${id}`, ["PARENT"]],
+        ["POST", "/shortlist/compare", ["PARENT"]],
+        ["POST", "/shortlist/compare-modes", ["PARENT"]],
+        ["GET", "/workspace", ["TUITION_CENTRE"]],
+        ["POST", "/workspace/drafts", ["TUITION_CENTRE"]],
+        ["PUT", `/workspace/${id}/draft`, ["TUITION_CENTRE"]],
+        ["POST", `/workspace/${id}/submit`, ["TUITION_CENTRE"]],
+        ["PUT", `/workspace/${id}/profile`, ["TUITION_CENTRE"]],
+        ["GET", `/workspace/registrations/${id}`, ["TUITION_CENTRE"]],
+        ["GET", "/admin/accounts", ["SYSTEM_ADMIN"]],
+        ["POST", "/admin/accounts", ["SYSTEM_ADMIN"]],
+        ["GET", `/admin/accounts/${id}`, ["SYSTEM_ADMIN"]],
+        ["PUT", `/admin/accounts/${id}`, ["SYSTEM_ADMIN"]],
+        ["POST", `/admin/accounts/${id}/actions`, ["SYSTEM_ADMIN"]],
+        ["POST", `/admin/centres/${id}/ownership-transfer`, ["SYSTEM_ADMIN"]],
+        ["GET", "/admin/registrations", ["SYSTEM_ADMIN"]],
+        ["GET", `/admin/registrations/${id}`, ["SYSTEM_ADMIN"]],
+        ["POST", `/admin/registrations/${id}/decision`, ["SYSTEM_ADMIN"]],
+        ["GET", "/conversations", ["PARENT", "TUITION_CENTRE"]],
+        ["POST", "/conversations", ["PARENT"]],
+        ["GET", `/conversations/${id}/messages`, ["PARENT", "TUITION_CENTRE"]],
+        ["POST", `/conversations/${id}/messages`, ["PARENT", "TUITION_CENTRE"]],
+        ["POST", `/conversations/${id}/read`, ["PARENT", "TUITION_CENTRE"]],
+        ["GET", "/auth/me", ["PARENT", "TUITION_CENTRE", "SYSTEM_ADMIN"]],
+        ["POST", "/auth/login", ["PARENT", "TUITION_CENTRE", "SYSTEM_ADMIN"]],
+        ["POST", "/auth/logout", ["PARENT", "TUITION_CENTRE", "SYSTEM_ADMIN"]],
+      ];
+      // A fresh app per actor keeps the production rate limiter enabled without exhausting it.
+      for (const actor of [
+        undefined,
+        { ...parent, token: "invalid-token" },
+        parent,
+        owner,
+        admin,
+      ]) {
+        const matrix = createApp({
+          database: db,
+          identity,
+          places: new TestPlacesGateway(),
+          routing: new TestRoutingGateway(),
+        }).listen(0, "127.0.0.1");
+        await once(matrix, "listening");
+        const base = `http://127.0.0.1:${(matrix.address() as AddressInfo).port}`;
+        try {
+          for (const [method, path, allowed] of cases) {
+            const invalid = !actor || actor.token === "invalid-token";
+            if (!invalid && allowed.includes(actor.account.role)) continue;
+            const response = await fetch(`${base}/api${path}`, {
+              method,
+              headers: {
+                ...(actor ? { Authorization: `Bearer ${actor.token}` } : {}),
+                "Content-Type": "application/json",
+              },
+              ...(method === "GET" ? {} : { body: "{}" }),
+            });
+            assert.equal(
+              response.status,
+              invalid ? 401 : 403,
+              `${actor?.account.role ?? "anonymous"}: ${method} ${path}`,
+            );
+            await response.arrayBuffer();
+          }
+        } finally {
+          matrix.close();
+          await once(matrix, "close");
+        }
+      }
+      for (const actor of [parent, owner, admin]) {
+        const result = await http("/auth/me", actor);
+        assert.equal(result.status, 200);
+        assert.equal((result.body.account as Account).role, actor.account.role);
+      }
+      assert.equal((await http("/centres")).status, 200);
+    });
+    it("role changes use current database roles and invalidate old tokens; expired and inactive accounts are rejected", async () => {
+      const target = await fixture("PARENT");
+      const assertion = identity.identities.get(target.token)!;
+      // PostgreSQL now() is fixed at the outer rollback transaction's start time.
+      const [transactionClock] = await db.rows<{ now: Date }>(
+        "SELECT now() AS now",
+      );
+      assertion.issuedAt = new Date(transactionClock!.now.getTime() - 5000);
+      target.issuedAt = assertion.issuedAt;
+      await app.accounts.changeStatus(admin, target.account.account_id, {
+        action: "CHANGE_ROLE",
+        role: "TUITION_CENTRE",
+        confirmed: true,
+      });
+      assert.equal((await http("/workspace", target)).status, 401);
+      const fresh = { ...target, token: randomUUID() };
+      identity.identities.set(fresh.token, {
+        ...assertion,
+        issuedAt: new Date(Date.now() + 1000),
+      });
+      assert.equal((await http("/children", fresh)).status, 403);
+      assert.equal((await http("/workspace", fresh)).status, 200);
+      await app.accounts.changeStatus(admin, target.account.account_id, {
+        action: "SUSPEND",
+        confirmed: false,
+      });
+      assert.equal((await http("/auth/me", fresh)).status, 403);
+      await app.accounts.changeStatus(admin, target.account.account_id, {
+        action: "REMOVE",
+        confirmed: true,
+      });
+      assert.equal((await http("/auth/me", fresh)).status, 403);
+      const expired = await fixture("PARENT");
+      identity.identities.get(expired.token)!.expiresAt = new Date(
+        Date.now() - 1000,
+      );
+      assert.equal((await http("/children", expired)).status, 401);
+    });
     it("UC-05/06 persists a child and preferences while blocking another Parent and admins", async () => {
       const created = await http("/children", parent, "POST", {
         name: "Test child",
@@ -466,7 +595,7 @@ describe(
       );
       assert.equal(
         (await http(`/conversations/${conversationId}/messages`, admin)).status,
-        404,
+        403,
       );
       assert.equal(
         (await http(`/conversations/${conversationId}/messages`, otherParent))

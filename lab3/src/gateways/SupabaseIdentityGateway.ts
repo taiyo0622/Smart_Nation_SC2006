@@ -4,12 +4,28 @@ import type { PasswordIdentityGateway } from "./ports.js";
 
 /** Supabase verifies the bearer token remotely; local roles never come from user metadata. */
 export class SupabaseIdentityGateway implements PasswordIdentityGateway {
+  /**
+   * Construct SupabaseIdentityGateway with url, publicKey, serviceKey,
+   * emailRedirectUrl.
+   *
+   * Retain provider configuration or delegated adapters. Credentials remain server-side
+   * and external calls are made only by the operations below.
+   */
   constructor(
     private readonly url: string,
     private readonly publicKey: string,
     private readonly serviceKey: string,
     private readonly emailRedirectUrl = "http://localhost:3000/login",
   ) {}
+
+  /**
+   * Call Supabase Auth with a bounded timeout and safe error translation.
+   *
+   * Use the publishable key for user operations and the server-only key for
+   * invitations. Anonymous password/signup calls do not send the publishable key as a
+   * bearer token; authenticated operations carry the real access token. Never return
+   * raw provider error bodies.
+   */
   private async request(
     path: string,
     token: string,
@@ -69,6 +85,14 @@ export class SupabaseIdentityGateway implements PasswordIdentityGateway {
       );
     }
   }
+
+  /**
+   * Exchange email/password for a short-lived provider access session.
+   *
+   * Forward credentials to Supabase without storing them. Require a usable access
+   * token/expiry and intentionally omit the provider refresh token from the browser
+   * test workflow.
+   */
   async signInWithPassword(email: string, password: string) {
     const result = await this.request(
       "token?grant_type=password",
@@ -86,6 +110,14 @@ export class SupabaseIdentityGateway implements PasswordIdentityGateway {
     );
     return { accessToken: result.access_token, expiresIn: result.expires_in };
   }
+
+  /**
+   * Request provider signup with the configured confirmation landing URL.
+   *
+   * Return no user-existence information or session credentials. Email
+   * confirmation/delivery depend on project settings; signup does not create an
+   * application role or local account.
+   */
   async signUp(email: string, password: string): Promise<void> {
     // Do not return user existence information or expose sessions when confirmations are disabled.
     await this.request(
@@ -95,6 +127,14 @@ export class SupabaseIdentityGateway implements PasswordIdentityGateway {
       { email, password },
     );
   }
+
+  /**
+   * Validate the bearer with Supabase before interpreting its claims.
+   *
+   * Read subject and timing only after the provider user endpoint accepts this exact
+   * token. Cross-check subject, email and expiry; return identity facts only, never
+   * metadata-derived application permissions.
+   */
   async authenticate(token: string): Promise<IdentityAssertion> {
     const user = await this.request("user", token);
     // Read timing claims only after the provider has validated this exact token.
@@ -126,6 +166,14 @@ export class SupabaseIdentityGateway implements PasswordIdentityGateway {
       expiresAt: new Date(claims.exp * 1000),
     };
   }
+
+  /**
+   * Request a provider invitation using server-only administrative credentials.
+   *
+   * Require the service key and a returned provider subject so local invitation
+   * acceptance can bind the intended identity. Never expose that key to browser
+   * responses.
+   */
   async invite(email: string): Promise<{ subject: string }> {
     requireCondition(
       this.serviceKey,
@@ -144,6 +192,14 @@ export class SupabaseIdentityGateway implements PasswordIdentityGateway {
     );
     return { subject: user.id };
   }
+
+  /**
+   * Request global provider logout for the current bearer.
+   *
+   * Provider failure is surfaced to the control, which still preserves local
+   * revocation. Already-issued provider JWTs may remain usable until expiry outside
+   * this application.
+   */
   async terminateSession(token: string): Promise<void> {
     await this.request("logout?scope=global", token, "POST");
   }

@@ -1,5 +1,9 @@
 # Backend API
 
+The React frontend at `/app/` uses the bearer APIs and SDK token refresh. See [frontend setup](FRONTEND.md). `/api/config` exposes only public Supabase Auth configuration; `/api/maps/search?q=...` and `/api/maps/region?latitude=...&longitude=...` proxy OneMap without exposing its server token. Search/preference regions now use official URA values: `NORTH`, `NORTH_EAST`, `EAST`, `WEST`, `CENTRAL`; `SOUTH` is no longer a valid input. Region lookup uses OneMap's 2019 planning boundaries and a name-membership table, not local GeoJSON.
+
+See [the stakeholder access policy](AUTHORIZATION.md) for the role/ownership matrix and token validation rules.
+
 Run `make dev` in `lab3`. The development server is `http://127.0.0.1:3000`; routes below have the `/api` prefix. All protected routes accept `Authorization: Bearer <provider-access-token>`. Local account status, role, ownership and centre approval are checked on the server. JSON inputs use camelCase; database entity projections use snake_case. Currency is SGD; lesson times are `HH:mm` in Asia/Singapore, and event timestamps are UTC.
 
 Unknown/protected input fields are rejected. Validation errors return HTTP 400 with `error.fields` containing field paths. Other errors include a stable `error.code`, safe message and request ID. Missing authentication is 401, wrong roles are 403, inaccessible owned records are 404, and stale/conflicting changes are 409. The frontend should keep unsaved drafts on failure and render returned strings as text.

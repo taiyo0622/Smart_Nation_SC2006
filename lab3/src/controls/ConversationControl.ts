@@ -17,16 +17,30 @@ interface Conversation extends Row {
 }
 /** UC-12. Participant privacy, current-owner access and sender-scoped retry idempotency. */
 export class ConversationControl {
+  /**
+   * Construct ConversationControl with accounts, db.
+   *
+   * Retain injected collaborators so use-case orchestration can be tested independently
+   * of HTTP and external providers. Construction performs no business write.
+   */
   constructor(
     private readonly accounts: AccountControl,
     private readonly db: Database,
   ) {}
+
+  /**
+   * Resolve a conversation only for an authorized actual participant.
+   *
+   * Require Parent/Centre, scope the query to the parent account or current centre
+   * owner and compute live approval. Centre access requires current approval; admins
+   * have no message-content bypass.
+   */
   private async participant(
     db: Database,
     actor: ActorContext,
     id: string,
   ): Promise<Conversation> {
-    this.accounts.authorise(actor.account);
+    this.accounts.authorise(actor.account, ["PARENT", "TUITION_CENTRE"]);
     const [conversation] = await db.rows<Conversation>(
       `SELECT v.*,p.account_id AS parent_account_id,c.owner_account_id,pa.status AS parent_status,oa.status AS owner_status,
       (c.is_public AND r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND oa.role='TUITION_CENTRE' AND oa.status='ACTIVE') IS TRUE AS approved
@@ -49,6 +63,14 @@ export class ConversationControl {
       );
     return conversation;
   }
+
+  /**
+   * Open or reuse a Parent-to-approved-centre conversation.
+   *
+   * Lock and verify the public approved centre in a Parent transaction. The unique
+   * parent/centre pair makes retries idempotent without opening conversations for
+   * another parent.
+   */
   async openConversation(actor: ActorContext, centreId: string) {
     return this.accounts.transaction(actor, "PARENT", async (db) => {
       const centres = new CentreRepository(db);
@@ -70,8 +92,16 @@ export class ConversationControl {
       return conversation;
     });
   }
+
+  /**
+   * List the participant’s inbox and calculate unread counts.
+   *
+   * Restrict rows to the authenticated parent or current approved owner. Derive send
+   * availability from both accounts and approval, and compare messages with that
+   * participant’s own read marker.
+   */
   async inbox(actor: ActorContext, limit: number, offset: number) {
-    this.accounts.authorise(actor.account);
+    this.accounts.authorise(actor.account, ["PARENT", "TUITION_CENTRE"]);
     requireCondition(
       actor.account.role === "PARENT" ||
         actor.account.role === "TUITION_CENTRE",
@@ -88,6 +118,14 @@ export class ConversationControl {
       [actor.account.account_id, actor.account.role, limit, offset],
     );
   }
+
+  /**
+   * Read an authorized message page with a stable composite cursor.
+   *
+   * Check participation before selecting content. Fetch newest-first by timestamp/ID,
+   * retain the oldest row as the next cursor, then reverse the page for chronological
+   * display; reads alone do not mark messages as read.
+   */
   async readHistory(
     actor: ActorContext,
     id: string,
@@ -100,6 +138,7 @@ export class ConversationControl {
       "SELECT message_id,conversation_id,sender_account_id,body,sent_at,client_send_key,to_char(sent_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS cursor_time FROM messages WHERE conversation_id=$1 AND ($2::timestamptz IS NULL OR (sent_at,message_id)<($2::timestamptz,$3::uuid)) ORDER BY sent_at DESC,message_id DESC LIMIT $4",
       [id, before ?? null, beforeMessageId ?? null, limit],
     );
+    // Preserve the next-page cursor before reversing the rows into display order.
     const oldest = rows.at(-1);
     const messages = rows
       .reverse()
@@ -113,13 +152,22 @@ export class ConversationControl {
         : null,
     };
   }
-  /** Serializes short local sends before locking participants; a retry key never changes content. */
+
+  /**
+   * Send one message with current access checks and retry idempotency.
+   *
+   * Serialize sends and lock accounts/centre before rechecking sender revocation,
+   * participation and live approval. A sender-scoped client key may replay identical
+   * content only; otherwise insert the message and update conversation activity
+   * together.
+   */
   async sendMessage(
     actor: ActorContext,
     id: string,
     data: { body: string; clientSendKey: string },
   ) {
     return this.db.transaction(async (db) => {
+      // Serialize the send path, then lock both participants before changing shared state.
       await db.rows("SELECT pg_advisory_xact_lock(hashtext('message-send'))");
       const accounts = new AccountRepository(db);
       const [sender] = await db.rows(
@@ -137,6 +185,7 @@ export class ConversationControl {
           ].filter(Boolean),
         ],
       );
+      // HTTP authentication happened earlier; suspension/revocation must be rechecked under lock.
       const currentActor = await accounts.byId(actor.account.account_id);
       this.accounts.authorise(currentActor!);
       requireCondition(
@@ -156,6 +205,7 @@ export class ConversationControl {
         "MESSAGING_UNAVAILABLE",
         "Both accounts and centre approval must be active to send",
       );
+      // Retry keys are scoped to the sender and may replay only the same conversation/body.
       const [previous] = await db.rows(
         "SELECT * FROM messages WHERE sender_account_id=$1 AND client_send_key=$2",
         [actor.account.account_id, data.clientSendKey],
@@ -169,6 +219,7 @@ export class ConversationControl {
         );
         return { message: previous, replayed: true };
       }
+      // Insert and activity timestamp advance together, or neither is committed.
       const [message] = await db.rows(
         "INSERT INTO messages(conversation_id,sender_account_id,body,client_send_key) VALUES($1,$2,$3,$4) RETURNING *",
         [id, actor.account.account_id, data.body, data.clientSendKey],
@@ -180,6 +231,14 @@ export class ConversationControl {
       return { message, replayed: false };
     });
   }
+
+  /**
+   * Advance only the requesting participant’s read marker.
+   *
+   * Recheck access in a transaction and require the through-message to belong to the
+   * same conversation. GREATEST prevents older/retried acknowledgements from moving the
+   * marker backward.
+   */
   async markRead(actor: ActorContext, id: string, throughMessageId: string) {
     return this.accounts.transaction(actor, undefined, async (db) => {
       await this.participant(db, actor, id);

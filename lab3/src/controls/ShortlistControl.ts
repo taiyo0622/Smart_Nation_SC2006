@@ -11,6 +11,13 @@ import type { TravelControl } from "./TravelControl.js";
 
 /** UC-08/09/13. Saves references and computes fresh comparisons using shared matching rules. */
 export class ShortlistControl {
+  /**
+   * Construct ShortlistControl with accounts, db, centres, discovery, preferences,
+   * matching, travel.
+   *
+   * Retain injected collaborators so use-case orchestration can be tested independently
+   * of HTTP and external providers. Construction performs no business write.
+   */
   constructor(
     private readonly accounts: AccountControl,
     private readonly db: Database,
@@ -20,12 +27,27 @@ export class ShortlistControl {
     private readonly matching: MatchingControl,
     private readonly travel: TravelControl,
   ) {}
+
+  /**
+   * Read stable saved references for a server-resolved parent ID.
+   *
+   * Scope entries through the parent’s shortlist and use added_at/centre_id ordering.
+   * No provider ratings or private child data are stored in these references.
+   */
   private async entries(parentId: string) {
     return this.db.rows<{ centre_id: string; added_at: Date }>(
       "SELECT e.centre_id,e.added_at FROM shortlist_entries e JOIN shortlists s ON s.shortlist_id=e.shortlist_id WHERE s.parent_id=$1 ORDER BY e.added_at,e.centre_id",
       [parentId],
     );
   }
+
+  /**
+   * Build the parent’s saved-centre view with optional child matching.
+   *
+   * Resolve Parent ownership, load the current centre projections and verify ownership
+   * of any supplied child. Without a child context, show saved entries without
+   * inventing match results.
+   */
   async list(actor: ActorContext, childId?: string) {
     const saved = await this.entries(await this.accounts.parentId(actor));
     const centres = await Promise.all(
@@ -46,6 +68,14 @@ export class ShortlistControl {
       needsMatchingContext: !context,
     };
   }
+
+  /**
+   * Save a public centre reference idempotently with a ten-entry limit.
+   *
+   * Lock the parent’s shortlist in a Parent transaction. Existing references are
+   * successful no-ops; check capacity before inserting to prevent concurrent requests
+   * exceeding the limit.
+   */
   async addCentre(actor: ActorContext, centreId: string) {
     await this.centres.byId(centreId);
     return this.accounts.transaction(actor, "PARENT", async (db) => {
@@ -81,6 +111,14 @@ export class ShortlistControl {
       return { added: true, alreadySaved: false };
     });
   }
+
+  /**
+   * Import and save a live listing after an explicit Parent action.
+   *
+   * Fetch provider details before locking, then serialize shortlist edits, handle
+   * duplicate references and enforce capacity before importing the stable place
+   * reference. Import and shortlist insertion share the transaction.
+   */
   async addPlace(actor: ActorContext, placeId: string) {
     this.accounts.authorise(actor.account, "PARENT");
     const snapshot = await this.discovery.loadPlaceDetails(placeId);
@@ -120,6 +158,13 @@ export class ShortlistControl {
       return { centreId: centre.centre_id, added: true, alreadySaved: false };
     });
   }
+
+  /**
+   * Remove a reference only from the requesting Parent’s shortlist.
+   *
+   * Use both centre ID and actor-derived parent ownership in the delete. Absence is an
+   * idempotent no-op; the centre record itself remains intact.
+   */
   async removeCentre(actor: ActorContext, centreId: string) {
     return this.accounts.transaction(actor, "PARENT", async (db) => {
       const parentId = await new AccountRepository(db).parentId(
@@ -131,6 +176,14 @@ export class ShortlistControl {
       );
     });
   }
+
+  /**
+   * Validate centre selections for private comparison operations.
+   *
+   * Require Parent access and two-to-four distinct saved centres. The explicit
+   * single-centre travel case can use a public centre without shortlist membership; all
+   * selected records must be publicly visible.
+   */
   private async selected(
     actor: ActorContext,
     ids: string[],
@@ -154,6 +207,14 @@ export class ShortlistControl {
     );
     return Promise.all(ids.map((id) => this.centres.byId(id)));
   }
+
+  /**
+   * Build comparison columns using the shared matching rules.
+   *
+   * Verify selected shortlist entries and the owned child, evaluate fresh results and
+   * highlight known extrema. Missing fee/rating/travel values cannot win a comparison;
+   * ties may highlight multiple centres.
+   */
   async compareCentres(actor: ActorContext, childId: string, ids: string[]) {
     const centres = await this.selected(actor, ids);
     const context = await this.preferences.context(actor, childId);
@@ -187,6 +248,14 @@ export class ShortlistControl {
       addOrigin: !context.preferences.origin_address,
     };
   }
+
+  /**
+   * Compare journeys for the same selected lesson across transport modes.
+   *
+   * Resolve selections and owned preferences, choose a compatible lesson and delegate
+   * per-mode estimates. Return provider capabilities without altering the saved primary
+   * mode or matching classification.
+   */
   async compareModes(
     actor: ActorContext,
     childId: string,

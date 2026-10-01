@@ -7,13 +7,34 @@ import type { CentreRegistrationControl } from "./CentreRegistrationControl.js";
 
 /** UC-11. Published contact/offerings edits and reviewed identity proposals stay separate. */
 export class CentreProfileControl {
+  /**
+   * Construct CentreProfileControl with accounts, registration.
+   *
+   * Retain injected collaborators so use-case orchestration can be tested independently
+   * of HTTP and external providers. Construction performs no business write.
+   */
   constructor(
     private readonly accounts: AccountControl,
     private readonly registration: CentreRegistrationControl,
   ) {}
+
+  /**
+   * Delegate a private profile edit to the registration workflow.
+   *
+   * Draft preparation applies centre/editor ownership checks and does not publish data
+   * or transfer ownership.
+   */
   async editDraft(actor: ActorContext, id: string, draft: unknown) {
     return this.registration.prepareDraft(actor, draft, id);
   }
+
+  /**
+   * Publish offering/contact edits for the current approved owner.
+   *
+   * Lock the centre in a TUITION_CENTRE transaction and reject changes to reviewed
+   * business identity/address/location. Identity changes require a draft and fresh
+   * review; valid offering edits replace sessions atomically.
+   */
   async updatePublishedProfile(
     actor: ActorContext,
     id: string,

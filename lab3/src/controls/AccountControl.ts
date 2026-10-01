@@ -7,18 +7,43 @@ import type {
   Role,
   Row,
 } from "../domain/types.js";
+import { roles } from "../domain/types.js";
 import type { IdentityGateway } from "../gateways/ports.js";
 import { AccountRepository } from "../repositories/AccountRepository.js";
 import type { Database } from "../repositories/Database.js";
 
 /** UC-01/02/15. Resolves trusted identities and current local access on every request. */
 export class AccountControl {
+  /**
+   * Construct AccountControl with accounts, identity.
+   *
+   * Retain injected collaborators so use-case orchestration can be tested independently
+   * of HTTP and external providers. Construction performs no business write.
+   */
   constructor(
     private readonly accounts: AccountRepository,
     private readonly identity: IdentityGateway,
   ) {}
+
+  /**
+   * Resolve a provider-verified access token into a current application actor.
+   *
+   * Validate expiry, look up issuer/subject, then enforce ACTIVE status, stakeholder
+   * role and both account-wide and per-token revocation. Return the actor and token
+   * timing for downstream ownership checks; never derive privileges from provider
+   * metadata.
+   */
   async authenticate(token: string): Promise<ActorContext> {
+    // 1. Establish identity with the provider before consulting application permissions.
     const assertion = await this.identity.authenticate(token);
+    requireCondition(
+      Number.isFinite(assertion.expiresAt.getTime()) &&
+        assertion.expiresAt > new Date(),
+      401,
+      "TOKEN_EXPIRED",
+      "Your session expired; sign in again",
+    );
+    // 2. Resolve the current database account; provider claims never select its role.
     const account = await this.accounts.identity(assertion);
     requireCondition(
       account,
@@ -34,6 +59,7 @@ export class AccountControl {
       "SESSION_REVOKED",
       "Sign in again after the account access change",
     );
+    // 3. Account-wide access changes and per-token logout are independent revocation gates.
     const revoked = await this.accounts.db.rows(
       "SELECT token_hash FROM revoked_access_tokens WHERE token_hash=$1 AND expires_at>now()",
       [this.hash(token)],
@@ -44,6 +70,7 @@ export class AccountControl {
       "SESSION_REVOKED",
       "This session has ended",
     );
+    // 4. Pass this trusted request context to controls instead of accepting actor IDs in JSON.
     return {
       account,
       token,
@@ -51,8 +78,15 @@ export class AccountControl {
       expiresAt: assertion.expiresAt,
     };
   }
-  /** Role/state policy shared by all use-case controls. */
-  authorise(account: Account, role?: Role): void {
+
+  /**
+   * Apply the shared ACTIVE-account and stakeholder-role policy.
+   *
+   * An omitted role allows any supported stakeholder, while a role or role list
+   * restricts the operation. Administrators are not implicit parents or centre owners;
+   * unsupported roles and inactive states fail with a safe 403.
+   */
+  authorise(account: Account, role?: Role | readonly Role[]): void {
     requireCondition(
       account.status === "ACTIVE",
       403,
@@ -60,17 +94,40 @@ export class AccountControl {
       "Account is not active",
     );
     requireCondition(
-      !role || account.role === role,
+      roles.includes(account.role),
       403,
       "ROLE_REQUIRED",
-      `This operation requires ${role ?? "an active account"}`,
+      "Account has no supported stakeholder role",
+    );
+    const allowed =
+      role === undefined ? undefined : typeof role === "string" ? [role] : role;
+    requireCondition(
+      !allowed || allowed.includes(account.role),
+      403,
+      "ROLE_REQUIRED",
+      `This operation requires ${allowed?.join(" or ") ?? "an active account"}`,
     );
   }
+
+  /**
+   * Resolve the Parent aggregate belonging to an authenticated actor.
+   *
+   * Require PARENT before looking up the aggregate by account ID. Callers must use this
+   * server-derived parent ID rather than an ID supplied by the browser.
+   */
   async parentId(actor: ActorContext): Promise<string> {
     this.authorise(actor.account, "PARENT");
     return this.accounts.parentId(actor.account.account_id);
   }
-  /** Locks and rechecks the actor inside writes, including concurrent administrative changes. */
+
+  /**
+   * Execute a protected write against a freshly locked account.
+   *
+   * Reload the actor inside the same database transaction, recheck role/status and
+   * access-change revocation, then pass the transaction connection to the work
+   * callback. Database.transaction controls commit/rollback; do not use an unrelated
+   * connection inside the callback.
+   */
   async transaction<T>(
     actor: ActorContext,
     role: Role | undefined,
@@ -98,6 +155,15 @@ export class AccountControl {
       return work(db, account);
     });
   }
+
+  /**
+   * Create or reuse a local account after verified provider signup.
+   *
+   * Serialize requests for the same issuer/subject. Existing accounts are idempotent
+   * only for the same role; intended invitations are activated before new public
+   * accounts are created. Public callers can request only Parent or Centre roles
+   * through the validated boundary.
+   */
   async register(
     token: string,
     displayName: string,
@@ -110,6 +176,7 @@ export class AccountControl {
       "EMAIL_VERIFICATION_REQUIRED",
       "Verify your provider email first",
     );
+    // One identity lock makes concurrent onboarding retries converge on one local account.
     return this.accounts.db.transaction(async (db) => {
       await db.rows("SELECT pg_advisory_xact_lock(hashtext($1))", [
         `identity:${assertion.issuer}:${assertion.subject}`,
@@ -126,6 +193,7 @@ export class AccountControl {
         );
         return existing;
       }
+      // A pre-provisioned invitation retains its assigned role; it is not a public role upgrade.
       const [invited] = await db.rows<Account>(
         "SELECT * FROM accounts WHERE (lower(contact_email)=lower($1) OR invited_identity_subject=$2) AND status='INVITED' FOR UPDATE",
         [assertion.email, assertion.subject],
@@ -139,6 +207,14 @@ export class AccountControl {
       );
     });
   }
+
+  /**
+   * Bind an invited account to its intended provider subject.
+   *
+   * Compare the stored invitation subject before setting the verified issuer/subject
+   * and ACTIVE state. The invited role is retained; matching an email alone is not
+   * sufficient authority to claim the invitation.
+   */
   private async activateInvitation(
     db: Database,
     invited: Account,
@@ -156,7 +232,14 @@ export class AccountControl {
     );
     return account!;
   }
-  /** Invitations bind the intended provider identity before first activation. */
+
+  /**
+   * Accept the invitation associated with a verified provider identity.
+   *
+   * Require verified email, lock the pending account for that subject and delegate the
+   * exact identity binding. Missing invitations return 404 and failed activation rolls
+   * back.
+   */
   async acceptInvitation(token: string): Promise<Account> {
     const assertion = await this.identity.authenticate(token);
     requireCondition(
@@ -179,6 +262,14 @@ export class AccountControl {
       return this.activateInvitation(db, invited, assertion);
     });
   }
+
+  /**
+   * Revoke the current bearer locally before requesting provider logout.
+   *
+   * Persist only its SHA-256 hash until expiry. Provider termination is best-effort and
+   * its outcome is returned separately; a provider outage must not undo local
+   * revocation.
+   */
   async logout(
     actor: ActorContext,
   ): Promise<{ providerSessionEnded: boolean }> {
@@ -193,9 +284,24 @@ export class AccountControl {
       return { providerSessionEnded: false };
     }
   }
+
+  /**
+   * Compute the non-reversible lookup key used for token revocation.
+   *
+   * The raw bearer remains in request memory only; database revocation rows contain the
+   * hash, not reusable credentials.
+   */
   private hash(token: string) {
     return createHash("sha256").update(token).digest("hex");
   }
+
+  /**
+   * List administrative account projections with validated pagination.
+   *
+   * Require SYSTEM_ADMIN and apply optional keyword, role and status filters through
+   * parameterized SQL. Registration summaries are included, but child profiles and
+   * private conversation content are not.
+   */
   async listAccounts(
     actor: ActorContext,
     filters: {
@@ -219,6 +325,13 @@ export class AccountControl {
       ],
     );
   }
+
+  /**
+   * Load one administrative account and its registration summary.
+   *
+   * Require SYSTEM_ADMIN and return a safe not-found error for missing accounts. This
+   * operation does not expose private child or message aggregates.
+   */
   async viewAccount(actor: ActorContext, id: string) {
     this.authorise(actor.account, "SYSTEM_ADMIN");
     const account = await this.accounts.byId(id);
@@ -229,6 +342,15 @@ export class AccountControl {
     );
     return { account, registrations };
   }
+
+  /**
+   * Provision a local invitation and request a provider invitation.
+   *
+   * Inside an admin transaction, reject duplicate active/invited email addresses,
+   * insert the intended role, bind the returned provider subject and record an audit
+   * event. Provider email delivery cannot itself be rolled back, even though local
+   * writes can.
+   */
   async inviteAccount(
     actor: ActorContext,
     data: { displayName: string; contactEmail: string; role: Role },
@@ -269,6 +391,14 @@ export class AccountControl {
       return account;
     });
   }
+
+  /**
+   * Update administrative display/contact information, not login credentials.
+   *
+   * Lock the target inside an admin transaction, reject removed accounts and audit the
+   * update atomically. Supabase email/password identity is separate from the
+   * application contact-email field.
+   */
   async updateAccount(
     actor: ActorContext,
     targetId: string,
@@ -297,6 +427,15 @@ export class AccountControl {
       return updated!;
     });
   }
+
+  /**
+   * Apply a confirmed role change or supported account-state transition.
+   *
+   * Serialize administrator lifecycle operations, lock actor/target, protect
+   * self-access and the last active admin, and reject role changes with domain
+   * dependencies. Update domain records and token revocation time with the audit entry
+   * in one transaction.
+   */
   async changeStatus(
     actor: ActorContext,
     targetId: string,
@@ -341,6 +480,7 @@ export class AccountControl {
             data.action === "SUSPEND" ||
             (isRole && data.role !== "SYSTEM_ADMIN"))
         ) {
+          // Removing/demoting the final active administrator would strand administration.
           const [count] = await db.rows<{ count: number }>(
             "SELECT count(*)::int AS count FROM accounts WHERE role='SYSTEM_ADMIN' AND status='ACTIVE'",
           );
@@ -364,6 +504,7 @@ export class AccountControl {
             "SELECT 1 FROM tuition_centres WHERE owner_account_id=$1 UNION ALL SELECT 1 FROM centre_drafts WHERE editor_account_id=$1 UNION ALL SELECT 1 FROM centre_registrations WHERE applicant_account_id=$1 UNION ALL SELECT 1 FROM child_profiles c JOIN parents p ON p.parent_id=c.parent_id WHERE p.account_id=$1 UNION ALL SELECT 1 FROM conversations c JOIN parents p ON p.parent_id=c.parent_id WHERE p.account_id=$1 UNION ALL SELECT 1 FROM shortlist_entries e JOIN shortlists s ON s.shortlist_id=e.shortlist_id JOIN parents p ON p.parent_id=s.parent_id WHERE p.account_id=$1",
             [targetId],
           );
+          // Refuse conversions that would orphan ownership or alter historical domain meaning.
           requireCondition(
             !dependencies.length,
             409,

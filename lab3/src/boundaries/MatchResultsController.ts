@@ -7,14 +7,30 @@ import { HttpController } from "./HttpController.js";
 
 /** MatchResultsView → MatchingControl (UC-07 and automatic UC-14). */
 export class MatchResultsController extends HttpController {
+  /**
+   * Construct MatchResultsController with accounts, matching.
+   *
+   * Retain injected controls/gateways; request handlers below perform HTTP validation
+   * and delegate business rules. Construction itself does not authenticate a user or
+   * grant access.
+   */
   constructor(
     accounts: AccountControl,
     private readonly matching: MatchingControl,
   ) {
     super(accounts);
   }
+
+  /**
+   * Mount the MatchResults HTTP operations.
+   *
+   * Each handler validates route/query/body data, applies its declared stakeholder
+   * guard and delegates to the named control. Controls recheck ownership and
+   * transactional state; errors are translated by the application-wide handler.
+   */
   register(): Router {
     const router = Router();
+    // GET /:id/matches — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.get(
       "/:id/matches",
       this.protectedAction(
@@ -27,6 +43,7 @@ export class MatchResultsController extends HttpController {
         "PARENT",
       ),
     );
+    // POST /:id/matches/rank — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.post(
       "/:id/matches/rank",
       this.protectedAction(async (actor, req) => {

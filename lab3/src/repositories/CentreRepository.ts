@@ -5,15 +5,37 @@ import type { Database } from "./Database.js";
 
 /** Explicit public projection prevents accidental disclosure of evidence or private drafts. */
 export class CentreRepository {
+  /**
+   * Construct CentreRepository with db.
+   *
+   * Retain the database unit of work. A transaction-scoped repository must keep using
+   * that same connection; policy checks and transaction ownership remain with the
+   * caller.
+   */
   constructor(public readonly db: Database) {}
   private select = `SELECT c.*,c.levels_offered::text[] AS levels_offered,c.subjects_offered::text[] AS subjects_offered, (c.is_public AND r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND r.centre_id=c.centre_id AND a.status='ACTIVE' AND a.role='TUITION_CENTRE') IS TRUE AS approved,
     COALESCE((SELECT jsonb_agg(s ORDER BY s.day,s.start_time,s.session_id) FROM sessions s WHERE s.centre_id=c.centre_id),'[]'::jsonb) AS sessions
     FROM tuition_centres c LEFT JOIN accounts a ON a.account_id=c.owner_account_id LEFT JOIN centre_registrations r ON r.registration_id=c.current_approved_registration_id`;
+  /**
+   * List only published centre projections.
+   *
+   * The shared SELECT derives live approval from registration and active centre-owner
+   * state and collects sessions. A historical approval alone does not grant current
+   * approval.
+   */
   async publicCentres(): Promise<TuitionCentre[]> {
     return this.db.rows<TuitionCentre>(
       `${this.select} WHERE c.is_public ORDER BY c.centre_id`,
     );
   }
+
+  /**
+   * Load a centre with public-only access by default.
+   *
+   * Internal workflows explicitly opt out of the public filter before applying their
+   * own ownership rules. Missing or inaccessible public records return the same
+   * not-found error.
+   */
   async byId(id: string, publicOnly = true): Promise<TuitionCentre> {
     const [centre] = await this.db.rows<TuitionCentre>(
       `${this.select} WHERE c.centre_id=$1${publicOnly ? " AND c.is_public" : ""}`,
@@ -22,6 +44,13 @@ export class CentreRepository {
     requireCondition(centre, 404, "CENTRE_NOT_FOUND", "Centre not found");
     return centre;
   }
+
+  /**
+   * Lock the centre row before an ownership or publication write.
+   *
+   * Require existence and use FOR UPDATE on the supplied transaction connection.
+   * Controls coordinate account/registration locks around this primitive.
+   */
   async lock(id: string): Promise<void> {
     requireCondition(
       (
@@ -35,7 +64,14 @@ export class CentreRepository {
       "Centre not found",
     );
   }
-  /** Saves only a stable listing reference after an explicit shortlist/claim operation. */
+
+  /**
+   * Persist a stable reference after an explicit save or claim action.
+   *
+   * Require essential listing/location fields and deduplicate by provider ID. Store no
+   * rating, reviews or invented academic data; return the resulting public centre
+   * projection.
+   */
   async importPlace(snapshot: PlacesSnapshot): Promise<TuitionCentre> {
     requireCondition(
       snapshot.placeId &&
@@ -66,7 +102,14 @@ export class CentreRepository {
     );
     return this.byId(centre!.centre_id);
   }
-  /** Publishes the reviewed snapshot and replaces Sessions on the same transaction. */
+
+  /**
+   * Publish reviewed fields and replace the centre’s lesson sessions.
+   *
+   * Update ownership, approved-registration linkage and offering data, then replace
+   * sessions on the same connection. The caller must hold locks and provide the
+   * transaction; an error must roll back both steps.
+   */
   async publish(
     id: string,
     profile: ProfileData,
@@ -110,6 +153,14 @@ export class CentreRepository {
         ],
       );
   }
+
+  /**
+   * Detect conflicting published business or provider identities.
+   *
+   * Exclude the centre being edited and compare place ID or normalized business/address
+   * pairs. Controls use advisory locking to make the check safe against competing
+   * submissions.
+   */
   async duplicate(profile: ProfileData, except: string): Promise<boolean> {
     return (
       (

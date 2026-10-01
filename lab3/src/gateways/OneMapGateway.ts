@@ -1,0 +1,170 @@
+import { z } from "zod";
+import { AppError, requireCondition } from "../domain/errors.js";
+import { regionForPlanningArea } from "../domain/planningRegions.js";
+import type { Coordinate, Region } from "../domain/types.js";
+
+export interface MapAddress extends Coordinate {
+  address: string;
+  postalCode: string | null;
+}
+export interface PlanningRegion {
+  planningArea: string | null;
+  region: Region | null;
+  source: "OneMap / URA";
+}
+export interface MapsGateway {
+  search(query: string): Promise<MapAddress[]>;
+  planningRegion(point: Coordinate): Promise<PlanningRegion>;
+}
+const areaSchema = z.array(z.object({ pln_area_n: z.string() }));
+const searchSchema = z.object({
+  results: z.array(
+    z.object({
+      ADDRESS: z.string(),
+      POSTAL: z.string().optional(),
+      LATITUDE: z.coerce.number().finite(),
+      LONGITUDE: z.coerce.number().finite(),
+    }),
+  ),
+});
+
+/** Server-only adapter: fixed upstream host, bearer header, bounded requests/cache. */
+export class OneMapGateway implements MapsGateway {
+  private readonly cache = new Map<
+    string,
+    { expires: number; value: unknown }
+  >();
+
+  /** Inject a token and fetch adapter so tests never need credentials or live services. */
+  constructor(
+    private readonly token: string,
+    private readonly request: typeof fetch = fetch,
+  ) {}
+
+  /**
+   * Send only validated parameters to OneMap; never expose its raw error body.
+   * Cache successful public responses only, with a hard size limit. The token does
+   * not enter URLs, response data, browser config or logs. No automatic account login.
+   */
+  private async get(
+    path: string,
+    query: Record<string, string>,
+    ttl: number,
+  ): Promise<unknown> {
+    requireCondition(
+      this.token,
+      503,
+      "ONEMAP_NOT_CONFIGURED",
+      "Configure MAP_API_TOKEN on the server",
+    );
+    const url = new URL(path, "https://www.onemap.gov.sg");
+    url.search = new URLSearchParams(query).toString();
+    const key = url.toString();
+    const cached = this.cache.get(key);
+    if (cached && cached.expires > Date.now()) return cached.value;
+    try {
+      const response = await this.request(url, {
+        headers: {
+          Authorization: `Bearer ${this.token.replace(/^Bearer\s+/i, "")}`,
+        },
+        signal: AbortSignal.timeout(8000),
+        redirect: "error",
+      });
+      if (!response.ok)
+        throw new AppError(
+          503,
+          response.status === 401 || response.status === 403
+            ? "ONEMAP_TOKEN_REJECTED"
+            : "ONEMAP_UNAVAILABLE",
+          response.status === 401 || response.status === 403
+            ? "OneMap rejected the server token; renew it in your encrypted environment"
+            : "OneMap is unavailable; retain your filters and retry",
+        );
+      // Strip unneeded fields (including returned GeoJSON) before caching anything.
+      const raw: unknown = await response.json();
+      const parsed = path.endsWith("getPlanningarea")
+        ? areaSchema.safeParse(raw)
+        : searchSchema.safeParse(raw);
+      requireCondition(
+        parsed.success,
+        503,
+        "ONEMAP_INVALID_RESPONSE",
+        "OneMap returned an unexpected response",
+      );
+      const value: unknown = parsed.data;
+      if (this.cache.size >= 500)
+        this.cache.delete(this.cache.keys().next().value!);
+      this.cache.set(key, { expires: Date.now() + ttl, value });
+      return value;
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      throw new AppError(
+        503,
+        "ONEMAP_UNAVAILABLE",
+        "OneMap is unavailable; retain your filters and retry",
+      );
+    }
+  }
+
+  /** Resolve addresses/postcodes into selectable candidates rather than guessing a match. */
+  async search(query: string): Promise<MapAddress[]> {
+    const raw = await this.get(
+      "/api/common/elastic/search",
+      { searchVal: query, returnGeom: "Y", getAddrDetails: "Y", pageNum: "1" },
+      300000,
+    );
+    const parsed = searchSchema.safeParse(raw);
+    requireCondition(
+      parsed.success,
+      503,
+      "ONEMAP_INVALID_RESPONSE",
+      "OneMap returned an unexpected address response",
+    );
+    return parsed.data.results
+      .filter(
+        (row) =>
+          row.LATITUDE >= 1.14 &&
+          row.LATITUDE <= 1.5 &&
+          row.LONGITUDE >= 103.5 &&
+          row.LONGITUDE <= 104.5,
+      )
+      .slice(0, 10)
+      .map((row) => ({
+        address: row.ADDRESS,
+        postalCode:
+          row.POSTAL && /^\d{6}$/.test(row.POSTAL) ? row.POSTAL : null,
+        latitude: row.LATITUDE,
+        longitude: row.LONGITUDE,
+      }));
+  }
+
+  /**
+   * Let OneMap locate the point in the pinned 2019 planning-area dataset.
+   * Discard geometry returned by the provider: only the area name and its official
+   * region are returned. Pinning the year keeps the name table and boundaries aligned.
+   */
+  async planningRegion(point: Coordinate): Promise<PlanningRegion> {
+    const raw = await this.get(
+      "/api/public/popapi/getPlanningarea",
+      {
+        latitude: String(point.latitude),
+        longitude: String(point.longitude),
+        year: "2019",
+      },
+      86400000,
+    );
+    const parsed = areaSchema.safeParse(raw);
+    requireCondition(
+      parsed.success,
+      503,
+      "ONEMAP_INVALID_RESPONSE",
+      "OneMap returned an unexpected planning-area response",
+    );
+    const planningArea = parsed.data[0]?.pln_area_n ?? null;
+    return {
+      planningArea,
+      region: planningArea ? regionForPlanningArea(planningArea) : null,
+      source: "OneMap / URA",
+    };
+  }
+}

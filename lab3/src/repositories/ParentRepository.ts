@@ -5,7 +5,20 @@ import type { Database } from "./Database.js";
 
 /** Parent aggregate repository. Ownership predicates accompany every private lookup. */
 export class ParentRepository {
+  /**
+   * Construct ParentRepository with db.
+   *
+   * Retain the database unit of work. A transaction-scoped repository must keep using
+   * that same connection; policy checks and transaction ownership remain with the
+   * caller.
+   */
   constructor(public readonly db: Database) {}
+  /**
+   * Load a child scoped to its owning Parent aggregate.
+   *
+   * Retain both parent_id and child_id predicates, optionally lock the row and conceal
+   * absent/unowned children with the same 404.
+   */
   async child(
     parentId: string,
     childId: string,
@@ -18,12 +31,26 @@ export class ParentRepository {
     requireCondition(child, 404, "CHILD_NOT_FOUND", "Child profile not found");
     return child;
   }
+
+  /**
+   * List only children under the supplied Parent aggregate.
+   *
+   * Use name/ID ordering for deterministic output. The control obtains parentId from
+   * the authenticated account, not from browser input.
+   */
   async children(parentId: string): Promise<ChildProfile[]> {
     return this.db.rows<ChildProfile>(
       "SELECT child_profiles.*,subjects::text[] AS subjects FROM child_profiles WHERE parent_id=$1 ORDER BY name,child_id",
       [parentId],
     );
   }
+
+  /**
+   * Insert or update validated academic child fields.
+   *
+   * Updates retain the parent ownership predicate and return the persisted projection.
+   * Only the control decides when locking or conflict checks are required.
+   */
   async saveChild(
     parentId: string,
     data: ChildData,
@@ -41,6 +68,14 @@ export class ParentRepository {
     requireCondition(child, 404, "CHILD_NOT_FOUND", "Child profile not found");
     return child;
   }
+
+  /**
+   * Load preference data and its ordered availability-slot collection.
+   *
+   * Convert database enum arrays into text arrays and aggregate slots into one
+   * projection. Missing preferences produce a setup conflict, not fabricated defaults;
+   * callers verify child ownership before this lookup.
+   */
   async preferences(childId: string): Promise<Preferences> {
     const [preferences] = await this.db.rows<Preferences>(
       "SELECT p.*,p.preferred_regions::text[] AS preferred_regions,p.comparison_modes::text[] AS comparison_modes,p.ranking_priorities::text[] AS ranking_priorities, COALESCE((SELECT jsonb_agg(s ORDER BY s.day,s.start_time) FROM availability_slots s WHERE s.preferences_id=p.preferences_id),'[]'::jsonb) AS slots FROM search_preferences p WHERE p.child_id=$1",
@@ -54,6 +89,14 @@ export class ParentRepository {
     );
     return preferences;
   }
+
+  /**
+   * Replace preference and availability aggregates on one connection.
+   *
+   * Choose ranking defaults based on origin, upsert scalar preferences and replace all
+   * availability slots. The control owns the surrounding transaction so partial
+   * replacement cannot commit.
+   */
   async savePreferences(
     childId: string,
     data: PreferenceData,
@@ -81,6 +124,7 @@ export class ParentRepository {
         ranking,
       ],
     );
+    // Replace the composed slot collection after the scalar upsert, on the same transaction.
     await this.db.rows(
       "DELETE FROM availability_slots WHERE preferences_id=$1",
       [preferences!.preferences_id],

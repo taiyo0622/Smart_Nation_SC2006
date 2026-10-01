@@ -8,13 +8,27 @@ import { HttpController } from "./HttpController.js";
 
 /** AccountAccessView → AccountControl (UC-01/02 and centre signup entry UC-10). */
 export class AccountAccessController extends HttpController {
+  /**
+   * Construct AccountAccessController with accounts, oidc.
+   *
+   * Retain injected controls/gateways; request handlers below perform HTTP validation
+   * and delegate business rules. Construction itself does not authenticate a user or
+   * grant access.
+   */
   constructor(
     accounts: AccountControl,
     private readonly oidc?: OidcIdentityGateway,
   ) {
     super(accounts);
   }
-  /** Shared callback operation supports both /api/auth/callback and the existing /auth/callback URI. */
+
+  /**
+   * Complete legacy OAuth login only for the originating browser state.
+   *
+   * Validate callback fields and match HttpOnly state before code exchange. Denial
+   * cancels the pending flow; the browser test flag receives a scoped cookie and fixed
+   * redirect, while API clients receive JSON credentials.
+   */
   readonly completeLogin: RequestHandler = async (req, res) => {
     requireCondition(
       this.oidc,
@@ -77,8 +91,16 @@ export class AccountAccessController extends HttpController {
     }
     res.json(login);
   };
+  /**
+   * Mount provider-login and local-account access operations.
+   *
+   * OAuth endpoints manage short-lived state; registration/invitation acceptance verify
+   * provider identity. Login/me/logout use the shared protected-action wrapper and
+   * current database authorization.
+   */
   register(): Router {
     const router = Router();
+    // GET /begin — Provider/browser operation; see the checks inside this handler.
     router.get("/begin", async (req, res) => {
       requireCondition(
         this.oidc,
@@ -107,7 +129,9 @@ export class AccountAccessController extends HttpController {
       }
       res.redirect(login.url);
     });
+    // GET /callback — Provider/browser operation; see the checks inside this handler.
     router.get("/callback", this.completeLogin);
+    // POST /register — Provider/browser operation; see the checks inside this handler.
     router.post("/register", async (req, res) => {
       const data = accountRegistration.parse(req.body);
       res
@@ -120,17 +144,21 @@ export class AccountAccessController extends HttpController {
           ),
         );
     });
+    // POST /accept-invitation — Provider/browser operation; see the checks inside this handler.
     router.post("/accept-invitation", async (req, res) => {
       res.json(await this.accounts.acceptInvitation(this.bearer(req)));
     });
+    // POST /login — Any active supported stakeholder; the control enforces operation-specific ownership.
     router.post(
       "/login",
       this.protectedAction(async (actor) => ({ account: actor.account })),
     );
+    // GET /me — Any active supported stakeholder; the control enforces operation-specific ownership.
     router.get(
       "/me",
       this.protectedAction(async (actor) => ({ account: actor.account })),
     );
+    // POST /logout — Any active supported stakeholder; the control enforces operation-specific ownership.
     router.post(
       "/logout",
       this.protectedAction(async (actor) => this.accounts.logout(actor)),

@@ -45,7 +45,11 @@ describe("Express boilerplate", () => {
       response.headers.get("content-security-policy") ?? "",
       /script-src 'self'/,
     );
-    assert.equal((await fetch(`${baseUrl}/login/client.js`)).status, 200);
+    const script = await fetch(`${baseUrl}/login/client.js`);
+    assert.equal(script.status, 200);
+    // The view is served as text; compile it separately to catch extraction/escaping mistakes.
+    const browserCode = await script.text();
+    assert.doesNotThrow(() => new Function(browserCode));
     const session = await fetch(`${baseUrl}/login/session`);
     assert.deepEqual(await session.json(), { signedIn: false });
   });

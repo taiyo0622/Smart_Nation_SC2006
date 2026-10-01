@@ -24,11 +24,24 @@ interface Registration extends Row {
 }
 /** UC-10/16. Private editing, immutable submissions and atomic review/publication. */
 export class CentreRegistrationControl {
+  /**
+   * Construct CentreRegistrationControl with accounts, db, discovery.
+   *
+   * Retain injected collaborators so use-case orchestration can be tested independently
+   * of HTTP and external providers. Construction performs no business write.
+   */
   constructor(
     private readonly accounts: AccountControl,
     private readonly db: Database,
     private readonly discovery: DiscoveryControl,
   ) {}
+
+  /**
+   * Load the representative’s own centres, private drafts and submissions.
+   *
+   * Require TUITION_CENTRE and scope both queries to the actor account. Draft editor
+   * access does not imply published ownership.
+   */
   async workspace(actor: ActorContext) {
     this.accounts.authorise(actor.account, "TUITION_CENTRE");
     const centres = await this.db.rows(
@@ -41,7 +54,14 @@ export class CentreRegistrationControl {
     );
     return { centres, registrations };
   }
-  /** A draft editor is independent of published ownership; claiming never changes ownership. */
+
+  /**
+   * Create or update a private centre draft without granting ownership.
+   *
+   * Validate the partial draft, obtain optional live listing data before locking, then
+   * resolve/import/create the centre. Lock centre and draft and reject another
+   * owner/editor before upserting the private JSON snapshot.
+   */
   async prepareDraft(
     actor: ActorContext,
     profile: unknown,
@@ -90,6 +110,14 @@ export class CentreRegistrationControl {
       return saved;
     });
   }
+
+  /**
+   * Turn the representative’s complete private draft into a submission.
+   *
+   * Lock centre and owned draft, validate the full profile and distinguish new
+   * registration, claim or identity change. Record expected ownership; claims must
+   * retain the existing provider listing identifier.
+   */
   async submitRegistration(
     actor: ActorContext,
     centreId: string,
@@ -117,6 +145,7 @@ export class CentreRegistrationControl {
         "Save your private draft first",
       );
       const profile = profileData.parse(draft.profile_data);
+      // Submission type is derived from stored ownership/publication, never a client flag.
       const type = centre.owner_account_id
         ? "IDENTITY_CHANGE"
         : centre.is_public
@@ -142,6 +171,15 @@ export class CentreRegistrationControl {
       );
     });
   }
+
+  /**
+   * Insert a versioned immutable application snapshot on the caller’s transaction.
+   *
+   * Lock the normalized business/address identity, reject duplicate centres or
+   * conflicting pending applications, and link the next version to its predecessor.
+   * Copy profile and authority evidence now so later draft edits cannot alter the
+   * review record.
+   */
   private async createSnapshot(
     db: Database,
     actor: ActorContext,
@@ -152,6 +190,7 @@ export class CentreRegistrationControl {
     details: { representativeName: string; authorityEvidence: string },
     expectedOwner: string | null,
   ) {
+    // Serialize equivalent business identities before checking for competing submissions.
     await db.rows("SELECT pg_advisory_xact_lock(hashtext($1))", [
       `business:${profile.businessIdentifier.toLowerCase()}:${profile.address.toLowerCase().trim()}`,
     ]);
@@ -176,6 +215,7 @@ export class CentreRegistrationControl {
       "REGISTRATION_PENDING",
       "A conflicting application is already awaiting review",
     );
+    // Version linkage preserves review history while submitted_profile freezes draft contents.
     const [previous] = await db.rows<{
       registration_id: string;
       version: number;
@@ -200,6 +240,14 @@ export class CentreRegistrationControl {
     );
     return registration!;
   }
+
+  /**
+   * Create an administrator-initiated ownership-transfer proposal.
+   *
+   * Require confirmation and an active centre-role applicant different from the current
+   * owner. Store the old owner in the review snapshot; ownership remains unchanged
+   * until approval.
+   */
   async initiateOwnershipTransfer(
     actor: ActorContext,
     centreId: string,
@@ -245,6 +293,13 @@ export class CentreRegistrationControl {
       );
     });
   }
+
+  /**
+   * List pending registrations for an administrator.
+   *
+   * Enforce SYSTEM_ADMIN and paginate in stable submission/identifier order. Private
+   * evidence is never part of public discovery.
+   */
   async reviewQueue(actor: ActorContext, limit: number, offset: number) {
     this.accounts.authorise(actor.account, "SYSTEM_ADMIN");
     return this.db.rows(
@@ -252,8 +307,16 @@ export class CentreRegistrationControl {
       [limit, offset],
     );
   }
+
+  /**
+   * Load an application and its visible version history.
+   *
+   * Admins may review all applications; representatives see only their own applicant
+   * records. Scope both current and history queries to that policy and conceal
+   * inaccessible records with 404.
+   */
   async registration(actor: ActorContext, id: string) {
-    this.accounts.authorise(actor.account);
+    this.accounts.authorise(actor.account, ["TUITION_CENTRE", "SYSTEM_ADMIN"]);
     const [registration] = await this.db.rows<Registration>(
       "SELECT * FROM centre_registrations WHERE registration_id=$1 AND ($2='SYSTEM_ADMIN' OR applicant_account_id=$3)",
       [id, actor.account.role, actor.account.account_id],
@@ -270,13 +333,22 @@ export class CentreRegistrationControl {
     );
     return { registration, history };
   }
-  /** Version, status, owner, publication and audit are rechecked and committed as one unit. */
+
+  /**
+   * Commit a review decision, optional publication and audit as one unit.
+   *
+   * Lock the pending version, centre and applicant and recheck ownership against the
+   * submission. Approval publishes the immutable snapshot; denial retains existing
+   * publication. Transfer approval adds its audit and clears the obsolete draft; any
+   * failure rolls everything back.
+   */
   async reviewRegistration(
     actor: ActorContext,
     id: string,
     data: { decision: "APPROVED" | "DENIED"; reason: string; version: number },
   ) {
     return this.accounts.transaction(actor, "SYSTEM_ADMIN", async (db) => {
+      // Lock the exact pending version to prevent two reviewers deciding it independently.
       const [registration] = await db.rows<Registration>(
         "SELECT * FROM centre_registrations WHERE registration_id=$1 FOR UPDATE",
         [id],
@@ -294,6 +366,7 @@ export class CentreRegistrationControl {
         "STALE_REVIEW",
         "The application version or decision has changed",
       );
+      // Recheck the live centre/applicant; a valid submission can become stale before review.
       const centres = new CentreRepository(db);
       await centres.lock(registration.centre_id);
       const centre = await centres.byId(registration.centre_id, false);
@@ -317,6 +390,7 @@ export class CentreRegistrationControl {
       );
       const profile = profileData.parse(registration.submitted_profile);
       if (data.decision === "APPROVED") {
+        // Approval must still satisfy uniqueness; denial must leave existing publication intact.
         await db.rows("SELECT pg_advisory_xact_lock(hashtext($1))", [
           `business:${profile.businessIdentifier.toLowerCase()}:${profile.address.toLowerCase().trim()}`,
         ]);
@@ -338,6 +412,7 @@ export class CentreRegistrationControl {
           registration.applicant_account_id,
           id,
         );
+      // Decision, publication and audit share this transaction: no unaudited partial approval.
       const accounts = new AccountRepository(db);
       await accounts.audit(
         actor.account.account_id,

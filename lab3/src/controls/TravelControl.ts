@@ -26,16 +26,38 @@ export function lessonArrival(session: Session, now = new Date()): string {
 }
 /** UC-07a/13. Sends only coordinates/mode/arrival and keeps independent failures independent. */
 export class TravelControl {
+  /**
+   * Construct TravelControl with routing.
+   *
+   * Retain injected collaborators so use-case orchestration can be tested independently
+   * of HTTP and external providers. Construction performs no business write.
+   */
   constructor(private readonly routing: RoutingGateway) {}
+  /**
+   * Expose the routing provider’s supported journey semantics.
+   *
+   * Distinguish general transport modes from modes that honour lesson arrival times;
+   * the UI should not assume every mode supports every timing request.
+   */
   reportCapabilities() {
     return this.routing.reportCapabilities();
   }
+
+  /**
+   * Build one lesson-specific travel estimate or explicit unavailable outcome.
+   *
+   * Skip travel when no origin is saved; otherwise request the next Singapore lesson
+   * arrival. Verify usable duration, arrival semantics and bus-only legs before adding
+   * the configured buffer. Preserve provider precision and normalize failure
+   * categories.
+   */
   async computeTravel(
     preferences: Preferences,
     centre: TuitionCentre,
     session: Session,
     mode: Mode,
   ): Promise<TravelEstimate | null> {
+    // No origin means travel is not applicable, not a zero-minute successful journey.
     if (!preferences.origin_address) return null;
     const arrivalTime = lessonArrival(session);
     const origin = {
@@ -83,6 +105,7 @@ export class TravelControl {
         transitVehicles: [],
       };
     }
+    // A route duration is unusable if the provider cannot honour the lesson arrival request.
     if (
       route.available &&
       (!route.honoursArrival ||
@@ -110,6 +133,7 @@ export class TravelControl {
         minutes: null,
         reason: "BUS_ONLY_UNVERIFIED",
       };
+    // Normalize provider outcomes for the UI while keeping duration precision until display.
     const status: TravelEstimate["status"] = route.available
       ? "AVAILABLE"
       : route.reason === "TIMEOUT"
@@ -132,6 +156,14 @@ export class TravelControl {
           : null,
     };
   }
+
+  /**
+   * Compute independent mode estimates for the supplied lesson(s).
+   *
+   * Run session/mode pairs concurrently, retain each outcome and derive the shortest
+   * known buffered duration. No-origin comparisons are marked not applicable; this
+   * method does not persist preference changes.
+   */
   async compareModes(
     preferences: Preferences,
     centre: TuitionCentre,

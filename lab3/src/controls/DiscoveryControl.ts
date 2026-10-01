@@ -8,6 +8,7 @@ import type {
 import type { SearchFilter } from "../domain/validation.js";
 import type { PlacesGateway } from "../gateways/ports.js";
 import type { CentreRepository } from "../repositories/CentreRepository.js";
+import type { MapsGateway } from "../gateways/OneMapGateway.js";
 
 export function distanceKm(a: Coordinate, b: Coordinate): number {
   const rad = (x: number) => (x * Math.PI) / 180;
@@ -22,14 +23,37 @@ export function distanceKm(a: Coordinate, b: Coordinate): number {
 }
 /** UC-03/04. Public local offerings plus attributed, transient live provider fields. */
 export class DiscoveryControl {
+  /**
+   * Construct DiscoveryControl with centres, places.
+   *
+   * Retain injected collaborators so use-case orchestration can be tested independently
+   * of HTTP and external providers. Construction performs no business write.
+   */
   constructor(
     private readonly centres: CentreRepository,
     private readonly places: PlacesGateway,
+    private readonly maps?: MapsGateway,
   ) {}
+
+  /**
+   * Combine public local centres with transient live Places listings.
+   *
+   * Resolve the map centre, tolerate search-provider failure and apply
+   * distance/academic/region/budget filters to local data. Provider-only listings are
+   * excluded from academic filters rather than receiving invented curriculum or fees.
+   */
   async searchPublicCentres(filter: SearchFilter) {
     const point = filter.location
-      ? await this.places.locate(filter.location)
+      ? this.maps
+        ? (await this.maps.search(filter.location))[0]
+        : await this.places.locate(filter.location)
       : { latitude: filter.latitude, longitude: filter.longitude };
+    if (!point)
+      throw new AppError(
+        404,
+        "LOCATION_NOT_FOUND",
+        "No matching Singapore address found",
+      );
     let live: PlacesSnapshot[] = [];
     let providerState = "AVAILABLE";
     try {
@@ -38,7 +62,26 @@ export class DiscoveryControl {
       providerState =
         error instanceof AppError ? error.code : "PLACES_UNAVAILABLE";
     }
-    const centres = (await this.centres.publicCentres())
+    // Spatial/academic predicates are cheap; avoid region lookups for irrelevant records.
+    const candidates = (await this.centres.publicCentres()).filter(
+      (c) =>
+        c.latitude !== null &&
+        c.longitude !== null &&
+        distanceKm(point, {
+          latitude: Number(c.latitude),
+          longitude: Number(c.longitude),
+        }) <= 5,
+    );
+    // Limit provider concurrency; gateways reuse successful point lookups for 24 hours.
+    const resolved: TuitionCentre[] = [];
+    for (let i = 0; i < candidates.length; i += 5) {
+      resolved.push(
+        ...(await Promise.all(
+          candidates.slice(i, i + 5).map((c) => this.resolveRegion(c)),
+        )),
+      );
+    }
+    const centres = resolved
       .filter(
         (c) =>
           c.latitude !== null &&
@@ -102,10 +145,48 @@ export class DiscoveryControl {
       centres,
       livePlaces,
       providerState,
+      regionProviderState: resolved.some(
+        (c) => c.regionState === "UNAVAILABLE" || c.regionState === "UNMAPPED",
+      )
+        ? "UNAVAILABLE"
+        : "AVAILABLE",
       retryAvailable: providerState !== "AVAILABLE",
       empty: !centres.length && !livePlaces.length,
     };
   }
+
+  /**
+   * Derive the searchable region from OneMap boundaries, not an editable centre label.
+   * A provider failure leaves the region unavailable, so region-filtered searches do
+   * not incorrectly pass. Injected legacy test adapters retain their fixture regions.
+   */
+  async resolveRegion(centre: TuitionCentre): Promise<TuitionCentre> {
+    if (!this.maps) return centre;
+    if (centre.latitude === null || centre.longitude === null)
+      return { ...centre, region: null, regionState: "UNAVAILABLE" };
+    try {
+      const area = await this.maps.planningRegion({
+        latitude: Number(centre.latitude),
+        longitude: Number(centre.longitude),
+      });
+      return {
+        ...centre,
+        region: area.region,
+        planningArea: area.planningArea,
+        regionState: area.region ? "AVAILABLE" : "UNMAPPED",
+      };
+    } catch {
+      return { ...centre, region: null, regionState: "UNAVAILABLE" };
+    }
+  }
+
+  /**
+   * Remove internal ownership and review linkage from public results.
+   *
+   * Retain published offerings while excluding owner_account_id and
+   * current_approved_registration_id. Reuse this projection in discovery, matching and
+   * comparison responses.
+   */
   publicProjection(centre: TuitionCentre): TuitionCentre {
     const {
       owner_account_id: _owner,
@@ -114,7 +195,14 @@ export class DiscoveryControl {
     } = centre;
     return publicFields as TuitionCentre;
   }
-  /** Provider-only candidates carry no invented fee, curriculum or timetable. */
+
+  /**
+   * Represent an unsaved provider-only listing for matching.
+   *
+   * Derive a stable synthetic identifier from the provider place ID and leave unknown
+   * academic/fee/session fields empty. This creates no database record and does not
+   * invent platform approval.
+   */
   providerCandidate(snapshot: PlacesSnapshot): TuitionCentre {
     const hash = createHash("sha256")
       .update(`places:${snapshot.placeId}`)
@@ -144,6 +232,13 @@ export class DiscoveryControl {
       sessions: [],
     };
   }
+
+  /**
+   * Fetch optional live details without blocking local centre display.
+   *
+   * Skip centres without a provider reference; return null on provider failure. Live
+   * ratings and attributions remain response-only data.
+   */
   async snapshot(centre: TuitionCentre): Promise<PlacesSnapshot | null> {
     if (!centre.place_id) return null;
     try {
@@ -152,8 +247,16 @@ export class DiscoveryControl {
       return null;
     }
   }
+
+  /**
+   * Build the public centre-details view from published and live data.
+   *
+   * Require a publicly visible local centre, project away private linkage and attach
+   * optional live data, approval label and map link. Provider outage is represented
+   * explicitly rather than hiding local offerings.
+   */
   async loadCentreDetails(id: string) {
-    const centre = await this.centres.byId(id);
+    const centre = await this.resolveRegion(await this.centres.byId(id));
     const snapshot = await this.snapshot(centre);
     return {
       centre: this.publicProjection(centre),
@@ -166,6 +269,13 @@ export class DiscoveryControl {
       mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${centre.name ?? ""} ${centre.address ?? ""}`)}`,
     };
   }
+
+  /**
+   * Load live details for a provider listing.
+   *
+   * Delegate provider validation, timeout handling and attribution to the gateway; this
+   * read does not import the listing into PostgreSQL.
+   */
   async loadPlaceDetails(placeId: string) {
     return this.places.getDetails(placeId);
   }

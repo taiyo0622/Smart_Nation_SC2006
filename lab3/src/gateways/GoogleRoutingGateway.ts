@@ -3,13 +3,34 @@ import type { RoutingGateway } from "./ports.js";
 
 /** Arrival semantics and BUS legs are verified rather than silently substituting modes. */
 export class GoogleRoutingGateway implements RoutingGateway {
+  /**
+   * Construct GoogleRoutingGateway with apiKey.
+   *
+   * Retain provider configuration or delegated adapters. Credentials remain server-side
+   * and external calls are made only by the operations below.
+   */
   constructor(private readonly apiKey: string) {}
+  /**
+   * Report modes and the subset supporting arrival-time requests.
+   *
+   * CAR/WALKING are listed as modes but not supported for lesson-arrival semantics by
+   * this adapter; callers must inspect arrivalModes.
+   */
   reportCapabilities() {
     return {
       modes: ["CAR", "BUS", "PUBLIC_TRANSPORT", "WALKING"],
       arrivalModes: ["BUS", "PUBLIC_TRANSPORT"],
     };
   }
+
+  /**
+   * Request and validate a lesson-arrival route from Google Routes.
+   *
+   * Reject unconfigured or unsupported timing modes before network access. Parse
+   * provider duration precisely, inspect every transit vehicle for bus-only requests
+   * and return explicit unavailable outcomes on rejection, timeout or
+   * malformed/no-route data.
+   */
   async estimateJourney(context: JourneyContext): Promise<RouteOutcome> {
     const unavailable = (reason: string): RouteOutcome => ({
       available: false,

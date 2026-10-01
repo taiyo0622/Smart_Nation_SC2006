@@ -29,7 +29,15 @@ export const subjects = [
   "GEOGRAPHY",
   "LITERATURE",
 ] as const;
-export const regions = ["NORTH", "SOUTH", "EAST", "WEST", "CENTRAL"] as const;
+/** URA planning regions; North-East replaces the earlier mockup's unofficial South. */
+export const regions = [
+  "NORTH",
+  "NORTH_EAST",
+  "EAST",
+  "WEST",
+  "CENTRAL",
+] as const;
+export type Region = (typeof regions)[number];
 export const days = [
   "MONDAY",
   "TUESDAY",

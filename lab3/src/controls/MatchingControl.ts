@@ -29,12 +29,26 @@ export class MatchingControl {
       expires: number;
     }
   >();
+  /**
+   * Construct MatchingControl with preferences, centres, discovery, travel.
+   *
+   * Retain injected collaborators so use-case orchestration can be tested independently
+   * of HTTP and external providers. Construction performs no business write.
+   */
   constructor(
     private readonly preferences: PreferenceControl,
     private readonly centres: CentreRepository,
     private readonly discovery: DiscoveryControl,
     private readonly travel: TravelControl,
   ) {}
+
+  /**
+   * Retain lessons satisfying availability, level and subject simultaneously.
+   *
+   * Every predicate filters the same session collection; separate lessons cannot
+   * collectively satisfy one match. Used when selecting the lesson for mode
+   * comparisons.
+   */
   compatibleSessions(context: SearchContext, centre: TuitionCentre): Session[] {
     return centre.sessions
       .filter((s) =>
@@ -48,12 +62,22 @@ export class MatchingControl {
       .filter((s) => s.level === context.child.level)
       .filter((s) => s.subject === context.preferences.subject);
   }
-  /** Successively retains Sessions to ensure every condition holds for the SAME lesson. */
+
+  /**
+   * Classify one centre using the fixed failure-category precedence.
+   *
+   * Filter the same sessions through time, level and subject before region/budget
+   * checks. Evaluate primary-mode travel only for surviving lessons; choose a feasible
+   * lesson deterministically or retain the best excess-time explanation. Ranking is
+   * intentionally separate.
+   */
   async evaluateCandidate(
     context: SearchContext,
     centre: TuitionCentre,
     snapshot: PlacesSnapshot | null,
   ): Promise<MatchResult> {
+    // Share discovery's official boundary lookup for matching and shortlist evaluation.
+    centre = await this.discovery.resolveRegion(centre);
     const p = context.preferences;
     const base: MatchResult = {
       centre: this.discovery.publicProjection(centre),
@@ -71,6 +95,7 @@ export class MatchingControl {
       ...base,
       failure: { category, message },
     });
+    // Academic failures have a fixed precedence; keep narrowing the SAME lesson set.
     let sessions = centre.sessions.filter((s) =>
       p.slots.some(
         (a) =>
@@ -99,7 +124,9 @@ export class MatchingControl {
     if (!centre.region || !p.preferred_regions.includes(centre.region))
       return fail(
         "REGION_NOT_PREFERRED",
-        "Centre is outside the preferred regions",
+        centre.region
+          ? "Centre is outside the preferred regions"
+          : "Centre region is unavailable; retry the boundary lookup",
       );
     if (centre.fee_per_month === null || centre.fee_per_month > p.budget)
       return fail(
@@ -108,6 +135,7 @@ export class MatchingControl {
           ? "Monthly fee is unavailable"
           : "Monthly fee exceeds the budget",
       );
+    // Only surviving academic candidates need external routing requests.
     const estimates = await Promise.all(
       sessions.map((s) =>
         this.travel.computeTravel(p, centre, s, p.primary_transport_mode),
@@ -150,6 +178,7 @@ export class MatchingControl {
       }
       candidates = feasible;
     }
+    // Select the best feasible journey, or earliest weekly lesson when no origin is saved.
     const weekly = (s: Session) =>
       days.indexOf(s.day as (typeof days)[number]) * 1440 +
       Number(s.start_time.slice(0, 2)) * 60 +
@@ -177,8 +206,16 @@ export class MatchingControl {
         ) ?? null,
     };
   }
-  /** Missing values sort last; stable identifiers settle ties without changing verdicts. */
+
+  /**
+   * Order matches and non-matches without changing classification.
+   *
+   * Apply priorities lexicographically, sort missing values last and reverse only
+   * rating order. Stable centre IDs break ties; return distinct groups, counts and an
+   * empty-result suggestion.
+   */
   rankResults(results: MatchResult[], ranking: Priority[]) {
+    // Lexicographic priorities: the first differing known metric decides; null never wins.
     const compare = (a: MatchResult, b: MatchResult) => {
       for (const priority of ranking) {
         const field =
@@ -196,6 +233,7 @@ export class MatchingControl {
       }
       return a.centre.centre_id.localeCompare(b.centre.centre_id);
     };
+    // Classification is immutable here: sorting never moves a non-match into the match group.
     const matches = results.filter((r) => r.matches).sort(compare),
       nonMatches = results.filter((r) => !r.matches).sort(compare);
     return {
@@ -208,6 +246,13 @@ export class MatchingControl {
         : "Try changing time slots, preferred regions or budget",
     };
   }
+
+  /**
+   * Evaluate candidates in bounded parallel batches.
+   *
+   * At most twenty centres are scheduled in each batch; each candidate retrieves its
+   * own optional snapshot. Preserve result ordering for the caller’s centre list.
+   */
   async evaluateCentres(
     context: SearchContext,
     centres: TuitionCentre[],
@@ -230,6 +275,15 @@ export class MatchingControl {
       );
     return output;
   }
+
+  /**
+   * Compute and cache an actor-owned child matching result set.
+   *
+   * Resolve the owned child context and location-scoped candidates, classify
+   * local/provider results, then store an expiring bounded in-process cache. The
+   * signature excludes presentation ranking so priority changes can reuse
+   * classifications safely.
+   */
   async findMatches(
     actor: ActorContext,
     childId: string,
@@ -253,6 +307,7 @@ export class MatchingControl {
           snapshot,
         ),
       );
+    // Bound cache size/TTL and bind it to actor + child + eligibility inputs, not only a UUID.
     const resultSetId = randomUUID();
     for (const [key, cached] of this.resultSets)
       if (cached.expires <= Date.now()) this.resultSets.delete(key);
@@ -273,6 +328,14 @@ export class MatchingControl {
       ...this.rankResults(results, context.preferences.ranking_priorities),
     };
   }
+
+  /**
+   * Fingerprint eligibility inputs while excluding ranking-only changes.
+   *
+   * Include child and preference data but omit ranking_priorities and preference
+   * updated_at. ReapplyRanking uses this signature to reject changes requiring new
+   * classification.
+   */
   private signature(context: SearchContext) {
     const {
       ranking_priorities: _ranking,
@@ -281,6 +344,14 @@ export class MatchingControl {
     } = context.preferences;
     return JSON.stringify({ child: context.child, preferences });
   }
+
+  /**
+   * Reuse fresh owned classifications with updated ranking priorities.
+   *
+   * Verify actor, child, cache expiry and eligibility signature. Reload centre/provider
+   * offerings and reject changed projections; only sort cached results, never silently
+   * recompute travel or verdicts.
+   */
   async reapplyRanking(
     actor: ActorContext,
     childId: string,

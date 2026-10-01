@@ -13,6 +13,13 @@ import { HttpController } from "./HttpController.js";
 
 /** CentreWorkspaceView → registration/profile controls (UC-10/11). */
 export class CentreWorkspaceController extends HttpController {
+  /**
+   * Construct CentreWorkspaceController with accounts, registrations, profiles.
+   *
+   * Retain injected controls/gateways; request handlers below perform HTTP validation
+   * and delegate business rules. Construction itself does not authenticate a user or
+   * grant access.
+   */
   constructor(
     accounts: AccountControl,
     private readonly registrations: CentreRegistrationControl,
@@ -20,8 +27,17 @@ export class CentreWorkspaceController extends HttpController {
   ) {
     super(accounts);
   }
+
+  /**
+   * Mount the CentreWorkspace HTTP operations.
+   *
+   * Each handler validates route/query/body data, applies its declared stakeholder
+   * guard and delegates to the named control. Controls recheck ownership and
+   * transactional state; errors are translated by the application-wide handler.
+   */
   register(): Router {
     const router = Router();
+    // GET / — Stakeholders: TUITION_CENTRE. Token/role checks run before input parsing.
     router.get(
       "/",
       this.protectedAction(
@@ -29,6 +45,7 @@ export class CentreWorkspaceController extends HttpController {
         "TUITION_CENTRE",
       ),
     );
+    // POST /drafts — Stakeholders: TUITION_CENTRE. Token/role checks run before input parsing.
     router.post(
       "/drafts",
       this.protectedAction(async (actor, req, res) => {
@@ -52,6 +69,7 @@ export class CentreWorkspaceController extends HttpController {
         );
       }, "TUITION_CENTRE"),
     );
+    // PUT /:id/draft — Stakeholders: TUITION_CENTRE. Token/role checks run before input parsing.
     router.put(
       "/:id/draft",
       this.protectedAction(
@@ -64,6 +82,7 @@ export class CentreWorkspaceController extends HttpController {
         "TUITION_CENTRE",
       ),
     );
+    // POST /:id/submit — Stakeholders: TUITION_CENTRE. Token/role checks run before input parsing.
     router.post(
       "/:id/submit",
       this.protectedAction(async (actor, req, res) => {
@@ -75,6 +94,7 @@ export class CentreWorkspaceController extends HttpController {
         );
       }, "TUITION_CENTRE"),
     );
+    // PUT /:id/profile — Stakeholders: TUITION_CENTRE. Token/role checks run before input parsing.
     router.put(
       "/:id/profile",
       this.protectedAction(
@@ -87,6 +107,7 @@ export class CentreWorkspaceController extends HttpController {
         "TUITION_CENTRE",
       ),
     );
+    // GET /registrations/:id — Stakeholders: TUITION_CENTRE. Token/role checks run before input parsing.
     router.get(
       "/registrations/:id",
       this.protectedAction(

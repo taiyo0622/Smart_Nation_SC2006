@@ -6,6 +6,8 @@ Prisma ORM 6.12 manages the PostgreSQL schema and migration history. The Express
 
 The ten HTTP boundary controllers map to the Lab 2 boundary responsibility catalogue and call ten named use-case control classes. Start with [the API guide](docs/API.md) for requests/authentication and [the architecture and traceability guide](docs/ARCHITECTURE.md) for class responsibilities, sequences and Lab 3 requirements.
 
+The [stakeholder access policy](docs/AUTHORIZATION.md) maps parent, centre and administrator permissions to endpoint families. Access tokens identify the user; current database roles, status, revocation and ownership govern protected requests.
+
 ## Prerequisites
 
 - Node.js 24 LTS (use `nvm use` if you have nvm)
@@ -97,7 +99,7 @@ Use a long-running Node host or VM with Node.js 24 LTS and a service manager tha
 | ---------------------------------- | ------------------------------------------------------------------------- |
 | `make help`                        | List the available Make targets                                           |
 | `make install`                     | Install dependencies and register the pre-commit hook                     |
-| `make dev`                         | Run the TypeScript server with watch mode and development env             |
+| `make dev`                         | Run Express and React together with automatic reload                      |
 | `make check`                       | Type-check, test and build                                                |
 | `make test-db`                     | PostgreSQL/HTTP acceptance tests; all synthetic fixtures roll back        |
 | `make admin-bootstrap`             | Provision the first admin from BOOTSTRAP_ADMIN_TOKEN                      |
@@ -110,7 +112,7 @@ Use a long-running Node host or VM with Node.js 24 LTS and a service manager tha
 | `make db-status`                   | Check applied and pending development migrations                          |
 | `make db-deploy`                   | Apply committed migrations using `.env.production`                        |
 | `make clean`                       | Delete generated build and coverage output                                |
-| `npm run dev`                      | Run the TypeScript server with watch mode and development env             |
+| `npm run dev`                      | Run Express and React together with automatic reload                      |
 | `npm test`                         | Run the endpoint tests                                                    |
 | `npm run typecheck`                | Check TypeScript without emitting files                                   |
 | `npm run build`                    | Compile production JavaScript into `dist/`                                |
@@ -157,3 +159,7 @@ Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `AUTH_EMAIL_REDIRECT_URL=http
 In Supabase, enable Email authentication and keep email confirmation enabled. Set Authentication > URL Configuration > Site URL to `http://localhost:3000` and add `http://localhost:3000/login` to Redirect URLs. Production needs its own HTTPS URL, environment settings and email delivery configuration. Passwords are forwarded to Supabase over HTTPS and are not logged or persisted by the application.
 The page shows provider sign-in and local account status without exposing the access token. Signing in does not automatically create an application account or assign a role.
 The test page stores a short-lived HttpOnly cookie, has no refresh-token persistence, and does not replace the bearer-token API workflow.
+
+## React frontend
+
+The first frontend slice follows the revised Lab 1 mockups. Run `make dev` to start both Express and React in one terminal, then open `http://127.0.0.1:5173/app/`. Ctrl+C stops both; `make stop` also stops both from another terminal. Use `make backend` or `make frontend` to start just one. Production builds are served by Express at `/app/`. Shared state uses typed React context providers; props are limited to reusable components. See [frontend setup, scope and OneMap integration](docs/FRONTEND.md).

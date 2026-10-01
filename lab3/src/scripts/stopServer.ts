@@ -12,7 +12,8 @@ const environment = config({ path: environmentFile, quiet: true });
 if (environment.error) throw environment.error;
 
 const project = realpathSync(fileURLToPath(new URL("../..", import.meta.url)));
-const port = Number(process.env.PORT || "3000");
+const frontend = process.argv.includes("--frontend");
+const port = frontend ? 5173 : Number(process.env.PORT || "3000");
 if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error("Invalid PORT");
 
@@ -53,7 +54,9 @@ function belongs(pid: number): boolean {
     .split("\n")
     .find((line) => line.startsWith("n"))
     ?.slice(1);
-  return !!cwd && realpathSync(cwd) === project;
+  return (
+    !!cwd && realpathSync(cwd) === (frontend ? `${project}/frontend` : project)
+  );
 }
 function terminate(pid: number) {
   try {
@@ -80,9 +83,11 @@ if (!pids.length) {
       !processInfo ||
       !belongs(pid) ||
       !/\bnode\b/.test(processInfo.command) ||
-      !/(?:^|\s)(?:src\/server\.ts|dist\/server\.js)(?:\s|$)/.test(
-        processInfo.command,
-      )
+      !(frontend
+        ? /(?:\/vite\/bin\/vite\.js|\bvite)\s/.test(processInfo.command)
+        : /(?:^|\s)(?:src\/server\.ts|dist\/server\.js)(?:\s|$)/.test(
+            processInfo.command,
+          ))
     ) {
       throw new Error(
         `Port ${port} belongs to another process (${pid}); refusing to stop it.`,

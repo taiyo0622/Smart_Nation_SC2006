@@ -1,0 +1,192 @@
+import { lazy, Suspense, useState } from "react";
+import { Link, NavLink, Route, Routes } from "react-router-dom";
+import { Compass, GraduationCap, LogOut } from "lucide-react";
+import { useAuth } from "./contexts/AuthContext";
+import { useChildren } from "./contexts/ChildContext";
+import { RoleGate } from "./components/RoleGate";
+import { Notice, PageHeading } from "./components/ui";
+import { label } from "./api";
+
+// Route-level loading keeps Leaflet and each form out of screens that do not use them.
+const BrowsePage = lazy(() =>
+  import("./pages/BrowsePage").then((module) => ({
+    default: module.BrowsePage,
+  })),
+);
+const AuthPage = lazy(() =>
+  import("./pages/AuthPage").then((module) => ({ default: module.AuthPage })),
+);
+const DetailsPage = lazy(() =>
+  import("./pages/DetailsPage").then((module) => ({
+    default: module.DetailsPage,
+  })),
+);
+const ChildrenPage = lazy(() =>
+  import("./pages/ChildrenPage").then((module) => ({
+    default: module.ChildrenPage,
+  })),
+);
+const PreferencesPage = lazy(() =>
+  import("./pages/PreferencesPage").then((module) => ({
+    default: module.PreferencesPage,
+  })),
+);
+const ResultsPage = lazy(() =>
+  import("./pages/ResultsPage").then((module) => ({
+    default: module.ResultsPage,
+  })),
+);
+
+/** Shared shell/navigation reads providers directly; no actor/child prop drilling. */
+export function App() {
+  const { account, logout } = useAuth(),
+    { children, selected, select } = useChildren();
+  const [logoutError, setLogoutError] = useState("");
+  return (
+    <>
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+      <header className="site-header">
+        <div className="header-inner">
+          <Link className="brand" to="/">
+            <span className="brand-icon">
+              <GraduationCap size={24} />
+            </span>
+            <span>
+              TuitionFinder<span className="brand-sg"> SG</span>
+            </span>
+          </Link>
+          <nav aria-label="Main navigation">
+            <NavLink to="/" end>
+              <Compass size={17} />
+              Find centres
+            </NavLink>
+            {account?.role === "PARENT" && (
+              <>
+                <NavLink to="/children">Children</NavLink>
+                <NavLink to="/preferences">Preferences</NavLink>
+                <NavLink to="/results">Results</NavLink>
+              </>
+            )}
+            {account && account.role !== "PARENT" && (
+              <NavLink to="/workspace">My account</NavLink>
+            )}
+          </nav>
+          <div className="account-nav">
+            {account ? (
+              <>
+                <span>{account.display_name}</span>
+                <button
+                  className="icon-button"
+                  title="Log out"
+                  aria-label="Log out"
+                  onClick={() =>
+                    void logout().catch((failure) =>
+                      setLogoutError(
+                        failure instanceof Error
+                          ? failure.message
+                          : "Logout failed; retry",
+                      ),
+                    )
+                  }
+                >
+                  <LogOut size={18} />
+                </button>
+              </>
+            ) : (
+              <Link className="button" to="/auth">
+                Log in / Register <span aria-hidden="true">↗</span>
+              </Link>
+            )}
+          </div>
+        </div>
+      </header>
+      {account?.role === "PARENT" && selected && (
+        <div className="child-strip">
+          <div>
+            <span>Searching for</span>
+            <select
+              aria-label="Selected child"
+              value={selected.child_id}
+              onChange={(event) => select(event.target.value)}
+            >
+              {children.map((child) => (
+                <option key={child.child_id} value={child.child_id}>
+                  {child.name} · {child.level}
+                </option>
+              ))}
+            </select>
+            <span>{selected.subjects.map(label).join(" · ")}</span>
+            <Link to="/preferences">Change preferences →</Link>
+          </div>
+        </div>
+      )}
+      <main id="main-content" className="main-container">
+        {logoutError && <Notice kind="error">{logoutError}</Notice>}
+        <Suspense fallback={<p role="status">Loading screen…</p>}>
+          <Routes>
+            <Route path="/" element={<BrowsePage />} />
+            <Route path="/auth" element={<AuthPage />} />
+            <Route path="/centres/:id" element={<DetailsPage />} />
+            <Route path="/places/:placeId" element={<DetailsPage />} />
+            <Route
+              path="/children"
+              element={
+                <RoleGate roles={["PARENT"]}>
+                  <ChildrenPage />
+                </RoleGate>
+              }
+            />
+            <Route
+              path="/preferences"
+              element={
+                <RoleGate roles={["PARENT"]}>
+                  <PreferencesPage />
+                </RoleGate>
+              }
+            />
+            <Route
+              path="/results"
+              element={
+                <RoleGate roles={["PARENT"]}>
+                  <ResultsPage />
+                </RoleGate>
+              }
+            />
+            <Route
+              path="/workspace"
+              element={
+                <RoleGate roles={["TUITION_CENTRE", "SYSTEM_ADMIN"]}>
+                  <PageHeading
+                    eyebrow="Your verified application account"
+                    title={account?.display_name ?? "My account"}
+                    description={`Role: ${label(account?.role ?? "")} · Status: ${label(account?.status ?? "")}`}
+                  />
+                  <Notice>
+                    Centre management and administrator forms are scheduled for
+                    the next frontend slice. Their backend endpoints remain
+                    role-protected.
+                  </Notice>
+                </RoleGate>
+              }
+            />
+            <Route
+              path="*"
+              element={
+                <Notice>
+                  Page not found. <Link to="/">Return to the map</Link>.
+                </Notice>
+              }
+            />
+          </Routes>
+        </Suspense>
+      </main>
+      <footer className="site-footer">
+        <span>TuitionFinder SG</span>
+        <span>Helping every child find their next step.</span>
+        <span>Singapore · SC2006</span>
+      </footer>
+    </>
+  );
+}

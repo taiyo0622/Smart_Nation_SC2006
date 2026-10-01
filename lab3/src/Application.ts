@@ -34,12 +34,16 @@ import { CentreWorkspaceController } from "./boundaries/CentreWorkspaceControlle
 import { ConversationController } from "./boundaries/ConversationController.js";
 import { AccountAdministrationController } from "./boundaries/AccountAdministrationController.js";
 import { RegistrationReviewController } from "./boundaries/RegistrationReviewController.js";
+import { MapController } from "./boundaries/MapController.js";
+import { OneMapGateway, type MapsGateway } from "./gateways/OneMapGateway.js";
+import { publicAuthConfig } from "./config/publicConfig.js";
 
 export interface ApplicationDependencies {
   database?: Database;
   identity?: IdentityGateway;
   places?: PlacesGateway;
   routing?: RoutingGateway;
+  maps?: MapsGateway;
 }
 /** Lab 3 startup/composition root: constructs and injects boundaries, controls and repositories. */
 export class Application {
@@ -55,8 +59,21 @@ export class Application {
   readonly conversations: ConversationControl;
   readonly oidc: OidcIdentityGateway | undefined;
   readonly identity: IdentityGateway;
+  readonly maps: MapsGateway;
+  /**
+   * Compose shared dependencies for the boundary/control/entity architecture.
+   *
+   * Use injected test adapters when supplied; otherwise create PostgreSQL and
+   * configured provider gateways. Share account authorization across controls and build
+   * role-specific aggregate collaborators without starting an HTTP listener.
+   */
   constructor(dependencies: ApplicationDependencies = {}) {
     const database = dependencies.database ?? new PostgresDatabase();
+    this.maps =
+      dependencies.maps ??
+      new OneMapGateway(
+        process.env.MAP_API_TOKEN ?? process.env.ONEMAP_TOKEN ?? "",
+      );
     const identity = dependencies.identity ?? createIdentityGateway();
     this.identity = identity;
     this.oidc = identity instanceof OidcIdentityGateway ? identity : undefined;
@@ -74,7 +91,11 @@ export class Application {
     );
     this.children = new ChildProfileControl(this.accounts, parents);
     this.preferences = new PreferenceControl(this.accounts, parents);
-    this.discovery = new DiscoveryControl(centres, places);
+    this.discovery = new DiscoveryControl(
+      centres,
+      places,
+      dependencies.maps ?? (dependencies.places ? undefined : this.maps),
+    );
     this.travel = new TravelControl(routing);
     this.matching = new MatchingControl(
       this.preferences,
@@ -99,7 +120,17 @@ export class Application {
     this.profiles = new CentreProfileControl(this.accounts, this.registrations);
     this.conversations = new ConversationControl(this.accounts, database);
   }
+
+  /**
+   * Connect boundary routers to their controls at stable HTTP prefixes.
+   *
+   * Keep public discovery separate from protected Parent/Centre/Admin routes.
+   * Controllers receive the shared controls, so token validation and ownership
+   * decisions remain consistent across endpoint families.
+   */
   mount(app: Express): void {
+    app.get("/api/config", (_req, res) => res.json(publicAuthConfig()));
+    app.use("/api/maps", new MapController(this.maps).register());
     app.get("/api", (_req, res) =>
       res.json({
         application: "TuitionFinder SG",

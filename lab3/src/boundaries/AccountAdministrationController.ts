@@ -15,14 +15,30 @@ import { HttpController } from "./HttpController.js";
 
 /** AccountAdministrationView → AccountControl (UC-15). Ownership transfer remains reviewable. */
 export class AccountAdministrationController extends HttpController {
+  /**
+   * Construct AccountAdministrationController with accounts, registrations.
+   *
+   * Retain injected controls/gateways; request handlers below perform HTTP validation
+   * and delegate business rules. Construction itself does not authenticate a user or
+   * grant access.
+   */
   constructor(
     accounts: AccountControl,
     private readonly registrations: CentreRegistrationControl,
   ) {
     super(accounts);
   }
+
+  /**
+   * Mount the AccountAdministration HTTP operations.
+   *
+   * Each handler validates route/query/body data, applies its declared stakeholder
+   * guard and delegates to the named control. Controls recheck ownership and
+   * transactional state; errors are translated by the application-wide handler.
+   */
   register(): Router {
     const router = Router();
+    // GET /accounts — Stakeholders: SYSTEM_ADMIN. Token/role checks run before input parsing.
     router.get(
       "/accounts",
       this.protectedAction(async (actor, req) => {
@@ -38,6 +54,7 @@ export class AccountAdministrationController extends HttpController {
         return this.accounts.listAccounts(actor, query);
       }, "SYSTEM_ADMIN"),
     );
+    // POST /accounts — Stakeholders: SYSTEM_ADMIN. Token/role checks run before input parsing.
     router.post(
       "/accounts",
       this.protectedAction(async (actor, req, res) => {
@@ -48,6 +65,7 @@ export class AccountAdministrationController extends HttpController {
         );
       }, "SYSTEM_ADMIN"),
     );
+    // GET /accounts/:id — Stakeholders: SYSTEM_ADMIN. Token/role checks run before input parsing.
     router.get(
       "/accounts/:id",
       this.protectedAction(
@@ -55,6 +73,7 @@ export class AccountAdministrationController extends HttpController {
         "SYSTEM_ADMIN",
       ),
     );
+    // PUT /accounts/:id — Stakeholders: SYSTEM_ADMIN. Token/role checks run before input parsing.
     router.put(
       "/accounts/:id",
       this.protectedAction(
@@ -67,6 +86,7 @@ export class AccountAdministrationController extends HttpController {
         "SYSTEM_ADMIN",
       ),
     );
+    // POST /accounts/:id/actions — Stakeholders: SYSTEM_ADMIN. Token/role checks run before input parsing.
     router.post(
       "/accounts/:id/actions",
       this.protectedAction(
@@ -79,6 +99,7 @@ export class AccountAdministrationController extends HttpController {
         "SYSTEM_ADMIN",
       ),
     );
+    // POST /centres/:id/ownership-transfer — Stakeholders: SYSTEM_ADMIN. Token/role checks run before input parsing.
     router.post(
       "/centres/:id/ownership-transfer",
       this.protectedAction(async (actor, req, res) => {

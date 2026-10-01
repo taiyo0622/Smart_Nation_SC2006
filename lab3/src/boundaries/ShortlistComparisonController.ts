@@ -7,14 +7,30 @@ import { HttpController } from "./HttpController.js";
 
 /** ShortlistComparisonView → ShortlistControl/TravelControl (UC-08/09/13). */
 export class ShortlistComparisonController extends HttpController {
+  /**
+   * Construct ShortlistComparisonController with accounts, shortlist.
+   *
+   * Retain injected controls/gateways; request handlers below perform HTTP validation
+   * and delegate business rules. Construction itself does not authenticate a user or
+   * grant access.
+   */
   constructor(
     accounts: AccountControl,
     private readonly shortlist: ShortlistControl,
   ) {
     super(accounts);
   }
+
+  /**
+   * Mount the ShortlistComparison HTTP operations.
+   *
+   * Each handler validates route/query/body data, applies its declared stakeholder
+   * guard and delegates to the named control. Controls recheck ownership and
+   * transactional state; errors are translated by the application-wide handler.
+   */
   register(): Router {
     const router = Router();
+    // GET / — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.get(
       "/",
       this.protectedAction(async (actor, req) => {
@@ -24,6 +40,7 @@ export class ShortlistComparisonController extends HttpController {
         return this.shortlist.list(actor, query.childId);
       }, "PARENT"),
     );
+    // PUT /:id — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.put(
       "/:id",
       this.protectedAction(
@@ -31,6 +48,7 @@ export class ShortlistComparisonController extends HttpController {
         "PARENT",
       ),
     );
+    // PUT /places/:placeId — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.put(
       "/places/:placeId",
       this.protectedAction(
@@ -42,6 +60,7 @@ export class ShortlistComparisonController extends HttpController {
         "PARENT",
       ),
     );
+    // DELETE /:id — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.delete(
       "/:id",
       this.protectedAction(
@@ -49,6 +68,7 @@ export class ShortlistComparisonController extends HttpController {
         "PARENT",
       ),
     );
+    // POST /compare — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.post(
       "/compare",
       this.protectedAction(async (actor, req) => {
@@ -60,6 +80,7 @@ export class ShortlistComparisonController extends HttpController {
         );
       }, "PARENT"),
     );
+    // POST /compare-modes — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.post(
       "/compare-modes",
       this.protectedAction(async (actor, req) => {

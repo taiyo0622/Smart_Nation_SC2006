@@ -1,0 +1,335 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type {
+  AuthChangeEvent,
+  Session,
+  SupabaseClient,
+} from "@supabase/supabase-js";
+import { AuthProvider, useAuth } from "../src/contexts/AuthContext";
+import { ChildProvider, useChildren } from "../src/contexts/ChildContext";
+import {
+  PreferenceProvider,
+  usePreferences,
+} from "../src/contexts/PreferenceContext";
+import {
+  DiscoveryProvider,
+  useDiscovery,
+} from "../src/contexts/DiscoveryContext";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+/** Synthetic SDK/API only: these tests never contact Supabase, OneMap or PostgreSQL. */
+function testSession(accessToken = "test-token"): Session {
+  return {
+    access_token: accessToken,
+    refresh_token: "unused-synthetic-refresh",
+    expires_in: 3600,
+    token_type: "bearer",
+    user: {
+      id: "test-parent",
+      app_metadata: { role: "SYSTEM_ADMIN" },
+      user_metadata: {},
+      aud: "authenticated",
+      created_at: "2026-10-01T00:00:00Z",
+    },
+  };
+}
+function fixture(initial: Session | null = testSession()) {
+  let session = initial;
+  let callback:
+    ((event: AuthChangeEvent, session: Session | null) => void) | undefined;
+  const getSession = vi.fn(async () => ({ data: { session }, error: null }));
+  const client = {
+    auth: {
+      getSession,
+      onAuthStateChange: (subscriber: typeof callback) => {
+        callback = subscriber;
+        queueMicrotask(() => callback?.("INITIAL_SESSION", session));
+        return {
+          data: {
+            subscription: {
+              unsubscribe: () => {
+                callback = undefined;
+              },
+            },
+          },
+        };
+      },
+      signOut: async () => {
+        session = null;
+        callback?.("SIGNED_OUT", null);
+        return { error: null };
+      },
+    },
+  } as unknown as SupabaseClient;
+  let registrationRequired = false,
+    saveFails = false;
+  const savedBodies: unknown[] = [];
+  const requests: { path: string; token: string | null }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string, options?: RequestInit) => {
+      requests.push({
+        path: input,
+        token: new Headers(options?.headers).get("Authorization"),
+      });
+      if (input === "/api/auth/me")
+        return registrationRequired
+          ? Response.json(
+              {
+                error: {
+                  code: "REGISTRATION_REQUIRED",
+                  message: "Register locally",
+                },
+              },
+              { status: 401 },
+            )
+          : Response.json({
+              account: {
+                account_id: "test-account",
+                role: "PARENT",
+                status: "ACTIVE",
+                display_name: "Synthetic Parent",
+              },
+            });
+      if (input === "/api/children")
+        return Response.json([
+          {
+            child_id: "child-one",
+            name: "Synthetic One",
+            level: "P4",
+            subjects: ["MATHEMATICS"],
+          },
+          {
+            child_id: "child-two",
+            name: "Synthetic Two",
+            level: "P2",
+            subjects: ["ENGLISH"],
+          },
+        ]);
+      if (input.endsWith("/preferences")) {
+        if (options?.method === "PUT") {
+          savedBodies.push(JSON.parse(options.body as string));
+          return saveFails
+            ? Response.json(
+                {
+                  error: {
+                    code: "SAVE_FAILED",
+                    message: "Retry; draft retained",
+                  },
+                },
+                { status: 503 },
+              )
+            : Response.json({ saved: true });
+        }
+        return Response.json(
+          {
+            error: { code: "PREFERENCES_REQUIRED", message: "Set preferences" },
+          },
+          { status: 409 },
+        );
+      }
+      if (input === "/api/auth/logout")
+        return Response.json({ providerSessionEnded: true });
+      throw new Error(`Unexpected fixture request: ${input}`);
+    }),
+  );
+  return {
+    client,
+    requests,
+    savedBodies,
+    requireRegistration() {
+      registrationRequired = true;
+    },
+    failSave() {
+      saveFails = true;
+    },
+    emit(event: AuthChangeEvent, next: Session | null) {
+      session = next;
+      callback?.(event, next);
+    },
+  };
+}
+
+/** Consumer intentionally receives no shared-state props. */
+function Probe() {
+  const auth = useAuth(),
+    children = useChildren(),
+    preferences = usePreferences(),
+    discovery = useDiscovery();
+  return (
+    <>
+      <output data-testid="role">{auth.account?.role ?? "GUEST"}</output>
+      <output data-testid="child">
+        {children.selected?.child_id ?? "none"}
+      </output>
+      <output data-testid="budget">{preferences.draft.budget}</output>
+      <output data-testid="regions">
+        {preferences.draft.preferredRegions.join(",")}
+      </output>
+      <output data-testid="loaded">{String(preferences.loaded)}</output>
+      <output data-testid="registration">
+        {String(auth.needsRegistration)}
+      </output>
+      <output data-testid="error">{preferences.error}</output>
+      <output data-testid="dirty">{String(preferences.dirty)}</output>
+      <output data-testid="public-filter">{discovery.filters.region}</output>
+      <button onClick={() => children.select("child-two")}>
+        Select second
+      </button>
+      <button
+        onClick={() =>
+          preferences.setDraft({
+            ...preferences.draft,
+            budget: 999,
+            preferredRegions: ["NORTH_EAST"],
+          })
+        }
+      >
+        Change preference draft
+      </button>
+      <button onClick={() => void preferences.save()}>Save draft</button>
+      <button
+        onClick={() =>
+          discovery.setFilters({ ...discovery.filters, region: "NORTH_EAST" })
+        }
+      >
+        Change guest filter
+      </button>
+      <button onClick={() => void auth.logout()}>Logout</button>
+    </>
+  );
+}
+function mount(client: SupabaseClient | null) {
+  return render(
+    <AuthProvider client={client}>
+      <DiscoveryProvider>
+        <ChildProvider>
+          <PreferenceProvider>
+            <Probe />
+          </PreferenceProvider>
+        </ChildProvider>
+      </DiscoveryProvider>
+    </AuthProvider>,
+  );
+}
+
+describe("Context-based frontend state", () => {
+  it("uses the backend role, not the provider's metadata role", async () => {
+    const data = fixture();
+    mount(data.client);
+    await waitFor(() =>
+      expect(screen.getByTestId("role").textContent).toBe("PARENT"),
+    );
+    expect(
+      data.requests.find((request) => request.path === "/api/auth/me")?.token,
+    ).toBe("Bearer test-token");
+  });
+  it("preserves selected child and dirty preferences across token refresh", async () => {
+    const data = fixture();
+    mount(data.client);
+    await waitFor(() =>
+      expect(screen.getByTestId("loaded").textContent).toBe("true"),
+    );
+    fireEvent.click(screen.getByText("Select second"));
+    await waitFor(() =>
+      expect(screen.getByTestId("child").textContent).toBe("child-two"),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("loaded").textContent).toBe("true"),
+    );
+    fireEvent.click(screen.getByText("Change preference draft"));
+    await act(async () =>
+      data.emit("TOKEN_REFRESHED", testSession("refreshed-test-token")),
+    );
+    await waitFor(() =>
+      expect(
+        data.requests
+          .filter((request) => request.path === "/api/auth/me")
+          .at(-1)?.token,
+      ).toBe("Bearer refreshed-test-token"),
+    );
+    expect(screen.getByTestId("child").textContent).toBe("child-two");
+    expect(screen.getByTestId("budget").textContent).toBe("999");
+    expect(screen.getByTestId("dirty").textContent).toBe("true");
+  });
+  it("clears private child/preferences on logout while retaining transient guest filters", async () => {
+    const data = fixture();
+    mount(data.client);
+    await waitFor(() =>
+      expect(screen.getByTestId("loaded").textContent).toBe("true"),
+    );
+    fireEvent.click(screen.getByText("Change preference draft"));
+    fireEvent.click(screen.getByText("Change guest filter"));
+    fireEvent.click(screen.getByText("Logout"));
+    await waitFor(() =>
+      expect(screen.getByTestId("role").textContent).toBe("GUEST"),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("child").textContent).toBe("none"),
+    );
+    expect(screen.getByTestId("budget").textContent).toBe("450");
+    expect(screen.getByTestId("public-filter").textContent).toBe("NORTH_EAST");
+  });
+  it("saves the official North-East preference through the selected child's endpoint", async () => {
+    const data = fixture();
+    mount(data.client);
+    await waitFor(() =>
+      expect(screen.getByTestId("loaded").textContent).toBe("true"),
+    );
+    fireEvent.click(screen.getByText("Change preference draft"));
+    fireEvent.click(screen.getByText("Save draft"));
+    await waitFor(() => expect(data.savedBodies).toHaveLength(1));
+    expect(data.savedBodies[0]).toMatchObject({
+      budget: 999,
+      preferredRegions: ["NORTH_EAST"],
+    });
+    expect(
+      data.requests.some(
+        (request) => request.path === "/api/children/child-one/preferences",
+      ),
+    ).toBe(true);
+    await waitFor(() =>
+      expect(screen.getByTestId("dirty").textContent).toBe("false"),
+    );
+  });
+  it("retains a failed save draft and shows a recoverable error", async () => {
+    const data = fixture();
+    data.failSave();
+    mount(data.client);
+    await waitFor(() =>
+      expect(screen.getByTestId("loaded").textContent).toBe("true"),
+    );
+    fireEvent.click(screen.getByText("Change preference draft"));
+    fireEvent.click(screen.getByText("Save draft"));
+    await waitFor(() =>
+      expect(screen.getByTestId("error").textContent).toBe(
+        "Retry; draft retained",
+      ),
+    );
+    expect(screen.getByTestId("budget").textContent).toBe("999");
+    expect(screen.getByTestId("dirty").textContent).toBe("true");
+  });
+  it("shows explicit local onboarding when the verified identity has no local account", async () => {
+    const data = fixture();
+    data.requireRegistration();
+    mount(data.client);
+    await waitFor(() =>
+      expect(screen.getByTestId("registration").textContent).toBe("true"),
+    );
+    expect(screen.getByTestId("role").textContent).toBe("GUEST");
+    expect(
+      data.requests.some((request) => request.path === "/api/children"),
+    ).toBe(false);
+  });
+});

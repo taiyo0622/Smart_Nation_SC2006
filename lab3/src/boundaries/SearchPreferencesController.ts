@@ -9,6 +9,13 @@ import { HttpController } from "./HttpController.js";
 
 /** SearchPreferencesView → PreferenceControl (UC-06), with explicit primary-mode confirmation. */
 export class SearchPreferencesController extends HttpController {
+  /**
+   * Construct SearchPreferencesController with accounts, preferences, matching.
+   *
+   * Retain injected controls/gateways; request handlers below perform HTTP validation
+   * and delegate business rules. Construction itself does not authenticate a user or
+   * grant access.
+   */
   constructor(
     accounts: AccountControl,
     private readonly preferences: PreferenceControl,
@@ -16,8 +23,17 @@ export class SearchPreferencesController extends HttpController {
   ) {
     super(accounts);
   }
+
+  /**
+   * Mount the SearchPreferences HTTP operations.
+   *
+   * Each handler validates route/query/body data, applies its declared stakeholder
+   * guard and delegates to the named control. Controls recheck ownership and
+   * transactional state; errors are translated by the application-wide handler.
+   */
   register(): Router {
     const router = Router();
+    // GET /:id/preferences — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.get(
       "/:id/preferences",
       this.protectedAction(
@@ -26,6 +42,7 @@ export class SearchPreferencesController extends HttpController {
         "PARENT",
       ),
     );
+    // DELETE /:id/preferences/origin — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.delete(
       "/:id/preferences/origin",
       this.protectedAction(async (actor, req) => {
@@ -37,6 +54,7 @@ export class SearchPreferencesController extends HttpController {
         );
       }, "PARENT"),
     );
+    // PUT /:id/preferences — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.put(
       "/:id/preferences",
       this.protectedAction(
@@ -49,6 +67,7 @@ export class SearchPreferencesController extends HttpController {
         "PARENT",
       ),
     );
+    // PATCH /:id/preferences/priorities — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.patch(
       "/:id/preferences/priorities",
       this.protectedAction(async (actor, req) => {
@@ -68,6 +87,7 @@ export class SearchPreferencesController extends HttpController {
         );
       }, "PARENT"),
     );
+    // PATCH /:id/preferences/primary-mode — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.patch(
       "/:id/preferences/primary-mode",
       this.protectedAction(async (actor, req) => {

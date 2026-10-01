@@ -32,10 +32,24 @@ export class OidcIdentityGateway implements IdentityGateway {
   private discoveryCache: { data: Discovery; expires: number } | undefined;
   private jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
   private readonly pending = new Map<string, PendingLogin>();
+  /**
+   * Construct OidcIdentityGateway with config, invitations.
+   *
+   * Retain provider configuration or delegated adapters. Credentials remain server-side
+   * and external calls are made only by the operations below.
+   */
   constructor(
     private readonly config: OidcConfiguration,
     private readonly invitations: IdentityGateway,
   ) {}
+
+  /**
+   * Load/cache discovery metadata and initialize the remote JWKS verifier.
+   *
+   * Require discovery URL/client ID, cache metadata for one hour and verify essential
+   * issuer/JWKS fields. Translate provider/network errors without revealing client
+   * secrets.
+   */
   private async discovery(): Promise<Discovery> {
     if (this.discoveryCache && this.discoveryCache.expires > Date.now())
       return this.discoveryCache.data;
@@ -72,9 +86,18 @@ export class OidcIdentityGateway implements IdentityGateway {
       );
     }
   }
+
+  /**
+   * Verify an OAuth access token and normalize its provider identity.
+   *
+   * Enforce asymmetric signature, issuer, audience, expiry and registered client ID. If
+   * UserInfo exists, verify that its subject matches the token before trusting email;
+   * local roles still come from PostgreSQL.
+   */
   async authenticate(token: string): Promise<IdentityAssertion> {
     const discovery = await this.discovery();
     try {
+      // Verification precedes claim interpretation; decoding alone would accept forged tokens.
       const { payload } = await jwtVerify(token, this.jwks!, {
         issuer: discovery.issuer,
         audience: this.config.audience,
@@ -95,6 +118,7 @@ export class OidcIdentityGateway implements IdentityGateway {
         "INVALID_TOKEN",
         "Invalid token claims",
       );
+      // UserInfo enriches identity only when it belongs to the already verified JWT subject.
       let user: Record<string, unknown> = payload;
       if (discovery.userinfo_endpoint) {
         const response = await fetch(discovery.userinfo_endpoint, {
@@ -138,6 +162,14 @@ export class OidcIdentityGateway implements IdentityGateway {
       );
     }
   }
+
+  /**
+   * Start an authorization-code flow with independent state, PKCE and nonce.
+   *
+   * Prune expired pending flows, enforce the bounded cache and retain verifier/nonce
+   * for ten minutes. Return a provider URL with the hashed challenge; never send the
+   * verifier or client secret in that URL.
+   */
   async beginLogin(): Promise<{ url: string; state: string }> {
     const discovery = await this.discovery();
     requireCondition(
@@ -177,14 +209,30 @@ export class OidcIdentityGateway implements IdentityGateway {
     }).toString();
     return { url: url.toString(), state };
   }
+
+  /**
+   * Discard pending one-time state after provider denial/cancellation.
+   *
+   * Removing state prevents subsequent code exchanges from reusing the abandoned
+   * browser flow.
+   */
   cancelLogin(state: string): void {
     this.pending.delete(state);
   }
+
+  /**
+   * Consume one-time state and validate the authorization-code exchange.
+   *
+   * Remove state before exchanging the code, send the PKCE verifier server-side and
+   * authenticate confidential clients only at the token endpoint. Verify ID-token nonce
+   * and access/ID subject agreement before returning access credentials.
+   */
   async completeLogin(
     code: string,
     state: string,
   ): Promise<{ accessToken: string; expiresIn: number }> {
     const pending = this.pending.get(state);
+    // Consume state even when exchange fails: authorization callbacks are one-use operations.
     this.pending.delete(state);
     requireCondition(
       pending && pending.expires > Date.now(),
@@ -227,6 +275,7 @@ export class OidcIdentityGateway implements IdentityGateway {
         "TOKEN_EXCHANGE_FAILED",
         "Provider must return an access token and an OIDC ID token",
       );
+      // ID-token nonce binds this exchange to the browser flow that generated the challenge.
       const { payload } = await jwtVerify(tokens.id_token, this.jwks!, {
         issuer: discovery.issuer,
         audience: this.config.clientId,
@@ -259,9 +308,23 @@ export class OidcIdentityGateway implements IdentityGateway {
       );
     }
   }
+
+  /**
+   * Delegate invitations to the configured provider administration gateway.
+   *
+   * OAuth login verification and provider invitation administration are separate
+   * responsibilities; the delegated gateway owns its server-only credentials.
+   */
   async invite(email: string) {
     return this.invitations.invite(email);
   }
+
+  /**
+   * Delegate provider session termination for the verified bearer.
+   *
+   * This adapter does not invent a local logout endpoint from OIDC metadata; the
+   * configured administration gateway handles provider semantics.
+   */
   async terminateSession(token: string): Promise<void> {
     return this.invitations.terminateSession(token);
   }

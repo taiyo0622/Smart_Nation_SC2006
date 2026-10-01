@@ -1,0 +1,72 @@
+# Frontend implementation — first slice
+
+Design reference: **Lab 1 revised desktop mockups**, `lab1/completed-documents/ui-mockup-new/`.
+These are design references, not executable instructions. Fictional mockup centres/ratings are not inserted into the database.
+
+## Run without Docker
+
+In `lab3`, run `make install` once. In separate terminals:
+
+```bash
+make dev       # Start Express (3000) and React / Vite (5173) together
+```
+
+Open `http://127.0.0.1:5173/app/`. Ctrl+C stops both processes started by `make dev`; if either process exits, the other is stopped too. `make stop` stops both project servers from another terminal; `make stop-frontend` stops only Vite. An unrelated port occupant is never killed. Use `make backend` or `make frontend` when you need just one server.
+
+`make build` builds Express and the frontend. `make start-local` serves the compiled app at `http://127.0.0.1:3000/app/`; `make start` uses encrypted `.env.production`. No separate frontend server is needed in production. `/`, `/health` and the legacy `/login` test page remain available.
+
+`make test` runs backend unit tests and frontend context tests. `make test-db` runs the database acceptance suite with synthetic fixtures rolled back. The frontend suite uses a mock SDK/API and verifies account-role resolution, token refresh, private-state cleanup, onboarding, official-region saves and failure recovery without creating real accounts.
+
+## Implemented screens and remaining scope
+
+| Lab 1 screen        | Implemented slice                                                                                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01 — map browse     | OneMap basemap, address/postal lookup, explicit candidate choice, filters, numbered list/map, location permission on button click, provider failures/empty state |
+| 02 — centre details | Public offerings, timetable, effective approval, live rating availability, region                                                                                |
+| 03 — account access | Supabase email/password signup/login, confirmation landing, explicit Parent/Centre onboarding, logout                                                            |
+| 04 — children       | Create/edit/delete with explicit confirmation, subject selection, shared selected-child context                                                                  |
+| 05 — preferences    | Official regions, budget, non-overlapping slots (server validation), optional OneMap origin, travel modes, ordered priorities, persisted aggregate               |
+| 06 — matching       | Backend verdicts/reasons, saved priorities, journey/fee availability, retry                                                                                      |
+
+Screens 07–13 (shortlist, comparisons, messaging, centre registration/editor and admin forms) are **not complete in this slice**. The account screen identifies Centre/Admin roles without pretending their workflows have been implemented. Their existing API access restrictions remain unchanged.
+
+## Context and props policy
+
+- `AuthContext`: SDK session, current database account/role, API adapter, onboarding and logout. Refreshed sessions keep child/form state; identity changes clear private contexts.
+- `DiscoveryContext`: transient guest filters, address candidates, map centre and public results survive navigation.
+- `ChildContext`: owned child profiles and selected child; cleared on account changes.
+- `PreferenceContext`: selected-child draft, loaded preferences, origin candidates, dirty/save/error state; retained across screen navigation.
+- Pages read their own providers directly. No Redux/Zustand, actor props or prop drilling.
+- Explicit typed props exist only for provider composition and reusable leaf components (`CentreMap`, `CentreCard`, `RoleGate`, notices/headings/empty states).
+- Local state is limited to a screen's form fields or display/request state that no other screen consumes. Business authorization and matching decisions stay server-side.
+
+## Authentication configuration
+
+Reuse the server's `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (legacy anon JWT also supported). `/api/config` returns **only these intentionally public settings** and rejects secret/service-role keys. Do not create frontend `VITE_DATABASE_URL`, `VITE_MAP_API_TOKEN` or expose `.env.keys`.
+
+The Supabase SDK automatically refreshes tokens and keeps sessions in tab-scoped `sessionStorage`, not the legacy login-test cookie. The Express API verifies every bearer and reads the role/status from PostgreSQL. Frontend role gates are guidance only.
+
+In Supabase **Authentication → URL Configuration**, allow the exact frontend email-confirmation URLs you use:
+
+- Development: `http://127.0.0.1:5173/app/auth` (or `http://localhost:5173/app/auth` if you use localhost).
+- Compiled local preview: `http://127.0.0.1:3000/app/auth`.
+- Production: `https://<your-domain>/app/auth`.
+
+Frontend signup supplies its own `emailRedirectTo`; it does not change the existing `AUTH_EMAIL_REDIRECT_URL` used by `/login`. Confirmation requires the project's email configuration/SMTP. Password-reset UI is not included yet. No real account is created automatically during tests.
+
+## OneMap and official regions
+
+Existing server credential: `MAP_API_TOKEN` (also accepts `ONEMAP_TOKEN`). Leave it encrypted with dotenvx. It is sent only in an Authorization header to `https://www.onemap.gov.sg`; renew an expired token yourself in the server environment.
+
+Public, rate-limited proxy endpoints:
+
+- `GET /api/maps/search?q=310008`: up to ten selectable Singapore address candidates.
+- `GET /api/maps/region?latitude=1.3&longitude=103.8`: planning-area name and official region; no geometry or credential returned.
+
+OneMap's `getPlanningarea` handles point-in-polygon lookup. The implementation pins **Master Plan 2019**, a documented available dataset, and maps all 55 returned area names to `NORTH`, `NORTH_EAST`, `EAST`, `WEST`, `CENTRAL`. Membership is a string lookup, **not a local GeoJSON dataset**. Geometry in the upstream response is stripped before caching; no browser boundary computation is performed. This slice does not draw region polygons on the map.
+
+Both discovery and matching derive centre regions from their coordinates. Unknown or failed lookups remain unavailable and never pass a region constraint; public responses show a region-provider warning. Existing stored centre labels are not automatically rewritten. Point results are cached for 24 hours, address searches for five minutes, with a 500-entry cap and eight-second request timeout. Database geographic metadata can be backfilled later if needed.
+
+The new region migration refuses to run if any saved centre or preference still uses `SOUTH`; South is not renamed to North-East. Review legacy data geographically before retrying. Apply with `npm exec dotenvx -- run -f .env -- prisma migrate deploy` in development and `make db-deploy` in production.
+
+Sources: [OneMap planning-area API](https://www.onemap.gov.sg/apidocs/planningarea), [OneMap Search](https://www.onemap.gov.sg/apidocs/search), [OneMap basemap](https://www.onemap.gov.sg/docs/maps/), [URA region definitions](https://eservice.ura.gov.sg/reis/dataDictionary), [URA Master Plan 2019 map](https://www.ura.gov.sg/-/media/Corporate/Planning/Master-Plan/MP19writtenstatement.pdf).

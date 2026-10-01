@@ -16,7 +16,20 @@ type Place = {
 };
 /** Live fields are returned transiently with attribution; ratings never enter centre updates. */
 export class GooglePlacesGateway implements PlacesGateway {
+  /**
+   * Construct GooglePlacesGateway with apiKey.
+   *
+   * Retain provider configuration or delegated adapters. Credentials remain server-side
+   * and external calls are made only by the operations below.
+   */
   constructor(private readonly apiKey: string) {}
+  /**
+   * Call Places with explicit field masks and a bounded timeout.
+   *
+   * Reject missing configuration, choose GET/details or POST/search and keep the key
+   * server-side. Translate provider failures into safe availability errors rather than
+   * leaking upstream payloads.
+   */
   private async request(
     path: string,
     mask: string,
@@ -49,6 +62,14 @@ export class GooglePlacesGateway implements PlacesGateway {
       );
     }
   }
+
+  /**
+   * Normalize a Places response into an attributed transient snapshot.
+   *
+   * Preserve unknown values as null, derive postal code from structured/address data
+   * and add retrieval time/source. The control must not persist live ratings into local
+   * offerings.
+   */
   private snapshot(place: Place): PlacesSnapshot {
     return {
       placeId: place.id ?? "",
@@ -69,6 +90,14 @@ export class GooglePlacesGateway implements PlacesGateway {
       attributions: place.attributions ?? [],
     };
   }
+
+  /**
+   * Search Singapore listings near the requested coordinate.
+   *
+   * Send a bounded page size and five-kilometre location bias with only required
+   * fields. Discovery performs its own distance/academic filtering because provider
+   * bias is not an eligibility guarantee.
+   */
   async searchPlaces(
     point: Coordinate,
     keyword = "tuition centre",
@@ -85,6 +114,13 @@ export class GooglePlacesGateway implements PlacesGateway {
     );
     return ((data.places ?? []) as Place[]).map((p) => this.snapshot(p));
   }
+
+  /**
+   * Retrieve attributed live fields for one provider place ID.
+   *
+   * Encode the ID into the provider path and request an explicit detail field mask. Map
+   * the response through the same snapshot normalizer as search.
+   */
   async getDetails(placeId: string): Promise<PlacesSnapshot> {
     const data = await this.request(
       `places/${encodeURIComponent(placeId)}`,
@@ -92,6 +128,13 @@ export class GooglePlacesGateway implements PlacesGateway {
     );
     return this.snapshot(data as Place);
   }
+
+  /**
+   * Resolve a Singapore location description to coordinates.
+   *
+   * Request the first provider location result and fail with LOCATION_NOT_FOUND rather
+   * than silently choosing an unrelated default origin.
+   */
   async locate(query: string): Promise<Coordinate> {
     const data = await this.request("places:searchText", "places.location", {
       textQuery: `${query} Singapore`,
