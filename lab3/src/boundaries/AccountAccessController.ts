@@ -26,8 +26,8 @@ export class AccountAccessController extends HttpController {
    * Complete legacy OAuth login only for the originating browser state.
    *
    * Validate callback fields and match HttpOnly state before code exchange. Denial
-   * cancels the pending flow; the browser test flag receives a scoped cookie and fixed
-   * redirect, while API clients receive JSON credentials.
+   * cancels the pending flow; API clients receive JSON credentials. The retired
+   * browser test-page flag is ignored and never creates a login cookie.
    */
   readonly completeLogin: RequestHandler = async (req, res) => {
     requireCondition(
@@ -72,23 +72,6 @@ export class AccountAccessController extends HttpController {
       "The provider did not return an authorization code",
     );
     const login = await this.oidc.completeLogin(query.code, query.state);
-    const browserState = req.headers.cookie
-      ?.split(";")
-      .map((v) => v.trim())
-      .find((v) => v.startsWith("oidc_browser="))
-      ?.slice("oidc_browser=".length);
-    res.clearCookie("oidc_browser", { path: "/" });
-    if (browserState === query.state) {
-      res.cookie("login_test_token", login.accessToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/login",
-        maxAge: Math.min(login.expiresIn, 3600) * 1000,
-      });
-      res.redirect(303, "/login");
-      return;
-    }
     res.json(login);
   };
   /**
@@ -116,17 +99,6 @@ export class AccountAccessController extends HttpController {
         maxAge: 600000,
         path: "/",
       });
-      if (req.query.browser === "1") {
-        res.cookie("oidc_browser", login.state, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
-          sameSite: "lax",
-          maxAge: 600000,
-          path: "/",
-        });
-      } else {
-        res.clearCookie("oidc_browser", { path: "/" });
-      }
       res.redirect(login.url);
     });
     // GET /callback — Provider/browser operation; see the checks inside this handler.

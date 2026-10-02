@@ -1,5 +1,6 @@
 import {
   createContext,
+  useEffect,
   useContext,
   useRef,
   useState,
@@ -12,6 +13,7 @@ import type {
   MapAddress,
   SearchFilters,
 } from "../types";
+import type { RegionBoundaryCollection } from "../../../src/domain/regionBoundaries";
 
 interface DiscoveryContextValue {
   filters: SearchFilters;
@@ -21,6 +23,10 @@ interface DiscoveryContextValue {
   busy: boolean;
   error: string;
   addresses: MapAddress[];
+  boundaries: RegionBoundaryCollection | null;
+  boundaryLoading: boolean;
+  boundaryError: string;
+  retryBoundaries(): void;
   search(point?: Coordinate): Promise<void>;
   locate(): Promise<void>;
   selectAddress(address: MapAddress): Promise<void>;
@@ -49,6 +55,48 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const requestVersion = useRef(0);
+  const [boundaries, setBoundaries] = useState<RegionBoundaryCollection | null>(
+    null,
+  );
+  const [boundaryLoading, setBoundaryLoading] = useState(false);
+  const [boundaryError, setBoundaryError] = useState("");
+  const [boundaryAttempt, setBoundaryAttempt] = useState(0);
+  const hasRegion = !!filters.region;
+
+  /**
+   * Fetch runtime geometry only when a region is selected; retain the five-region
+   * response in context across navigation. Overlay failure never blocks discovery.
+   * Discard late responses after clearing filters/unmounting, and allow explicit retry.
+   */
+  useEffect(() => {
+    if (!hasRegion) {
+      setBoundaryLoading(false);
+      return;
+    }
+    if (boundaries) return;
+    let alive = true;
+    setBoundaryLoading(true);
+    setBoundaryError("");
+    void (async () => {
+      try {
+        const response =
+          await api.request<RegionBoundaryCollection>("/maps/boundaries");
+        if (alive) setBoundaries(response);
+      } catch (failure) {
+        if (alive)
+          setBoundaryError(
+            failure instanceof Error
+              ? failure.message
+              : "Region highlight unavailable; retry.",
+          );
+      } finally {
+        if (alive) setBoundaryLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [api, hasRegion, boundaries, boundaryAttempt]);
 
   /** Ignore stale results; failure retains previous map/results and the current draft. */
   async function search(nextPoint = point) {
@@ -130,6 +178,10 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
         busy,
         error,
         addresses,
+        boundaries,
+        boundaryLoading,
+        boundaryError,
+        retryBoundaries: () => setBoundaryAttempt((attempt) => attempt + 1),
         search,
         locate,
         selectAddress,

@@ -170,7 +170,7 @@ describe("OIDC external boundary verifies signatures, client, issuer and PKCE", 
     );
   });
 
-  it("returns browser logins to the test page without exposing tokens", async () => {
+  it("returns OIDC API credentials without the retired test-page cookie or redirect", async () => {
     const app = express();
     const controller = new AccountAccessController(
       {} as AccountControl,
@@ -199,15 +199,15 @@ describe("OIDC external boundary verifies signatures, client, issuer and PKCE", 
           headers: { Cookie: cookies },
         },
       );
-      assert.equal(callback.status, 303);
-      assert.equal(callback.headers.get("location"), "/login");
-      const sessionCookie = callback.headers
-        .getSetCookie()
-        .find((value) => value.startsWith("login_test_token="))!;
-      assert.match(sessionCookie, /HttpOnly/);
-      assert.match(sessionCookie, /SameSite=Lax/);
-      assert.match(sessionCookie, /Path=\/login/);
-      assert.doesNotMatch(await callback.text(), /accessToken/);
+      assert.equal(callback.status, 200);
+      assert.equal(callback.headers.get("location"), null);
+      assert.ok((await callback.json()).accessToken);
+      assert.ok(
+        callback.headers
+          .getSetCookie()
+          .every((value) => !value.startsWith("login_test_token=")),
+      );
+      assert.ok(!cookies.includes("oidc_browser="));
     } finally {
       browserServer.close();
       await once(browserServer, "close");

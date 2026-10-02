@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { Link, NavLink, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Compass, GraduationCap, LogOut } from "lucide-react";
 import { useAuth } from "./contexts/AuthContext";
 import { useChildren } from "./contexts/ChildContext";
@@ -39,6 +39,7 @@ const ResultsPage = lazy(() =>
 
 /** Shared shell/navigation reads providers directly; no actor/child prop drilling. */
 export function App() {
+  const { pathname } = useLocation();
   const { account, logout } = useAuth(),
     { children, selected, select } = useChildren();
   const [logoutError, setLogoutError] = useState("");
@@ -122,7 +123,10 @@ export function App() {
           </div>
         </div>
       )}
-      <main id="main-content" className="main-container">
+      <main
+        id="main-content"
+        className={`main-container${pathname === "/" ? " explorer-container" : ""}`}
+      >
         {logoutError && <Notice kind="error">{logoutError}</Notice>}
         <Suspense fallback={<p role="status">Loading screen…</p>}>
           <Routes>

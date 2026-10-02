@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { CentreResult, Coordinate, PlacesSnapshot } from "../types";
+import { useDiscovery } from "../contexts/DiscoveryContext";
+import { label } from "../api";
 
 export interface CentreMapProps {
   point: Coordinate;
@@ -23,6 +25,14 @@ export function CentreMap({
   onCentreSelect,
   onPlaceSelect,
 }: CentreMapProps) {
+  const {
+    filters,
+    boundaries,
+    boundaryLoading,
+    boundaryError,
+    retryBoundaries,
+  } = useDiscovery();
+  const outlines = useRef<L.GeoJSON | null>(null);
   const container = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null);
   const markers = useRef<L.LayerGroup | null>(null);
@@ -58,6 +68,7 @@ export function CentreMap({
       instance.remove();
       map.current = null;
       markers.current = null;
+      outlines.current = null;
     };
   }, []);
 
@@ -122,6 +133,37 @@ export function CentreMap({
         );
     });
   }, [point, centres, livePlaces, onCentreSelect, onPlaceSelect]);
+
+  /**
+   * Leaflet renders one dissolved MultiPolygon for the context's selected region.
+   * Transparent fill leaves tiles/markers readable; non-interactive paths never
+   * intercept marker clicks. Holes and separate islands are preserved by the union.
+   */
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance) return;
+    outlines.current?.remove();
+    outlines.current = null;
+    const feature = boundaries?.features.find(
+      (item) => item.properties.region === filters.region,
+    );
+    if (!feature) return;
+    const overlay = L.geoJSON(feature, {
+      interactive: false,
+      style: {
+        color: "#1d4ed8",
+        weight: 2,
+        opacity: 0.9,
+        fillColor: "#3b82f6",
+        fillOpacity: 0.18,
+      },
+    }).addTo(instance);
+    outlines.current = overlay;
+    instance.fitBounds(overlay.getBounds(), { padding: [24, 24], maxZoom: 13 });
+    return () => {
+      overlay.remove();
+    };
+  }, [boundaries, filters.region]);
   return (
     <div className="map-wrap">
       <div
@@ -133,6 +175,24 @@ export function CentreMap({
         <p className="map-warning" role="status">
           Map tiles unavailable. You can still use the results list.
         </p>
+      )}
+      {filters.region && (
+        <div className="region-map-status" role="status">
+          {boundaryLoading ? (
+            "Loading region boundary…"
+          ) : boundaryError ? (
+            <>
+              Region highlight unavailable.{" "}
+              <button type="button" onClick={retryBoundaries}>
+                Retry boundary
+              </button>
+            </>
+          ) : boundaries ? (
+            `${label(filters.region)} highlighted · URA / OneMap 2019`
+          ) : (
+            "Region boundary unavailable"
+          )}
+        </div>
       )}
     </div>
   );

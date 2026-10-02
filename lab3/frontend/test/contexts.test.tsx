@@ -74,6 +74,7 @@ function fixture(initial: Session | null = testSession()) {
   } as unknown as SupabaseClient;
   let registrationRequired = false,
     saveFails = false;
+  let boundaryFails = false;
   const savedBodies: unknown[] = [];
   const requests: { path: string; token: string | null }[] = [];
   vi.stubGlobal(
@@ -141,6 +142,23 @@ function fixture(initial: Session | null = testSession()) {
       }
       if (input === "/api/auth/logout")
         return Response.json({ providerSessionEnded: true });
+      if (input === "/api/maps/boundaries")
+        return boundaryFails
+          ? Response.json(
+              {
+                error: {
+                  code: "ONEMAP_UNAVAILABLE",
+                  message: "Boundary provider unavailable",
+                },
+              },
+              { status: 503 },
+            )
+          : Response.json({
+              type: "FeatureCollection",
+              source: "OneMap / URA",
+              year: 2019,
+              features: [],
+            });
       throw new Error(`Unexpected fixture request: ${input}`);
     }),
   );
@@ -153,6 +171,12 @@ function fixture(initial: Session | null = testSession()) {
     },
     failSave() {
       saveFails = true;
+    },
+    failBoundary() {
+      boundaryFails = true;
+    },
+    recoverBoundary() {
+      boundaryFails = false;
     },
     emit(event: AuthChangeEvent, next: Session | null) {
       session = next;
@@ -184,6 +208,12 @@ function Probe() {
       <output data-testid="error">{preferences.error}</output>
       <output data-testid="dirty">{String(preferences.dirty)}</output>
       <output data-testid="public-filter">{discovery.filters.region}</output>
+      <output data-testid="boundary-loaded">
+        {String(!!discovery.boundaries)}
+      </output>
+      <output data-testid="boundary-error">{discovery.boundaryError}</output>
+      <button onClick={discovery.retryBoundaries}>Retry boundary</button>
+      <button onClick={discovery.clear}>Clear discovery</button>
       <button onClick={() => children.select("child-two")}>
         Select second
       </button>
@@ -225,6 +255,50 @@ function mount(client: SupabaseClient | null) {
 }
 
 describe("Context-based frontend state", () => {
+  it("fetches public boundaries lazily and reuses them after clearing/reselecting", async () => {
+    const data = fixture(null);
+    mount(data.client);
+    expect(
+      data.requests.filter(
+        (request) => request.path === "/api/maps/boundaries",
+      ),
+    ).toHaveLength(0);
+    fireEvent.click(screen.getByText("Change guest filter"));
+    await waitFor(() =>
+      expect(screen.getByTestId("boundary-loaded").textContent).toBe("true"),
+    );
+    expect(
+      data.requests.find((request) => request.path === "/api/maps/boundaries")
+        ?.token,
+    ).toBeNull();
+    fireEvent.click(screen.getByText("Clear discovery"));
+    expect(screen.getByTestId("public-filter").textContent).toBe("");
+    fireEvent.click(screen.getByText("Change guest filter"));
+    expect(
+      data.requests.filter(
+        (request) => request.path === "/api/maps/boundaries",
+      ),
+    ).toHaveLength(1);
+  });
+  it("retains the selected region on failure and supports explicit boundary retry", async () => {
+    const data = fixture(null);
+    data.failBoundary();
+    mount(data.client);
+    fireEvent.click(screen.getByText("Change guest filter"));
+    await waitFor(() =>
+      expect(screen.getByTestId("boundary-error").textContent).toBe(
+        "Boundary provider unavailable",
+      ),
+    );
+    expect(screen.getByTestId("public-filter").textContent).toBe("NORTH_EAST");
+    expect(screen.getByTestId("boundary-loaded").textContent).toBe("false");
+    data.recoverBoundary();
+    fireEvent.click(screen.getByText("Retry boundary"));
+    await waitFor(() =>
+      expect(screen.getByTestId("boundary-loaded").textContent).toBe("true"),
+    );
+    expect(screen.getByTestId("boundary-error").textContent).toBe("");
+  });
   it("uses the backend role, not the provider's metadata role", async () => {
     const data = fixture();
     mount(data.client);

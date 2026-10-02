@@ -41,7 +41,7 @@ Other endpoints:
 - `GET /health/db` checks PostgreSQL after `DATABASE_URL` is configured.
 - `/api` describes the API entry point; all application routes use this prefix.
 
-Configure identity using the existing OIDC settings or direct Supabase Auth settings in `.env.example`. Live Places/routing requires `GOOGLE_MAPS_API_KEY`. Set secret values with dotenvx, using the hidden-prompt pattern below. Provider configuration is separate from the PostgreSQL URL. The first administrator is provisioned with `make admin-bootstrap`, using a verified provider token; the API never allows public administrator signup.
+Configure identity using the existing OIDC settings or direct Supabase Auth settings in `.env.example`. Live Places/routing requires `GOOGLE_MAPS_API_KEY`. Set secret values with dotenvx, using the hidden-prompt pattern below. Provider configuration is separate from the PostgreSQL URL. Existing administrators remain in the database; the API never allows public administrator signup. Later administrators can be invited by an existing active administrator.
 
 ## Encrypted environment files
 
@@ -102,7 +102,6 @@ Use a long-running Node host or VM with Node.js 24 LTS and a service manager tha
 | `make dev`                         | Run Express and React together with automatic reload                      |
 | `make check`                       | Type-check, test and build                                                |
 | `make test-db`                     | PostgreSQL/HTTP acceptance tests; all synthetic fixtures roll back        |
-| `make admin-bootstrap`             | Provision the first admin from BOOTSTRAP_ADMIN_TOKEN                      |
 | `make start`                       | Build and run the production configuration                                |
 | `make env-encrypt`                 | Encrypt both committed environment files                                  |
 | `make env-decrypt`                 | Decrypt both env files locally; they contain plaintext until re-encrypted |
@@ -152,14 +151,8 @@ make db-deploy
 
 Do not use `prisma migrate dev` or destructive reset commands against production. Configure the production database URL in `.env.production` before running `make db-deploy`.
 
-# Browser login test
-
-With `npm run dev` running, open `http://localhost:3000/login`. Enter your email/password and click **Log in**, or **Sign up** for a new Supabase user. Confirm the signup email, then log in. Complete the local account form only after sign-in; public roles are Parent and Tuition centre representative, never Administrator.
-Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `AUTH_EMAIL_REDIRECT_URL=http://localhost:3000/login` in the encrypted `.env`. Leave `OIDC_DISCOVERY` empty for password auth. Keep your existing `DATABASE_URL`; no OAuth client credentials or service-role key are required for signup/login.
-In Supabase, enable Email authentication and keep email confirmation enabled. Set Authentication > URL Configuration > Site URL to `http://localhost:3000` and add `http://localhost:3000/login` to Redirect URLs. Production needs its own HTTPS URL, environment settings and email delivery configuration. Passwords are forwarded to Supabase over HTTPS and are not logged or persisted by the application.
-The page shows provider sign-in and local account status without exposing the access token. Signing in does not automatically create an application account or assign a role.
-The test page stores a short-lived HttpOnly cookie, has no refresh-token persistence, and does not replace the bearer-token API workflow.
-
 ## React frontend
+
+Selecting a region highlights its dissolved OneMap/URA 2019 boundary on the map, with no bundled local GeoJSON. See [region boundary sourcing, caching and verification](docs/REGION_BOUNDARIES.md).
 
 The first frontend slice follows the revised Lab 1 mockups. Run `make dev` to start both Express and React in one terminal, then open `http://127.0.0.1:5173/app/`. Ctrl+C stops both; `make stop` also stops both from another terminal. Use `make backend` or `make frontend` to start just one. Production builds are served by Express at `/app/`. Shared state uses typed React context providers; props are limited to reusable components. See [frontend setup, scope and OneMap integration](docs/FRONTEND.md).

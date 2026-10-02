@@ -1,12 +1,11 @@
 import { AppError, requireCondition } from "../domain/errors.js";
 import type { IdentityAssertion } from "../domain/types.js";
-import type { PasswordIdentityGateway } from "./ports.js";
+import type { IdentityGateway } from "./ports.js";
 
 /** Supabase verifies the bearer token remotely; local roles never come from user metadata. */
-export class SupabaseIdentityGateway implements PasswordIdentityGateway {
+export class SupabaseIdentityGateway implements IdentityGateway {
   /**
-   * Construct SupabaseIdentityGateway with url, publicKey, serviceKey,
-   * emailRedirectUrl.
+   * Construct SupabaseIdentityGateway with url, publicKey and serviceKey.
    *
    * Retain provider configuration or delegated adapters. Credentials remain server-side
    * and external calls are made only by the operations below.
@@ -15,15 +14,14 @@ export class SupabaseIdentityGateway implements PasswordIdentityGateway {
     private readonly url: string,
     private readonly publicKey: string,
     private readonly serviceKey: string,
-    private readonly emailRedirectUrl = "http://localhost:3000/login",
   ) {}
 
   /**
    * Call Supabase Auth with a bounded timeout and safe error translation.
    *
    * Use the publishable key for user operations and the server-only key for
-   * invitations. Anonymous password/signup calls do not send the publishable key as a
-   * bearer token; authenticated operations carry the real access token. Never return
+   * invitations. Authenticated operations carry the real access token. Password
+   * login/signup is handled by the React SDK, not this server gateway. Never return
    * raw provider error bodies.
    */
   private async request(
@@ -43,30 +41,12 @@ export class SupabaseIdentityGateway implements PasswordIdentityGateway {
         method,
         headers: {
           apikey: path === "invite" ? this.serviceKey : this.publicKey,
-          ...(path.startsWith("token?") || path.startsWith("signup?")
-            ? {}
-            : { Authorization: `Bearer ${token}` }),
+          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(10000),
       });
-      if (
-        !response.ok &&
-        (path.startsWith("token?") || path.startsWith("signup?"))
-      ) {
-        throw new AppError(
-          response.status === 429 ? 429 : response.status >= 500 ? 503 : 400,
-          response.status === 429
-            ? "AUTH_RATE_LIMITED"
-            : "PASSWORD_AUTH_FAILED",
-          response.status === 429
-            ? "Too many attempts; retry later"
-            : path.startsWith("token?")
-              ? "Unable to sign in. Check your email/password and confirm your email first."
-              : "Unable to sign up. Check the password requirements and email configuration.",
-        );
-      }
       if (!response.ok)
         throw new AppError(
           response.status === 401 || response.status === 403 ? 401 : 503,
@@ -84,48 +64,6 @@ export class SupabaseIdentityGateway implements PasswordIdentityGateway {
         "Identity provider is unavailable; retry",
       );
     }
-  }
-
-  /**
-   * Exchange email/password for a short-lived provider access session.
-   *
-   * Forward credentials to Supabase without storing them. Require a usable access
-   * token/expiry and intentionally omit the provider refresh token from the browser
-   * test workflow.
-   */
-  async signInWithPassword(email: string, password: string) {
-    const result = await this.request(
-      "token?grant_type=password",
-      this.publicKey,
-      "POST",
-      { email, password },
-    );
-    requireCondition(
-      typeof result.access_token === "string" &&
-        typeof result.expires_in === "number" &&
-        result.expires_in > 0,
-      503,
-      "INVALID_AUTH_RESPONSE",
-      "Provider did not return a valid session",
-    );
-    return { accessToken: result.access_token, expiresIn: result.expires_in };
-  }
-
-  /**
-   * Request provider signup with the configured confirmation landing URL.
-   *
-   * Return no user-existence information or session credentials. Email
-   * confirmation/delivery depend on project settings; signup does not create an
-   * application role or local account.
-   */
-  async signUp(email: string, password: string): Promise<void> {
-    // Do not return user existence information or expose sessions when confirmations are disabled.
-    await this.request(
-      `signup?redirect_to=${encodeURIComponent(this.emailRedirectUrl)}`,
-      this.publicKey,
-      "POST",
-      { email, password },
-    );
   }
 
   /**

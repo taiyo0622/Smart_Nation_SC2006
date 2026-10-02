@@ -10,7 +10,7 @@ import {
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { ApiClient, ApiError } from "../api";
 import type { Account } from "../types";
-import { AUTH_STORAGE_KEY } from "../authStorage";
+import { clearAuthStorage } from "../authStorage";
 
 export interface AuthProviderProps {
   children: ReactNode;
@@ -31,7 +31,14 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 /** Own provider sessions and resolve current local account roles through the backend. */
 export function AuthProvider({ children, client }: AuthProviderProps) {
-  const api = useMemo(() => new ApiClient(client), [client]);
+  const api = useMemo(
+    () =>
+      new ApiClient(client, () => {
+        void resolve(null);
+        setError("Your session expired. Log in again.");
+      }),
+    [client],
+  );
   const [session, setSession] = useState<Session | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,7 +77,15 @@ export function AuthProvider({ children, client }: AuthProviderProps) {
         )
           setNeedsRegistration(true);
         else {
-          setAccount(null);
+          // A temporary refresh/provider outage is recoverable and must not erase
+          // the same user's selected child and unsaved preference context. The API
+          // still refuses requests until it can validate a current bearer again.
+          if (!(
+            failure instanceof ApiError &&
+            failure.status === 503 &&
+            !changedIdentity
+          ))
+            setAccount(null);
           setError(
             failure instanceof Error
               ? failure.message
@@ -114,8 +129,7 @@ export function AuthProvider({ children, client }: AuthProviderProps) {
         await client?.auth.signOut({ scope: "local" });
       } finally {
         // A provider outage must not leave refresh credentials available after reload.
-        window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
-        window.sessionStorage.removeItem(`${AUTH_STORAGE_KEY}-code-verifier`);
+        clearAuthStorage();
         await resolve(null);
       }
     }

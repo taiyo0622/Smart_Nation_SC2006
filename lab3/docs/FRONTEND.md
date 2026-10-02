@@ -13,7 +13,7 @@ make dev       # Start Express (3000) and React / Vite (5173) together
 
 Open `http://127.0.0.1:5173/app/`. Ctrl+C stops both processes started by `make dev`; if either process exits, the other is stopped too. `make stop` stops both project servers from another terminal; `make stop-frontend` stops only Vite. An unrelated port occupant is never killed. Use `make backend` or `make frontend` when you need just one server.
 
-`make build` builds Express and the frontend. `make start-local` serves the compiled app at `http://127.0.0.1:3000/app/`; `make start` uses encrypted `.env.production`. No separate frontend server is needed in production. `/`, `/health` and the legacy `/login` test page remain available.
+`make build` builds Express and the frontend. `make start-local` serves the compiled app at `http://127.0.0.1:3000/app/`; `make start` uses encrypted `.env.production`. No separate frontend server is needed in production. `/` and `/health` remain available; the retired `/login` test page and its cookie endpoints return 404. Use `/app/auth` for login/signup.
 
 `make test` runs backend unit tests and frontend context tests. `make test-db` runs the database acceptance suite with synthetic fixtures rolled back. The frontend suite uses a mock SDK/API and verifies account-role resolution, token refresh, private-state cleanup, onboarding, official-region saves and failure recovery without creating real accounts.
 
@@ -44,7 +44,9 @@ Screens 07–13 (shortlist, comparisons, messaging, centre registration/editor a
 
 Reuse the server's `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (legacy anon JWT also supported). `/api/config` returns **only these intentionally public settings** and rejects secret/service-role keys. Do not create frontend `VITE_DATABASE_URL`, `VITE_MAP_API_TOKEN` or expose `.env.keys`.
 
-The Supabase SDK automatically refreshes tokens and keeps sessions in tab-scoped `sessionStorage`, not the legacy login-test cookie. The Express API verifies every bearer and reads the role/status from PostgreSQL. Frontend role gates are guidance only.
+The Supabase SDK automatically refreshes tokens and keeps sessions in tab-scoped `sessionStorage`. The Express API verifies every bearer and reads the role/status from PostgreSQL. Frontend role gates are guidance only; there is no separate login-test cookie flow.
+
+`ApiClient` also handles the expiry race between reading a session and sending a request. For specific token-validation 401s it shares one SDK `refreshSession()` call between concurrent requests, then retries each request once with the current access token. It does not retry revoked sessions, onboarding or permission denials, and does not replay a mutation across logout/account switches. Invalid refresh credentials clear the tab session and private contexts; temporary provider/network outages show a retry error without discarding the session. Selected children and unsaved preferences survive successful token refresh. Refresh tokens are sent only to Supabase by its SDK, never to Express, logged, or put in `.env`. See [Supabase session refresh](https://supabase.com/docs/reference/javascript/auth-refreshsession).
 
 In Supabase **Authentication → URL Configuration**, allow the exact frontend email-confirmation URLs you use:
 
@@ -52,9 +54,11 @@ In Supabase **Authentication → URL Configuration**, allow the exact frontend e
 - Compiled local preview: `http://127.0.0.1:3000/app/auth`.
 - Production: `https://<your-domain>/app/auth`.
 
-Frontend signup supplies its own `emailRedirectTo`; it does not change the existing `AUTH_EMAIL_REDIRECT_URL` used by `/login`. Confirmation requires the project's email configuration/SMTP. Password-reset UI is not included yet. No real account is created automatically during tests.
+Frontend signup supplies its own `emailRedirectTo`; the retired `AUTH_EMAIL_REDIRECT_URL` setting is no longer used. Confirmation requires the project's email configuration/SMTP. Password-reset UI is not included yet. No real account is created automatically during tests.
 
 ## OneMap and official regions
+
+Discovery uses a map-first, near-full-width canvas with OneMap's official full-colour Default basemap. Filters are collapsed by default behind the floating Filters button. The non-modal popover supports Close, Escape (restoring trigger focus), and outside-click dismissal; closing it preserves drafts in `DiscoveryContext`. Address candidates are selected inside the same panel. Only popover visibility is local component state; shared filters and boundaries remain provider-owned. Desktop and small-screen layouts keep map controls and OneMap attribution visible, with reduced-motion support for the popover animation.
 
 Existing server credential: `MAP_API_TOKEN` (also accepts `ONEMAP_TOKEN`). Leave it encrypted with dotenvx. It is sent only in an Authorization header to `https://www.onemap.gov.sg`; renew an expired token yourself in the server environment.
 
@@ -62,8 +66,9 @@ Public, rate-limited proxy endpoints:
 
 - `GET /api/maps/search?q=310008`: up to ten selectable Singapore address candidates.
 - `GET /api/maps/region?latitude=1.3&longitude=103.8`: planning-area name and official region; no geometry or credential returned.
+- `GET /api/maps/boundaries`: five dissolved regional MultiPolygon features for map highlights; public geometry only.
 
-OneMap's `getPlanningarea` handles point-in-polygon lookup. The implementation pins **Master Plan 2019**, a documented available dataset, and maps all 55 returned area names to `NORTH`, `NORTH_EAST`, `EAST`, `WEST`, `CENTRAL`. Membership is a string lookup, **not a local GeoJSON dataset**. Geometry in the upstream response is stripped before caching; no browser boundary computation is performed. This slice does not draw region polygons on the map.
+OneMap's `getPlanningarea` handles point-in-polygon lookup. The implementation pins **Master Plan 2019**, a documented available dataset, and maps all 55 returned area names to `NORTH`, `NORTH_EAST`, `EAST`, `WEST`, `CENTRAL`. Membership is a string lookup, **not a local GeoJSON dataset**. Point-lookup geometry is stripped before caching. A separate runtime `getAllPlanningarea` request provides geometry that the server dissolves into five region outlines. Selecting a region highlights it on the map; All regions removes the overlay. See [region boundary implementation and verification](REGION_BOUNDARIES.md).
 
 Both discovery and matching derive centre regions from their coordinates. Unknown or failed lookups remain unavailable and never pass a region constraint; public responses show a region-provider warning. Existing stored centre labels are not automatically rewritten. Point results are cached for 24 hours, address searches for five minutes, with a 500-entry cap and eight-second request timeout. Database geographic metadata can be backfilled later if needed.
 

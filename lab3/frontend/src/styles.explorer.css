@@ -1,0 +1,273 @@
+/* Discovery is map-first; these overrides are scoped so account/forms retain
+   their established layout. No fixed sidebar competes with the map canvas. */
+.main-container.explorer-container {
+  max-width: none;
+  padding: 24px 28px 42px;
+  background:
+    radial-gradient(ellipse at 80% 0%, #eaf5ff 0, transparent 45%), #f6f8fc;
+}
+.explorer-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.explorer-heading .eyebrow {
+  font-size: 9px;
+  letter-spacing: 2.4px;
+  color: #61758d;
+}
+.explorer-heading h1 {
+  margin: 6px 0 0;
+  font-size: clamp(25px, 2.5vw, 36px);
+  font-weight: 550;
+  letter-spacing: -1.5px;
+}
+.explorer-heading h1 > span {
+  color: #2563eb;
+}
+.explorer-heading > p {
+  margin: 0 0 4px;
+  color: #738297;
+  font-size: 12px;
+}
+.explorer-map-shell {
+  border-radius: 20px;
+  border: 1px solid #d2ddea;
+  box-shadow:
+    0 16px 50px #344e7210,
+    0 0 0 5px #ffffff90;
+  isolation: isolate;
+}
+.explorer-map-shell .map {
+  height: clamp(520px, calc(100svh - 205px), 1100px);
+}
+.explorer-map-shell .location-button,
+.explorer-filter-trigger,
+.explorer-filter-panel,
+.explorer-map-summary {
+  background: #fffffff0;
+  backdrop-filter: blur(18px);
+  border: 1px solid #dce6f0;
+  box-shadow: 0 8px 30px #24456913;
+}
+.explorer-map-shell .location-button {
+  top: 20px;
+  left: 64px;
+  font-size: 12px;
+  border-radius: 12px;
+}
+.explorer-map-shell .leaflet-control-zoom {
+  border: 1px solid #dce6f0;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 5px 18px #24456910;
+}
+.explorer-map-shell .leaflet-top.leaflet-left {
+  top: 10px;
+  left: 10px;
+}
+.explorer-filter-wrap {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 650;
+  width: min(350px, calc(100% - 40px));
+  pointer-events: none;
+}
+.explorer-filter-trigger {
+  margin-left: auto;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  border-radius: 12px;
+  color: #263c57;
+  font-size: 12px;
+  pointer-events: auto;
+}
+.filter-count {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  background: #eaf0ff;
+  color: #255ee8;
+  font-size: 11px;
+}
+.explorer-filter-panel {
+  margin-top: 10px;
+  border-radius: 16px;
+  padding: 22px;
+  max-height: clamp(370px, calc(100svh - 285px), 1000px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  animation: filter-reveal 150ms ease-out;
+}
+.explorer-filter-panel .panel-title {
+  gap: 9px;
+}
+.explorer-filter-panel .filter-close {
+  margin-left: auto;
+  padding: 5px;
+}
+.explorer-filter-panel .filter-note {
+  margin-top: 10px;
+  padding-top: 12px;
+}
+.explorer-filter-panel .guest-card {
+  margin-top: 12px;
+  padding: 12px;
+}
+.explorer-filter-panel .guest-card h3 {
+  font-size: 12px;
+}
+.explorer-filter-panel .guest-card p {
+  font-size: 11px;
+}
+.explorer-filter-panel .address-options {
+  padding: 12px;
+  margin-top: 10px;
+}
+.explorer-filter-panel .address-options button {
+  text-align: left;
+  font-size: 11px;
+}
+.explorer-map-summary {
+  position: absolute;
+  right: 20px;
+  bottom: 22px;
+  z-index: 450;
+  display: grid;
+  gap: 6px;
+  padding: 16px 20px;
+  min-width: 220px;
+  border-radius: 14px;
+}
+.explorer-map-summary .eyebrow {
+  font-size: 8px;
+  letter-spacing: 1.7px;
+}
+.explorer-map-summary strong {
+  font-size: 17px;
+  font-weight: 550;
+  letter-spacing: -0.4px;
+}
+.explorer-map-summary > span:last-child {
+  font-size: 11px;
+  color: #6f8095;
+}
+.explorer-map-shell:has(.explorer-filter-panel) .explorer-map-summary {
+  visibility: hidden;
+}
+.explorer-map-shell .map-caption {
+  left: 20px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.map-signal {
+  width: 5px;
+  height: 5px;
+  background: #06b6d4;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #06b6d415;
+}
+.explorer-stage .results-heading {
+  margin-top: 25px;
+}
+.explorer-stage .results-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+.explorer-stage .empty-state {
+  padding: 24px;
+  border-radius: 16px;
+}
+.explorer-stage .empty-symbol {
+  display: none;
+}
+.explorer-stage .empty-state h3 {
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+.explorer-stage .notice {
+  font-size: 12px;
+}
+@keyframes filter-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 720px) {
+  .main-container.explorer-container {
+    padding: 18px 12px 30px;
+  }
+  .explorer-heading {
+    gap: 8px;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+  .explorer-heading h1 {
+    font-size: 27px;
+  }
+  .explorer-heading > p {
+    font-size: 11px;
+  }
+  .explorer-map-shell {
+    border-radius: 15px;
+  }
+  .explorer-map-shell .map {
+    height: max(480px, calc(100svh - 240px));
+  }
+  .explorer-filter-wrap {
+    top: 14px;
+    right: 12px;
+    width: calc(100% - 24px);
+  }
+  .explorer-filter-panel {
+    max-height: max(370px, calc(100svh - 322px));
+    padding: 18px;
+  }
+  .explorer-map-shell .location-button {
+    left: 58px;
+    top: 14px;
+    padding: 10px;
+  }
+  .explorer-map-shell .location-button > svg {
+    display: none;
+  }
+  .explorer-map-shell .leaflet-top.leaflet-left {
+    top: 4px;
+    left: 4px;
+  }
+  .explorer-map-summary {
+    bottom: 55px;
+    right: 12px;
+    min-width: 180px;
+    padding: 12px 14px;
+  }
+  .explorer-map-summary strong {
+    font-size: 15px;
+  }
+  .explorer-map-shell .region-map-status {
+    left: 12px;
+    bottom: 150px;
+  }
+  .explorer-map-shell .map-caption {
+    left: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explorer-filter-panel {
+    animation: none;
+  }
+}

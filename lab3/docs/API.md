@@ -1,5 +1,7 @@
 # Backend API
 
+`GET /api/maps/boundaries` returns the five dissolved regional GeoJSON MultiPolygon features with `source: "OneMap / URA"` and `year: 2019`. This public, rate-limited endpoint accepts no query parameters. See [region boundary implementation](REGION_BOUNDARIES.md) for live OneMap sourcing, polygon union, caching and validation.
+
 The React frontend at `/app/` uses the bearer APIs and SDK token refresh. See [frontend setup](FRONTEND.md). `/api/config` exposes only public Supabase Auth configuration; `/api/maps/search?q=...` and `/api/maps/region?latitude=...&longitude=...` proxy OneMap without exposing its server token. Search/preference regions now use official URA values: `NORTH`, `NORTH_EAST`, `EAST`, `WEST`, `CENTRAL`; `SOUTH` is no longer a valid input. Region lookup uses OneMap's 2019 planning boundaries and a name-membership table, not local GeoJSON.
 
 See [the stakeholder access policy](AUTHORIZATION.md) for the role/ownership matrix and token validation rules.
@@ -10,9 +12,7 @@ Unknown/protected input fields are rejected. Validation errors return HTTP 400 w
 
 ## Authentication (UC-01, UC-02, UC-10 entry)
 
-Default development flow: direct Supabase email/password Auth. Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `AUTH_EMAIL_REDIRECT_URL` (development: `http://localhost:3000/login`); leave `OIDC_DISCOVERY` empty. The browser page is `GET /login`; same-origin JSON operations are `POST /login/password` and `POST /login/signup` with `{email,password}`, `GET /login/session`, `POST /login/register` with `{displayName,role}`, and `POST /login/logout`. All browser POST operations require a matching Origin header. Signup needs at least eight password characters; provider settings may require more. Signup responds generically without revealing whether an email is registered. Confirm email at Supabase and explicitly sign in afterward. Browser sessions use short-lived HttpOnly/SameSite cookies, do not persist refresh tokens, and require another login after expiry. Confirmation fragment credentials are discarded on the landing page. Password reset and automatic session refresh are not implemented by this test page.
-
-Allow `AUTH_EMAIL_REDIRECT_URL` in Supabase Authentication > URL Configuration. Provider sign-in/signup does not automatically create a local account; the explicit onboarding form reuses verified account registration. Passwords are forwarded to Supabase and never logged or stored by the application. Bearer-token APIs below remain available for a separate frontend.
+Default development flow: direct Supabase email/password Auth in the React frontend at `/app/auth`. Configure `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; leave `OIDC_DISCOVERY` empty. The frontend SDK handles sign-in, signup, confirmation and automatic token refresh, then attaches bearer tokens to the APIs below. Allow the frontend confirmation URL in Supabase Authentication > URL Configuration; see [frontend setup](FRONTEND.md). Provider sign-in/signup does not automatically create a local account: explicit onboarding calls `/api/auth/register`. Public registration allows Parent and Tuition Centre roles, never Administrator. The retired `/login` page and cookie endpoints are removed; `AUTH_EMAIL_REDIRECT_URL` is no longer used.
 
 Your existing `CLIENT_ID`, `CLIENT_SECRET`, `REDIRECT_URI`, `AUTH_ENDPOINT`, `TOKEN_ENDPOINT`, `JWKS_ENDPOINT`, and `OIDC_DISCOVERY` settings are supported. Both `/api/auth/callback` and your existing `http://localhost:3000/auth/callback` route are supported. Register the exact redirect URI at the provider and begin login using the same hostname (for your current settings, `http://localhost:3000/api/auth/begin`) so the state cookie reaches the callback. `OIDC_AUDIENCE` defaults to `authenticated` for Supabase OAuth access tokens. OIDC verifies the signature, issuer, audience, expiry and `client_id`, then retrieves verified email information through UserInfo. Login state/PKCE data lasts ten minutes in the current process; a restart requires a fresh login.
 
@@ -26,21 +26,11 @@ Your existing `CLIENT_ID`, `CLIENT_SECRET`, `REDIRECT_URI`, `AUTH_ENDPOINT`, `TO
 | GET    | `/auth/me`                          | Current local account                                                                                            |
 | POST   | `/auth/logout`                      | Revoke the current local bearer and request provider session termination                                         |
 
-The legacy OAuth callback returns credentials in the HTTPS response body for API clients, never in a redirect URL; the browser test flag stores them in an HttpOnly cookie. The frontend can complete provider login independently and call the same bearer endpoints. OAuth server consent UI is not implemented; use direct password mode for the login page.
+The optional legacy OAuth callback returns credentials in the HTTPS response body for API clients, never in a redirect URL. It no longer supports the retired browser test-page cookie or redirect. The React frontend uses direct Supabase password authentication independently. OAuth server consent UI is not implemented.
 
 Without `OIDC_DISCOVERY`, direct Supabase Auth uses `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (or legacy `SUPABASE_ANON_KEY`). Provider invitations additionally require the server-only `SUPABASE_SERVICE_ROLE_KEY`. OIDC invitation/logout delegation uses these Supabase settings too. Logout reports `providerSessionEnded: false` if provider termination fails; the current bearer is still revoked locally, and the UI should clear it and retry provider logout. Existing access tokens can otherwise remain valid until expiry at Supabase, which is why local revocation is persisted.
 
-Initial administrator setup is a deployment CLI operation, never public signup:
-
-```bash
-read -s "BOOTSTRAP_ADMIN_TOKEN?Paste a verified provider access token for an unregistered identity: "
-echo
-export BOOTSTRAP_ADMIN_TOKEN
-make admin-bootstrap
-unset BOOTSTRAP_ADMIN_TOKEN
-```
-
-This command refuses to run if an administrator has already been provisioned. Later administrators are invited by an existing active administrator. Do not paste a token into Git, a committed environment file or chat.
+The administrator-bootstrap CLI has been removed. Existing administrator accounts are unchanged. Later administrators are invited by an existing active administrator, never through public signup. Do not paste tokens into Git, a committed environment file or chat.
 
 ## Discovery (UC-03/04)
 

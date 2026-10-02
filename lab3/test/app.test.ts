@@ -34,45 +34,27 @@ describe("Express boilerplate", () => {
     assert.equal(body.application, "TuitionFinder SG");
   });
 
-  it("serves the browser login button and external script", async () => {
-    const response = await fetch(`${baseUrl}/login`);
-    assert.equal(response.status, 200);
-    assert.match(
-      await response.text(),
-      /<button type="submit">Log in<\/button>/,
-    );
-    assert.match(
-      response.headers.get("content-security-policy") ?? "",
-      /script-src 'self'/,
-    );
-    const script = await fetch(`${baseUrl}/login/client.js`);
-    assert.equal(script.status, 200);
-    // The view is served as text; compile it separately to catch extraction/escaping mistakes.
-    const browserCode = await script.text();
-    assert.doesNotThrow(() => new Function(browserCode));
-    const session = await fetch(`${baseUrl}/login/session`);
-    assert.deepEqual(await session.json(), { signedIn: false });
+  it("does not expose the retired login page or cookie endpoints", async () => {
+    for (const path of ["", "/client.js", "/style.css", "/session"])
+      assert.equal((await fetch(`${baseUrl}/login${path}`)).status, 404);
+    for (const path of ["password", "signup", "register", "logout"]) {
+      const response = await fetch(`${baseUrl}/login/${path}`, {
+        method: "POST",
+        headers: { Origin: baseUrl },
+      });
+      assert.equal(response.status, 404);
+      assert.equal(response.headers.get("set-cookie"), null);
+    }
   });
 
-  it("allows same-origin browser requests and rejects cross-origin logout", async () => {
-    const response = await fetch(`${baseUrl}/login/logout`, {
-      method: "POST",
-      headers: { Origin: baseUrl },
-    });
-    assert.equal(response.status, 200);
-    assert.match(
-      response.headers.get("set-cookie") ?? "",
-      /login_test_token=;/,
-    );
-    assert.equal(
-      (
-        await fetch(`${baseUrl}/login/logout`, {
-          method: "POST",
-          headers: { Origin: "https://untrusted.example" },
-        })
-      ).status,
-      403,
-    );
+  it("keeps bearer-only account access protected", async () => {
+    for (const path of ["me", "login", "logout"]) {
+      const response = await fetch(`${baseUrl}/api/auth/${path}`, {
+        method: path === "me" ? "GET" : "POST",
+        headers: { Cookie: "login_test_token=retired-token" },
+      });
+      assert.equal(response.status, 401);
+    }
   });
 
   it("reports that the process is healthy", async () => {

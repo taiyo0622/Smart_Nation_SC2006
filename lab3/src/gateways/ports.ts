@@ -12,14 +12,6 @@ export interface IdentityGateway {
   invite(email: string): Promise<{ subject: string }>;
   terminateSession(token: string): Promise<void>;
 }
-/** Passwords are forwarded to the provider only; never stored in the application database. */
-export interface PasswordIdentityGateway extends IdentityGateway {
-  signInWithPassword(
-    email: string,
-    password: string,
-  ): Promise<{ accessToken: string; expiresIn: number }>;
-  signUp(email: string, password: string): Promise<void>;
-}
 export interface PlacesGateway {
   searchPlaces(
     coordinate: Coordinate,

@@ -1,18 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  ArrowUpRight,
-  LocateFixed,
-  MapPin,
-  Search,
-  SlidersHorizontal,
-} from "lucide-react";
-import { useAuth } from "../contexts/AuthContext";
+import { ArrowUpRight, LocateFixed } from "lucide-react";
 import { useDiscovery } from "../contexts/DiscoveryContext";
 import { CentreMap } from "../components/CentreMap";
-import { EmptyState, Notice, PageHeading } from "../components/ui";
+import { EmptyState, Notice } from "../components/ui";
 import { label } from "../api";
-import { levels, regions, subjects, type CentreResult } from "../types";
+import type { CentreResult } from "../types";
+import { DiscoveryFilters } from "../components/DiscoveryFilters";
+import "../styles.explorer.css";
 
 export interface CentreCardProps {
   result: CentreResult;
@@ -55,8 +50,7 @@ export function CentreCard({
 
 /** Lab 1 screen 01: explicit search, selectable addresses, map/list and recovery states. */
 export function BrowsePage() {
-  const { account } = useAuth(),
-    discovery = useDiscovery(),
+  const discovery = useDiscovery(),
     navigate = useNavigate();
   const [locationError, setLocationError] = useState("");
   const selectCentre = useCallback(
@@ -103,152 +97,26 @@ export function BrowsePage() {
       { timeout: 10000 },
     );
   }
-  const { filters, setFilters, result } = discovery;
+  const { filters, result } = discovery;
+  const count = result ? result.centres.length + result.livePlaces.length : 0;
   return (
     <>
-      <PageHeading
-        eyebrow="A little closer to the right fit"
-        title="Find tuition centres"
-        description="Explore Singapore. Find a place for your child to grow."
-      />
-      <div className="browse-grid">
-        <aside className="filter-panel panel">
-          <div className="panel-title">
-            <SlidersHorizontal size={18} />
-            <h2>Refine your search</h2>
-          </div>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void discovery.locate();
-            }}
-          >
-            <label>
-              Place or Singapore postal code
-              <input
-                value={filters.location}
-                maxLength={160}
-                placeholder="Try Toa Payoh or 310008"
-                onChange={(event) =>
-                  setFilters({ ...filters, location: event.target.value })
-                }
-              />
-            </label>
-            <div className="field-pair">
-              <label>
-                Academic level
-                <select
-                  value={filters.level}
-                  onChange={(event) =>
-                    setFilters({ ...filters, level: event.target.value })
-                  }
-                >
-                  <option value="">All levels</option>
-                  {levels.map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Subject
-                <select
-                  value={filters.subject}
-                  onChange={(event) =>
-                    setFilters({ ...filters, subject: event.target.value })
-                  }
-                >
-                  <option value="">All subjects</option>
-                  {subjects.map((value) => (
-                    <option value={value} key={value}>
-                      {label(value)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <label>
-              Region
-              <select
-                value={filters.region}
-                onChange={(event) =>
-                  setFilters({ ...filters, region: event.target.value })
-                }
-              >
-                <option value="">All regions</option>
-                {regions.map((value) => (
-                  <option value={value} key={value}>
-                    {label(value)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Maximum monthly fee <span className="optional">SGD</span>
-              <input
-                type="number"
-                min="0"
-                max="100000"
-                step="1"
-                placeholder="No limit"
-                value={filters.maxFee}
-                onChange={(event) =>
-                  setFilters({ ...filters, maxFee: event.target.value })
-                }
-              />
-            </label>
-            <button className="primary full" disabled={discovery.busy}>
-              <Search size={17} />
-              {discovery.busy ? "Searching…" : "Search centres"}
-            </button>
-            <button
-              type="button"
-              className="text-button full"
-              onClick={discovery.clear}
-              disabled={discovery.busy}
-            >
-              Clear filters
-            </button>
-          </form>
-          <div className="filter-note">
-            <MapPin size={18} />
-            <p>
-              Official URA regions.
-              <br />
-              Boundary lookup powered by OneMap.
-            </p>
-          </div>
-          {!account && (
-            <div className="guest-card">
-              <h3>A search that fits your child</h3>
-              <p>
-                Save child profiles and preferences to get personalised matches.
-              </p>
-              <Link to="/auth">
-                Log in / Register <ArrowUpRight size={15} />
-              </Link>
-            </div>
-          )}
-        </aside>
+      <header className="explorer-heading">
+        <div>
+          <span className="eyebrow">SINGAPORE / DISCOVERY</span>
+          <h1>
+            Find their next step<span>.</span>
+          </h1>
+        </div>
+        <p>Explore tuition, shaped around your child.</p>
+      </header>
+      <div className="explorer-stage">
         <section className="browse-content" aria-label="Search results">
           {(discovery.error || locationError) && (
             <Notice kind="error">{discovery.error || locationError}</Notice>
           )}
-          {discovery.addresses.length > 0 && (
-            <div className="panel address-options">
-              <h3>Choose your search location</h3>
-              {discovery.addresses.map((address, index) => (
-                <button
-                  key={`${address.latitude}-${address.longitude}-${index}`}
-                  onClick={() => void discovery.selectAddress(address)}
-                >
-                  <MapPin size={17} />
-                  {address.address}
-                  <ArrowUpRight size={17} />
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="map-shell">
+          <div className="map-shell explorer-map-shell">
+            <DiscoveryFilters />
             <CentreMap
               point={discovery.point}
               centres={result?.centres ?? []}
@@ -260,7 +128,20 @@ export function BrowsePage() {
               <LocateFixed size={17} />
               Use my location
             </button>
-            <span className="map-caption">SINGAPORE · ONEMAP</span>
+            <span className="map-caption">
+              <span className="map-signal" aria-hidden="true" /> SINGAPORE ·
+              ONEMAP
+            </span>
+            <div className="explorer-map-summary">
+              <span className="eyebrow">YOUR SEARCH AREA</span>
+              <strong>
+                {filters.region ? label(filters.region) : "Explore Singapore"}
+              </strong>
+              <span>
+                {discovery.busy ? "Searching…" : `${count} centres nearby`} · 5
+                km radius
+              </span>
+            </div>
           </div>
           <div className="results-heading">
             <h2>

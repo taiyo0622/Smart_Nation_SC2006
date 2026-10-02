@@ -2,6 +2,11 @@ import { z } from "zod";
 import { AppError, requireCondition } from "../domain/errors.js";
 import { regionForPlanningArea } from "../domain/planningRegions.js";
 import type { Coordinate, Region } from "../domain/types.js";
+import {
+  dissolveRegionBoundaries,
+  planningBoundarySchema,
+  type RegionBoundaryCollection,
+} from "../domain/regionBoundaries.js";
 
 export interface MapAddress extends Coordinate {
   address: string;
@@ -15,6 +20,7 @@ export interface PlanningRegion {
 export interface MapsGateway {
   search(query: string): Promise<MapAddress[]>;
   planningRegion(point: Coordinate): Promise<PlanningRegion>;
+  regionBoundaries?(): Promise<RegionBoundaryCollection>;
 }
 const areaSchema = z.array(z.object({ pln_area_n: z.string() }));
 const searchSchema = z.object({
@@ -30,6 +36,11 @@ const searchSchema = z.object({
 
 /** Server-only adapter: fixed upstream host, bearer header, bounded requests/cache. */
 export class OneMapGateway implements MapsGateway {
+  private boundaries: {
+    expires: number;
+    value: RegionBoundaryCollection;
+  } | null = null;
+  private boundaryRequest: Promise<RegionBoundaryCollection> | null = null;
   private readonly cache = new Map<
     string,
     { expires: number; value: unknown }
@@ -81,10 +92,21 @@ export class OneMapGateway implements MapsGateway {
             : "OneMap is unavailable; retain your filters and retry",
         );
       // Strip unneeded fields (including returned GeoJSON) before caching anything.
-      const raw: unknown = await response.json();
-      const parsed = path.endsWith("getPlanningarea")
-        ? areaSchema.safeParse(raw)
-        : searchSchema.safeParse(raw);
+      const boundary = path.endsWith("getAllPlanningarea");
+      const payload = boundary ? await response.text() : null;
+      requireCondition(
+        payload === null || payload.length <= 8000000,
+        503,
+        "ONEMAP_INVALID_RESPONSE",
+        "OneMap returned oversized boundary data",
+      );
+      const raw: unknown =
+        payload === null ? await response.json() : JSON.parse(payload);
+      const parsed = boundary
+        ? planningBoundarySchema.safeParse(raw)
+        : path.endsWith("getPlanningarea")
+          ? areaSchema.safeParse(raw)
+          : searchSchema.safeParse(raw);
       requireCondition(
         parsed.success,
         503,
@@ -94,7 +116,7 @@ export class OneMapGateway implements MapsGateway {
       const value: unknown = parsed.data;
       if (this.cache.size >= 500)
         this.cache.delete(this.cache.keys().next().value!);
-      this.cache.set(key, { expires: Date.now() + ttl, value });
+      if (ttl > 0) this.cache.set(key, { expires: Date.now() + ttl, value });
       return value;
     } catch (error) {
       if (error instanceof AppError) throw error;
@@ -103,6 +125,33 @@ export class OneMapGateway implements MapsGateway {
         "ONEMAP_UNAVAILABLE",
         "OneMap is unavailable; retain your filters and retry",
       );
+    }
+  }
+
+  /**
+   * Fetch all areas once and cache only the dissolved public region geometry for
+   * 24 hours. Share the in-flight job so simultaneous users do not repeat network
+   * or polygon-union work. Failed jobs are not cached; retry can recover.
+   */
+  async regionBoundaries(): Promise<RegionBoundaryCollection> {
+    if (this.boundaries && this.boundaries.expires > Date.now())
+      return this.boundaries.value;
+    if (this.boundaryRequest) return this.boundaryRequest;
+    const job = (async () => {
+      const raw = await this.get(
+        "/api/public/popapi/getAllPlanningarea",
+        { year: "2019" },
+        0,
+      );
+      const value = dissolveRegionBoundaries(raw);
+      this.boundaries = { expires: Date.now() + 86400000, value };
+      return value;
+    })();
+    this.boundaryRequest = job;
+    try {
+      return await job;
+    } finally {
+      if (this.boundaryRequest === job) this.boundaryRequest = null;
     }
   }
 

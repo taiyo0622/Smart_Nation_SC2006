@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import type { MapsGateway } from "../gateways/OneMapGateway.js";
+import { requireCondition } from "../domain/errors.js";
 
 /** MapBrowseView → MapController → OneMapGateway; these geographic reads are public. */
 export class MapController {
@@ -10,6 +11,17 @@ export class MapController {
   /** Validate Singapore coordinates and search strings before using the fixed-host proxy. */
   register(): Router {
     const router = Router();
+    // Public geometry only; no arbitrary URL/year inputs or OneMap token exposure.
+    router.get("/boundaries", async (req, res) => {
+      z.strictObject({}).parse(req.query);
+      requireCondition(
+        this.maps.regionBoundaries,
+        503,
+        "ONEMAP_NOT_CONFIGURED",
+        "Region boundary lookup is not configured",
+      );
+      res.json(await this.maps.regionBoundaries());
+    });
     router.get("/search", async (req, res) => {
       const { q } = z
         .strictObject({ q: z.string().trim().min(2).max(160) })

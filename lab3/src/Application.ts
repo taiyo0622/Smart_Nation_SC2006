@@ -11,7 +11,6 @@ import type {
 import { GooglePlacesGateway } from "./gateways/GooglePlacesGateway.js";
 import { GoogleRoutingGateway } from "./gateways/GoogleRoutingGateway.js";
 import { OidcIdentityGateway } from "./gateways/OidcIdentityGateway.js";
-import { SupabaseIdentityGateway } from "./gateways/SupabaseIdentityGateway.js";
 import { createIdentityGateway } from "./gateways/createIdentityGateway.js";
 import { AccountControl } from "./controls/AccountControl.js";
 import { ChildProfileControl } from "./controls/ChildProfileControl.js";
@@ -24,7 +23,6 @@ import { CentreRegistrationControl } from "./controls/CentreRegistrationControl.
 import { CentreProfileControl } from "./controls/CentreProfileControl.js";
 import { ConversationControl } from "./controls/ConversationControl.js";
 import { AccountAccessController } from "./boundaries/AccountAccessController.js";
-import { LoginTestController } from "./boundaries/LoginTestController.js";
 import { DiscoveryController } from "./boundaries/DiscoveryController.js";
 import { ChildProfileController } from "./boundaries/ChildProfileController.js";
 import { SearchPreferencesController } from "./boundaries/SearchPreferencesController.js";
@@ -140,16 +138,6 @@ export class Application {
       }),
     );
     const access = new AccountAccessController(this.accounts, this.oidc);
-    app.use(
-      "/login",
-      new LoginTestController(
-        this.accounts,
-        this.identity,
-        this.identity instanceof SupabaseIdentityGateway
-          ? this.identity
-          : undefined,
-      ).register(),
-    );
     app.use("/api/auth", access.register());
     app.get("/auth/callback", access.completeLogin);
     app.use("/api/centres", new DiscoveryController(this.discovery).register());
