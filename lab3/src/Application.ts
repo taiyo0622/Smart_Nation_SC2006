@@ -22,17 +22,17 @@ import { ShortlistControl } from "./controls/ShortlistControl.js";
 import { CentreRegistrationControl } from "./controls/CentreRegistrationControl.js";
 import { CentreProfileControl } from "./controls/CentreProfileControl.js";
 import { ConversationControl } from "./controls/ConversationControl.js";
-import { AccountAccessController } from "./boundaries/AccountAccessController.js";
-import { DiscoveryController } from "./boundaries/DiscoveryController.js";
-import { ChildProfileController } from "./boundaries/ChildProfileController.js";
-import { SearchPreferencesController } from "./boundaries/SearchPreferencesController.js";
-import { MatchResultsController } from "./boundaries/MatchResultsController.js";
-import { ShortlistComparisonController } from "./boundaries/ShortlistComparisonController.js";
-import { CentreWorkspaceController } from "./boundaries/CentreWorkspaceController.js";
-import { ConversationController } from "./boundaries/ConversationController.js";
-import { AccountAdministrationController } from "./boundaries/AccountAdministrationController.js";
-import { RegistrationReviewController } from "./boundaries/RegistrationReviewController.js";
-import { MapController } from "./boundaries/MapController.js";
+import { AccountAccessBoundary } from "./boundaries/AccountAccessBoundary.js";
+import { DiscoveryBoundary } from "./boundaries/DiscoveryBoundary.js";
+import { ChildProfileBoundary } from "./boundaries/ChildProfileBoundary.js";
+import { SearchPreferencesBoundary } from "./boundaries/SearchPreferencesBoundary.js";
+import { MatchResultsBoundary } from "./boundaries/MatchResultsBoundary.js";
+import { ShortlistComparisonBoundary } from "./boundaries/ShortlistComparisonBoundary.js";
+import { CentreWorkspaceBoundary } from "./boundaries/CentreWorkspaceBoundary.js";
+import { ConversationBoundary } from "./boundaries/ConversationBoundary.js";
+import { AccountAdministrationBoundary } from "./boundaries/AccountAdministrationBoundary.js";
+import { RegistrationReviewBoundary } from "./boundaries/RegistrationReviewBoundary.js";
+import { MapBoundary } from "./boundaries/MapBoundary.js";
 import { OneMapGateway, type MapsGateway } from "./gateways/OneMapGateway.js";
 import { publicAuthConfig } from "./config/publicConfig.js";
 
@@ -71,6 +71,11 @@ export class Application {
       dependencies.maps ??
       new OneMapGateway(
         process.env.MAP_API_TOKEN ?? process.env.ONEMAP_TOKEN ?? "",
+        fetch,
+        {
+          email: process.env.ONE_MAP_ACC_EMAIL,
+          password: process.env.ONE_MAP_ACC_PASSWORD,
+        },
       );
     const identity = dependencies.identity ?? createIdentityGateway();
     this.identity = identity;
@@ -123,12 +128,12 @@ export class Application {
    * Connect boundary routers to their controls at stable HTTP prefixes.
    *
    * Keep public discovery separate from protected Parent/Centre/Admin routes.
-   * Controllers receive the shared controls, so token validation and ownership
+   * Boundarys receive the shared controls, so token validation and ownership
    * decisions remain consistent across endpoint families.
    */
   mount(app: Express): void {
     app.get("/api/config", (_req, res) => res.json(publicAuthConfig()));
-    app.use("/api/maps", new MapController(this.maps).register());
+    app.use("/api/maps", new MapBoundary(this.maps).register());
     app.get("/api", (_req, res) =>
       res.json({
         application: "TuitionFinder SG",
@@ -137,17 +142,17 @@ export class Application {
         documentation: "lab3/docs/API.md",
       }),
     );
-    const access = new AccountAccessController(this.accounts, this.oidc);
+    const access = new AccountAccessBoundary(this.accounts, this.oidc);
     app.use("/api/auth", access.register());
     app.get("/auth/callback", access.completeLogin);
-    app.use("/api/centres", new DiscoveryController(this.discovery).register());
+    app.use("/api/centres", new DiscoveryBoundary(this.discovery).register());
     app.use(
       "/api/children",
-      new ChildProfileController(this.accounts, this.children).register(),
+      new ChildProfileBoundary(this.accounts, this.children).register(),
     );
     app.use(
       "/api/children",
-      new SearchPreferencesController(
+      new SearchPreferencesBoundary(
         this.accounts,
         this.preferences,
         this.matching,
@@ -155,18 +160,15 @@ export class Application {
     );
     app.use(
       "/api/children",
-      new MatchResultsController(this.accounts, this.matching).register(),
+      new MatchResultsBoundary(this.accounts, this.matching).register(),
     );
     app.use(
       "/api/shortlist",
-      new ShortlistComparisonController(
-        this.accounts,
-        this.shortlist,
-      ).register(),
+      new ShortlistComparisonBoundary(this.accounts, this.shortlist).register(),
     );
     app.use(
       "/api/workspace",
-      new CentreWorkspaceController(
+      new CentreWorkspaceBoundary(
         this.accounts,
         this.registrations,
         this.profiles,
@@ -174,18 +176,18 @@ export class Application {
     );
     app.use(
       "/api/conversations",
-      new ConversationController(this.accounts, this.conversations).register(),
+      new ConversationBoundary(this.accounts, this.conversations).register(),
     );
     app.use(
       "/api/admin",
-      new AccountAdministrationController(
+      new AccountAdministrationBoundary(
         this.accounts,
         this.registrations,
       ).register(),
     );
     app.use(
       "/api/admin/registrations",
-      new RegistrationReviewController(
+      new RegistrationReviewBoundary(
         this.accounts,
         this.registrations,
       ).register(),

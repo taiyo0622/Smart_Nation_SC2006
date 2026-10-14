@@ -6,7 +6,7 @@ import express from "express";
 import { dissolveRegionBoundaries } from "../src/domain/regionBoundaries.js";
 import { planningAreas } from "../src/domain/planningRegions.js";
 import { OneMapGateway } from "../src/gateways/OneMapGateway.js";
-import { MapController } from "../src/boundaries/MapController.js";
+import { MapBoundary } from "../src/boundaries/MapBoundary.js";
 import { errorHandler } from "../src/boundaries/middleware.js";
 import { AppError } from "../src/domain/errors.js";
 
@@ -163,7 +163,7 @@ describe("Region boundary dissolution", () => {
       Response.json(areas()),
     );
     const app = express();
-    app.use("/api/maps", new MapController(gateway).register());
+    app.use("/api/maps", new MapBoundary(gateway).register());
     app.use(errorHandler);
     const server = app.listen(0, "127.0.0.1");
     await once(server, "listening");

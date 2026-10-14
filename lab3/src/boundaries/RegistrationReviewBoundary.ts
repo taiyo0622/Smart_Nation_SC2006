@@ -3,12 +3,12 @@ import { z } from "zod";
 import type { AccountControl } from "../controls/AccountControl.js";
 import type { CentreRegistrationControl } from "../controls/CentreRegistrationControl.js";
 import { decisionData } from "../domain/validation.js";
-import { HttpController } from "./HttpController.js";
+import { HttpBoundary } from "./HttpBoundary.js";
 
 /** RegistrationReviewView → CentreRegistrationControl (UC-16). */
-export class RegistrationReviewController extends HttpController {
+export class RegistrationReviewBoundary extends HttpBoundary {
   /**
-   * Construct RegistrationReviewController with accounts, registrations.
+   * Construct RegistrationReviewBoundary with accounts, registrations.
    *
    * Retain injected controls/gateways; request handlers below perform HTTP validation
    * and delegate business rules. Construction itself does not authenticate a user or

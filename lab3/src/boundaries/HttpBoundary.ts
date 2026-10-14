@@ -10,9 +10,9 @@ export type ProtectedAction = (
   response: Response,
 ) => Promise<unknown>;
 /** Shared HTTP boundary mechanics; domain orchestration remains in named control classes. */
-export abstract class HttpController {
+export abstract class HttpBoundary {
   /**
-   * Construct HttpController with accounts.
+   * Construct HttpBoundary with accounts.
    *
    * Retain injected controls/gateways; request handlers below perform HTTP validation
    * and delegate business rules. Construction itself does not authenticate a user or
@@ -22,8 +22,8 @@ export abstract class HttpController {
   /**
    * Extract a single bearer credential from the Authorization header.
    *
-   * Reject missing/malformed headers with 401; cookie authentication is limited to the
-   * separate login boundary and is not accepted implicitly by API controllers.
+   * Reject missing/malformed headers with 401. These API boundaries accept explicit
+   * bearer credentials, not implicit cookie authentication.
    */
   protected bearer(request: Request): string {
     const match = /^Bearer ([^\s]+)$/i.exec(

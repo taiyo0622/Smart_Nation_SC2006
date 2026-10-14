@@ -4,9 +4,11 @@ Non-Docker OOP TypeScript, Node.js, Express and Supabase PostgreSQL backend for 
 
 Prisma ORM 6.12 manages the PostgreSQL schema and migration history. The Express runtime continues to use `pg` directly, keeping database access explicit.
 
-The ten HTTP boundary controllers map to the Lab 2 boundary responsibility catalogue and call ten named use-case control classes. Start with [the API guide](docs/API.md) for requests/authentication and [the architecture and traceability guide](docs/ARCHITECTURE.md) for class responsibilities, sequences and Lab 3 requirements.
+The ten HTTP boundary classes map to the Lab 2 boundary responsibility catalogue and call ten named use-case control classes. Start with [the API guide](docs/API.md) for requests/authentication and [the architecture and traceability guide](docs/ARCHITECTURE.md) for class responsibilities, sequences and Lab 3 requirements.
 
 The [stakeholder access policy](docs/AUTHORIZATION.md) maps parent, centre and administrator permissions to endpoint families. Access tokens identify the user; current database roles, status, revocation and ownership govern protected requests.
+
+See the [directory guide](docs/DIRECTORY_GUIDE.md) for folder definitions, repositories versus gateways, and the mapping to boundary/control/entity terminology.
 
 ## Prerequisites
 

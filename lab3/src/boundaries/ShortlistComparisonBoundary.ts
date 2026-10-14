@@ -3,12 +3,12 @@ import { z } from "zod";
 import type { AccountControl } from "../controls/AccountControl.js";
 import type { ShortlistControl } from "../controls/ShortlistControl.js";
 import { comparisonData, travelData, uuid } from "../domain/validation.js";
-import { HttpController } from "./HttpController.js";
+import { HttpBoundary } from "./HttpBoundary.js";
 
 /** ShortlistComparisonView → ShortlistControl/TravelControl (UC-08/09/13). */
-export class ShortlistComparisonController extends HttpController {
+export class ShortlistComparisonBoundary extends HttpBoundary {
   /**
-   * Construct ShortlistComparisonController with accounts, shortlist.
+   * Construct ShortlistComparisonBoundary with accounts, shortlist.
    *
    * Retain injected controls/gateways; request handlers below perform HTTP validation
    * and delegate business rules. Construction itself does not authenticate a user or

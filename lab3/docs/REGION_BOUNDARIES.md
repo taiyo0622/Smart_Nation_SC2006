@@ -8,7 +8,7 @@ The highlight previews the selected filter. Press Search centres to update listi
 
 ## Source and transformation
 
-OneMap documents planning-area geometry, not a dedicated five-region polygon endpoint. The server fetches `GET https://www.onemap.gov.sg/api/public/popapi/getAllPlanningarea?year=2019`, authenticated using the existing server-only `MAP_API_TOKEN` (or `ONEMAP_TOKEN`). The live response was verified as a `SearchResults` object containing all 55 areas and string-encoded GeoJSON MultiPolygons. The adapter also accepts an array response.
+OneMap documents planning-area geometry, not a dedicated five-region polygon endpoint. The server fetches `GET https://www.onemap.gov.sg/api/public/popapi/getAllPlanningarea?year=2019`, authenticated using a server-only token automatically obtained from `ONE_MAP_ACC_EMAIL` and `ONE_MAP_ACC_PASSWORD`. A manually maintained `MAP_API_TOKEN` (or `ONEMAP_TOKEN`) remains a fallback when account credentials are absent. See [automatic token renewal](ONEMAP_AUTH.md). The live response was verified as a `SearchResults` object containing all 55 areas and string-encoded GeoJSON MultiPolygons. The adapter also accepts an array response.
 
 `src/domain/planningRegions.ts` contains only URA area-name membership. `src/domain/regionBoundaries.ts` parses each runtime Polygon/MultiPolygon, groups areas into the five regions, and uses `polygon-clipping.union` to **dissolve internal shared edges**. It returns one MultiPolygon feature per region, preserving holes and disconnected islands. Coordinates remain GeoJSON longitude/latitude order; Leaflet handles conversion for display. No rounding, invented rectangle boundaries, bundled GeoJSON file or database geometry migration is used.
 
@@ -17,7 +17,7 @@ Both rendering and point-in-polygon matching use Master Plan 2019. It is deliber
 ## Boundary/control sequence
 
 1. `DiscoveryContext` observes that a region has been selected and calls public `GET /api/maps/boundaries` through `ApiClient`.
-2. `MapController` rejects unknown query parameters and delegates to `OneMapGateway.regionBoundaries()`.
+2. `MapBoundary` rejects unknown query parameters and delegates to `OneMapGateway.regionBoundaries()`.
 3. The gateway reuses a valid in-memory cache; otherwise it fetches OneMap, validates membership and geometry, and dissolves the polygons.
 4. Express returns a public GeoJSON FeatureCollection with `source`, `year` and five features. Each feature includes `properties.region`, `properties.planningAreas` and `geometry`.
 5. The context retains the response across page navigation. `CentreMap` consumes context directly and creates a Leaflet GeoJSON layer for the selected region, with a blue outline and translucent fill.

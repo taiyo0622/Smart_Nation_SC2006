@@ -1,10 +1,12 @@
 # Lab 3 backend design and traceability
 
-The implementation maps the Lab 2 responsibility catalogue to a modular Express application in OOP TypeScript. `Application` is the Lab 3 startup class/composition root. Each boundary controller receives named control objects through constructor injection. Controls coordinate use cases, repositories encapsulate shared entity reads/writes, the Database port executes parameterised SQL and transactions, and gateway interfaces isolate external providers. Composite control transitions use the Database port directly within their unit of work. Persisted entities are typed data projections in `domain/types.ts`; input records and collections are validated in `domain/validation.ts`.
+For directory responsibilities and where to place new code, see the [directory guide](DIRECTORY_GUIDE.md).
+
+The implementation maps the Lab 2 responsibility catalogue to a modular Express application in OOP TypeScript. `Application` is the Lab 3 startup class/composition root. Each boundary class receives named control objects through constructor injection. Controls coordinate use cases, repositories encapsulate shared entity reads/writes, the Database port executes parameterised SQL and transactions, and gateway interfaces isolate external providers. Composite control transitions use the Database port directly within their unit of work. Persisted entities are typed data projections in `domain/types.ts`; input records and collections are validated in `domain/validation.ts`.
 
 ```mermaid
 flowchart LR
-  Actor[Browser / API client] --> Boundary[Boundary controller classes]
+  Actor[Browser / API client] --> Boundary[Boundary classes]
   Boundary --> Control[Use-case control classes]
   Control --> Repository[Repository classes]
   Control --> UoW
@@ -20,23 +22,31 @@ flowchart LR
 
 The detailed responsibility catalogue is used where the compact analysis picture simplifies or splits names. The picture's AccountCreationControl/SessionControl responsibilities are realised by `AccountControl`; its RegistrationReviewControl responsibility is realised by `CentreRegistrationControl.reviewRegistration`. The database `Session` entity means a recurring tuition lesson; provider authentication sessions are a separate concept, never lesson records.
 
-| Lab 2 boundary            | HTTP boundary class             | Named control collaboration                                      | Use cases                        |
-| ------------------------- | ------------------------------- | ---------------------------------------------------------------- | -------------------------------- |
-| AccountAccessView         | AccountAccessController         | AccountControl; IdentityGateway                                  | UC-01, UC-02, UC-10 signup entry |
-| DiscoveryView             | DiscoveryController             | DiscoveryControl; PlacesGateway                                  | UC-03, UC-04                     |
-| ChildProfileView          | ChildProfileController          | ChildProfileControl; AccountControl                              | UC-05                            |
-| SearchPreferencesView     | SearchPreferencesController     | PreferenceControl; MatchingControl for confirmed mode changes    | UC-06                            |
-| MatchResultsView          | MatchResultsController          | MatchingControl → TravelControl; DiscoveryControl                | UC-07, UC-07a, UC-07b, UC-14     |
-| ShortlistComparisonView   | ShortlistComparisonController   | ShortlistControl → MatchingControl, TravelControl                | UC-08, UC-09, UC-13              |
-| CentreWorkspaceView       | CentreWorkspaceController       | CentreRegistrationControl; CentreProfileControl                  | UC-10, UC-11                     |
-| ConversationView          | ConversationController          | ConversationControl; AccountControl                              | UC-12                            |
-| AccountAdministrationView | AccountAdministrationController | AccountControl; CentreRegistrationControl for transfer proposals | UC-15                            |
-| RegistrationReviewView    | RegistrationReviewController    | CentreRegistrationControl                                        | UC-16                            |
-| IdentityGateway           | IdentityGateway interface       | OidcIdentityGateway / SupabaseIdentityGateway                    | UC-01/02/10/15                   |
-| PlacesGateway             | PlacesGateway interface         | GooglePlacesGateway                                              | UC-03/04/07/09                   |
-| RoutingGateway            | RoutingGateway interface        | GoogleRoutingGateway                                             | UC-07a/13                        |
+| Lab 2 boundary            | HTTP boundary class           | Named control collaboration                                      | Use cases                        |
+| ------------------------- | ----------------------------- | ---------------------------------------------------------------- | -------------------------------- |
+| AccountAccessView         | AccountAccessBoundary         | AccountControl; IdentityGateway                                  | UC-01, UC-02, UC-10 signup entry |
+| DiscoveryView             | DiscoveryBoundary             | DiscoveryControl; PlacesGateway                                  | UC-03, UC-04                     |
+| ChildProfileView          | ChildProfileBoundary          | ChildProfileControl; AccountControl                              | UC-05                            |
+| SearchPreferencesView     | SearchPreferencesBoundary     | PreferenceControl; MatchingControl for confirmed mode changes    | UC-06                            |
+| MatchResultsView          | MatchResultsBoundary          | MatchingControl → TravelControl; DiscoveryControl                | UC-07, UC-07a, UC-07b, UC-14     |
+| ShortlistComparisonView   | ShortlistComparisonBoundary   | ShortlistControl → MatchingControl, TravelControl                | UC-08, UC-09, UC-13              |
+| CentreWorkspaceView       | CentreWorkspaceBoundary       | CentreRegistrationControl; CentreProfileControl                  | UC-10, UC-11                     |
+| ConversationView          | ConversationBoundary          | ConversationControl; AccountControl                              | UC-12                            |
+| AccountAdministrationView | AccountAdministrationBoundary | AccountControl; CentreRegistrationControl for transfer proposals | UC-15                            |
+| RegistrationReviewView    | RegistrationReviewBoundary    | CentreRegistrationControl                                        | UC-16                            |
+| IdentityGateway           | IdentityGateway interface     | OidcIdentityGateway / SupabaseIdentityGateway                    | UC-01/02/10/15                   |
+| PlacesGateway             | PlacesGateway interface       | GooglePlacesGateway                                              | UC-03/04/07/09                   |
+| RoutingGateway            | RoutingGateway interface      | GoogleRoutingGateway                                             | UC-07a/13                        |
 
-Controller classes provide API operations for the eventual screens; they do not pretend the frontend view objects have already been implemented. Request-specific actor/context objects are passed to methods rather than stored as shared controller instance state. That avoids one user's state leaking into another request.
+Boundary classes provide API operations for the eventual screens; they do not pretend the frontend view objects have already been implemented. Request-specific actor/context objects are passed to methods rather than stored as shared boundary instance state. That avoids one user's state leaking into another request.
+
+## Boundary, control and entity terminology
+
+A boundary is an interaction point with an actor or an external system, not necessarily a TypeScript `interface` declaration. React pages provide the visual boundary; the Express `*Boundary` classes provide the server-side HTTP boundary. They decode requests, validate input, invoke controls and serialize responses. Controls own use-case decisions and coordinate transactions. Entity records such as `Account`, `ChildProfile` and `Preferences` represent domain objects; PostgreSQL stores their persistent state through repositories.
+
+The tutorial's four layers distinguish Presentation, Business App Logic, Business Object and Persistent Data. This implementation follows the boundary-to-control direction, but represents business objects as TypeScript interfaces/records rather than concrete entity classes with methods. Interfaces disappear at runtime; they are not ORM objects. Repositories and the database adapter are persistence infrastructure, not substitutes for domain entities. Some controls operate on SQL directly inside transactions, so this is not a strict four-layer entity-class implementation. A separate entity-layer refactor would be required if that concrete class structure is a submission requirement.
+
+Naming changes do not alter HTTP paths, payloads, token checks, stakeholder permissions or database migrations. For example, `ChildProfileBoundary → ChildProfileControl → ParentRepository → PostgreSQL` handles child-profile operations using the `ChildProfile` entity record.
 
 ## Class responsibilities and design patterns
 
@@ -63,7 +73,7 @@ These names are the actual code collaborations, suitable for tracing or a debugg
 ```mermaid
 sequenceDiagram
   actor Admin
-  participant Boundary as RegistrationReviewController
+  participant Boundary as RegistrationReviewBoundary
   participant Control as CentreRegistrationControl
   participant Auth as AccountControl
   participant UoW as PostgresDatabase
@@ -87,7 +97,7 @@ sequenceDiagram
   Boundary-->>Admin: Accepted decision
 ```
 
-Matching follows `MatchResultsController → MatchingControl.findMatches → PreferenceControl.context → DiscoveryControl.searchPublicCentres → MatchingControl.evaluateCandidate → TravelControl.computeTravel → RoutingGateway → MatchingControl.rankResults`. Without origin, TravelControl returns without a provider call. Message sending follows `ConversationController → ConversationControl.sendMessage → participant/current-status checks → idempotency lookup → message insert/conversation update → commit`.
+Matching follows `MatchResultsBoundary → MatchingControl.findMatches → PreferenceControl.context → DiscoveryControl.searchPublicCentres → MatchingControl.evaluateCandidate → TravelControl.computeTravel → RoutingGateway → MatchingControl.rankResults`. Without origin, TravelControl returns without a provider call. Message sending follows `ConversationBoundary → ConversationControl.sendMessage → participant/current-status checks → idempotency lookup → message insert/conversation update → commit`.
 
 ## Requirements-to-tests traceability
 

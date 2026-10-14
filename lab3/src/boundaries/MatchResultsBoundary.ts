@@ -3,12 +3,12 @@ import { z } from "zod";
 import type { AccountControl } from "../controls/AccountControl.js";
 import type { MatchingControl } from "../controls/MatchingControl.js";
 import { searchFilter, uuid } from "../domain/validation.js";
-import { HttpController } from "./HttpController.js";
+import { HttpBoundary } from "./HttpBoundary.js";
 
 /** MatchResultsView → MatchingControl (UC-07 and automatic UC-14). */
-export class MatchResultsController extends HttpController {
+export class MatchResultsBoundary extends HttpBoundary {
   /**
-   * Construct MatchResultsController with accounts, matching.
+   * Construct MatchResultsBoundary with accounts, matching.
    *
    * Retain injected controls/gateways; request handlers below perform HTTP validation
    * and delegate business rules. Construction itself does not authenticate a user or

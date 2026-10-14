@@ -9,7 +9,7 @@ import { OidcIdentityGateway } from "../src/gateways/OidcIdentityGateway.js";
 import type { IdentityGateway } from "../src/gateways/ports.js";
 import { AppError } from "../src/domain/errors.js";
 import express from "express";
-import { AccountAccessController } from "../src/boundaries/AccountAccessController.js";
+import { AccountAccessBoundary } from "../src/boundaries/AccountAccessBoundary.js";
 import type { AccountControl } from "../src/controls/AccountControl.js";
 
 describe("OIDC external boundary verifies signatures, client, issuer and PKCE", () => {
@@ -172,11 +172,8 @@ describe("OIDC external boundary verifies signatures, client, issuer and PKCE", 
 
   it("returns OIDC API credentials without the retired test-page cookie or redirect", async () => {
     const app = express();
-    const controller = new AccountAccessController(
-      {} as AccountControl,
-      gateway,
-    );
-    app.use("/auth", controller.register());
+    const boundary = new AccountAccessBoundary({} as AccountControl, gateway);
+    app.use("/auth", boundary.register());
     const browserServer = app.listen(0, "127.0.0.1");
     await once(browserServer, "listening");
     const browserBase = `http://127.0.0.1:${(browserServer.address() as AddressInfo).port}`;

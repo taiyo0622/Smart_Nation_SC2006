@@ -9,12 +9,12 @@ import {
   registrationData,
   uuid,
 } from "../domain/validation.js";
-import { HttpController } from "./HttpController.js";
+import { HttpBoundary } from "./HttpBoundary.js";
 
 /** CentreWorkspaceView → registration/profile controls (UC-10/11). */
-export class CentreWorkspaceController extends HttpController {
+export class CentreWorkspaceBoundary extends HttpBoundary {
   /**
-   * Construct CentreWorkspaceController with accounts, registrations, profiles.
+   * Construct CentreWorkspaceBoundary with accounts, registrations, profiles.
    *
    * Retain injected controls/gateways; request handlers below perform HTTP validation
    * and delegate business rules. Construction itself does not authenticate a user or

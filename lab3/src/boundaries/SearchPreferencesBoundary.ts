@@ -5,12 +5,12 @@ import type { PreferenceControl } from "../controls/PreferenceControl.js";
 import type { MatchingControl } from "../controls/MatchingControl.js";
 import { modes, priorities } from "../domain/types.js";
 import { preferenceData, searchFilter } from "../domain/validation.js";
-import { HttpController } from "./HttpController.js";
+import { HttpBoundary } from "./HttpBoundary.js";
 
 /** SearchPreferencesView → PreferenceControl (UC-06), with explicit primary-mode confirmation. */
-export class SearchPreferencesController extends HttpController {
+export class SearchPreferencesBoundary extends HttpBoundary {
   /**
-   * Construct SearchPreferencesController with accounts, preferences, matching.
+   * Construct SearchPreferencesBoundary with accounts, preferences, matching.
    *
    * Retain injected controls/gateways; request handlers below perform HTTP validation
    * and delegate business rules. Construction itself does not authenticate a user or

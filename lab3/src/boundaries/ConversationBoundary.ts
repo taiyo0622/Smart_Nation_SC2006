@@ -3,12 +3,12 @@ import { z } from "zod";
 import type { AccountControl } from "../controls/AccountControl.js";
 import type { ConversationControl } from "../controls/ConversationControl.js";
 import { messageData, pageData, uuid } from "../domain/validation.js";
-import { HttpController } from "./HttpController.js";
+import { HttpBoundary } from "./HttpBoundary.js";
 
 /** ConversationView → ConversationControl (UC-12), without administrator content access. */
-export class ConversationController extends HttpController {
+export class ConversationBoundary extends HttpBoundary {
   /**
-   * Construct ConversationController with accounts, conversations.
+   * Construct ConversationBoundary with accounts, conversations.
    *
    * Retain injected controls/gateways; request handlers below perform HTTP validation
    * and delegate business rules. Construction itself does not authenticate a user or

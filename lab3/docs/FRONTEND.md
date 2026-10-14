@@ -60,7 +60,7 @@ Frontend signup supplies its own `emailRedirectTo`; the retired `AUTH_EMAIL_REDI
 
 Discovery uses a map-first, near-full-width canvas with OneMap's official full-colour Default basemap. Filters are collapsed by default behind the floating Filters button. The non-modal popover supports Close, Escape (restoring trigger focus), and outside-click dismissal; closing it preserves drafts in `DiscoveryContext`. Address candidates are selected inside the same panel. Only popover visibility is local component state; shared filters and boundaries remain provider-owned. Desktop and small-screen layouts keep map controls and OneMap attribution visible, with reduced-motion support for the popover animation.
 
-Existing server credential: `MAP_API_TOKEN` (also accepts `ONEMAP_TOKEN`). Leave it encrypted with dotenvx. It is sent only in an Authorization header to `https://www.onemap.gov.sg`; renew an expired token yourself in the server environment.
+Server credentials: `ONE_MAP_ACC_EMAIL` and `ONE_MAP_ACC_PASSWORD`, encrypted with dotenvx. The backend obtains and caches OneMap tokens automatically; renews on the next upstream request within five minutes of expiry; and retries once after token rejection. Tokens are sent only in an Authorization header to `https://www.onemap.gov.sg`. `MAP_API_TOKEN` (also accepts `ONEMAP_TOKEN`) remains a manually managed fallback only when account credentials are absent. No OneMap credentials belong in frontend environment variables. See [token renewal](ONEMAP_AUTH.md).
 
 Public, rate-limited proxy endpoints:
 

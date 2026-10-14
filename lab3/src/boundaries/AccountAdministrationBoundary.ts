@@ -11,12 +11,12 @@ import {
   registrationData,
   uuid,
 } from "../domain/validation.js";
-import { HttpController } from "./HttpController.js";
+import { HttpBoundary } from "./HttpBoundary.js";
 
 /** AccountAdministrationView → AccountControl (UC-15). Ownership transfer remains reviewable. */
-export class AccountAdministrationController extends HttpController {
+export class AccountAdministrationBoundary extends HttpBoundary {
   /**
-   * Construct AccountAdministrationController with accounts, registrations.
+   * Construct AccountAdministrationBoundary with accounts, registrations.
    *
    * Retain injected controls/gateways; request handlers below perform HTTP validation
    * and delegate business rules. Construction itself does not authenticate a user or

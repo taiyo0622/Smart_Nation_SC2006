@@ -3,12 +3,12 @@ import { z } from "zod";
 import type { AccountControl } from "../controls/AccountControl.js";
 import type { ChildProfileControl } from "../controls/ChildProfileControl.js";
 import { childData } from "../domain/validation.js";
-import { HttpController } from "./HttpController.js";
+import { HttpBoundary } from "./HttpBoundary.js";
 
 /** ChildProfileView → ChildProfileControl (UC-05). */
-export class ChildProfileController extends HttpController {
+export class ChildProfileBoundary extends HttpBoundary {
   /**
-   * Construct ChildProfileController with accounts, children.
+   * Construct ChildProfileBoundary with accounts, children.
    *
    * Retain injected controls/gateways; request handlers below perform HTTP validation
    * and delegate business rules. Construction itself does not authenticate a user or

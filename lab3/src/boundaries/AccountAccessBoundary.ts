@@ -4,12 +4,12 @@ import type { AccountControl } from "../controls/AccountControl.js";
 import { requireCondition } from "../domain/errors.js";
 import type { OidcIdentityGateway } from "../gateways/OidcIdentityGateway.js";
 import { accountRegistration } from "../domain/validation.js";
-import { HttpController } from "./HttpController.js";
+import { HttpBoundary } from "./HttpBoundary.js";
 
 /** AccountAccessView → AccountControl (UC-01/02 and centre signup entry UC-10). */
-export class AccountAccessController extends HttpController {
+export class AccountAccessBoundary extends HttpBoundary {
   /**
-   * Construct AccountAccessController with accounts, oidc.
+   * Construct AccountAccessBoundary with accounts, oidc.
    *
    * Retain injected controls/gateways; request handlers below perform HTTP validation
    * and delegate business rules. Construction itself does not authenticate a user or

@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  OneMapTokenProvider,
+  type OneMapCredentials,
+} from "./OneMapTokenProvider.js";
 import { AppError, requireCondition } from "../domain/errors.js";
 import { regionForPlanningArea } from "../domain/planningRegions.js";
 import type { Coordinate, Region } from "../domain/types.js";
@@ -36,6 +40,7 @@ const searchSchema = z.object({
 
 /** Server-only adapter: fixed upstream host, bearer header, bounded requests/cache. */
 export class OneMapGateway implements MapsGateway {
+  private readonly tokens: OneMapTokenProvider;
   private boundaries: {
     expires: number;
     value: RegionBoundaryCollection;
@@ -46,78 +51,112 @@ export class OneMapGateway implements MapsGateway {
     { expires: number; value: unknown }
   >();
 
-  /** Inject a token and fetch adapter so tests never need credentials or live services. */
+  /** Inject server authentication and transport; construction makes no provider call. */
   constructor(
-    private readonly token: string,
+    token: string,
     private readonly request: typeof fetch = fetch,
-  ) {}
+    credentials: OneMapCredentials = {},
+    now: () => number = Date.now,
+  ) {
+    this.tokens = new OneMapTokenProvider(token, credentials, request, now);
+  }
 
   /**
    * Send only validated parameters to OneMap; never expose its raw error body.
    * Cache successful public responses only, with a hard size limit. The token does
-   * not enter URLs, response data, browser config or logs. No automatic account login.
+   * not enter URLs, response data, browser config or logs. Renew on demand before
+   * expiry; retry once after HTTP or JSON token rejection, never loop on outages.
    */
   private async get(
     path: string,
     query: Record<string, string>,
     ttl: number,
   ): Promise<unknown> {
-    requireCondition(
-      this.token,
-      503,
-      "ONEMAP_NOT_CONFIGURED",
-      "Configure MAP_API_TOKEN on the server",
-    );
     const url = new URL(path, "https://www.onemap.gov.sg");
     url.search = new URLSearchParams(query).toString();
     const key = url.toString();
     const cached = this.cache.get(key);
     if (cached && cached.expires > Date.now()) return cached.value;
     try {
-      const response = await this.request(url, {
-        headers: {
-          Authorization: `Bearer ${this.token.replace(/^Bearer\s+/i, "")}`,
-        },
-        signal: AbortSignal.timeout(8000),
-        redirect: "error",
-      });
-      if (!response.ok)
-        throw new AppError(
+      let token = await this.tokens.getToken();
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const response = await this.request(url, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          signal: AbortSignal.timeout(8000),
+          redirect: "error",
+        });
+        if (response.status === 401 || response.status === 403) {
+          if (attempt === 0) {
+            token = await this.tokens.getToken(token);
+            continue;
+          }
+          throw new AppError(
+            503,
+            "ONEMAP_TOKEN_REJECTED",
+            "OneMap rejected the renewed server token; retry or check account access",
+          );
+        }
+        if (!response.ok)
+          throw new AppError(
+            503,
+            "ONEMAP_UNAVAILABLE",
+            "OneMap is unavailable; retain your filters and retry",
+          );
+        // Strip unneeded fields (including returned GeoJSON) before caching anything.
+        const boundary = path.endsWith("getAllPlanningarea");
+        const payload = boundary ? await response.text() : null;
+        requireCondition(
+          payload === null || payload.length <= 8000000,
           503,
-          response.status === 401 || response.status === 403
-            ? "ONEMAP_TOKEN_REJECTED"
-            : "ONEMAP_UNAVAILABLE",
-          response.status === 401 || response.status === 403
-            ? "OneMap rejected the server token; renew it in your encrypted environment"
-            : "OneMap is unavailable; retain your filters and retry",
+          "ONEMAP_INVALID_RESPONSE",
+          "OneMap returned oversized boundary data",
         );
-      // Strip unneeded fields (including returned GeoJSON) before caching anything.
-      const boundary = path.endsWith("getAllPlanningarea");
-      const payload = boundary ? await response.text() : null;
-      requireCondition(
-        payload === null || payload.length <= 8000000,
+        const raw: unknown =
+          payload === null ? await response.json() : JSON.parse(payload);
+        // Some OneMap endpoints report authentication errors in HTTP 200 JSON bodies.
+        const tokenError =
+          typeof raw === "object" &&
+          raw !== null &&
+          "error" in raw &&
+          typeof raw.error === "string" &&
+          /token.*(expired|invalid|missing|rejected)|authentication.*(failed|expired|invalid)/i.test(
+            raw.error,
+          );
+        if (tokenError) {
+          if (attempt === 0) {
+            token = await this.tokens.getToken(token);
+            continue;
+          }
+          throw new AppError(
+            503,
+            "ONEMAP_TOKEN_REJECTED",
+            "OneMap rejected the renewed server token; retry or check account access",
+          );
+        }
+        const parsed = boundary
+          ? planningBoundarySchema.safeParse(raw)
+          : path.endsWith("getPlanningarea")
+            ? areaSchema.safeParse(raw)
+            : searchSchema.safeParse(raw);
+        requireCondition(
+          parsed.success,
+          503,
+          "ONEMAP_INVALID_RESPONSE",
+          "OneMap returned an unexpected response",
+        );
+        const value: unknown = parsed.data;
+        if (this.cache.size >= 500)
+          this.cache.delete(this.cache.keys().next().value!);
+        if (ttl > 0) this.cache.set(key, { expires: Date.now() + ttl, value });
+        return value;
+      }
+      throw new AppError(
         503,
-        "ONEMAP_INVALID_RESPONSE",
-        "OneMap returned oversized boundary data",
+        "ONEMAP_TOKEN_REJECTED",
+        "OneMap token renewal did not restore access",
       );
-      const raw: unknown =
-        payload === null ? await response.json() : JSON.parse(payload);
-      const parsed = boundary
-        ? planningBoundarySchema.safeParse(raw)
-        : path.endsWith("getPlanningarea")
-          ? areaSchema.safeParse(raw)
-          : searchSchema.safeParse(raw);
-      requireCondition(
-        parsed.success,
-        503,
-        "ONEMAP_INVALID_RESPONSE",
-        "OneMap returned an unexpected response",
-      );
-      const value: unknown = parsed.data;
-      if (this.cache.size >= 500)
-        this.cache.delete(this.cache.keys().next().value!);
-      if (ttl > 0) this.cache.set(key, { expires: Date.now() + ttl, value });
-      return value;
     } catch (error) {
       if (error instanceof AppError) throw error;
       throw new AppError(

@@ -3,8 +3,8 @@ import { z } from "zod";
 import type { MapsGateway } from "../gateways/OneMapGateway.js";
 import { requireCondition } from "../domain/errors.js";
 
-/** MapBrowseView → MapController → OneMapGateway; these geographic reads are public. */
-export class MapController {
+/** MapBrowseView → MapBoundary → OneMapGateway; these geographic reads are public. */
+export class MapBoundary {
   /** Retain the injected adapter; constructing a boundary makes no external call. */
   constructor(private readonly maps: MapsGateway) {}
 

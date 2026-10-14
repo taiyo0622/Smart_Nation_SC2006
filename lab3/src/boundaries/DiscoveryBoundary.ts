@@ -4,9 +4,9 @@ import type { DiscoveryControl } from "../controls/DiscoveryControl.js";
 import { searchFilter, uuid } from "../domain/validation.js";
 
 /** DiscoveryView → DiscoveryControl. Public requests contain only transient filters. */
-export class DiscoveryController {
+export class DiscoveryBoundary {
   /**
-   * Construct DiscoveryController with discovery.
+   * Construct DiscoveryBoundary with discovery.
    *
    * Retain injected controls/gateways; request handlers below perform HTTP validation
    * and delegate business rules. Construction itself does not authenticate a user or
