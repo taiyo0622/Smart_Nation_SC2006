@@ -101,6 +101,8 @@ enum Level {
   S3
   S4
   S5
+  JC1
+  JC2
 
   @@map("academic_level")
 }
@@ -204,6 +206,7 @@ model SearchPreferences {
   childId              String             @unique(map: "search_preferences_child_id_key") @map("child_id") @db.Uuid
   subject              Subject
   budget               Int
+  budgetUnit           String @default("MONTHLY") @map("budget_unit") @db.VarChar(16)
   preferredRegions     Region[]           @map("preferred_regions")
   originAddress        String?            @map("origin_address") @db.VarChar(500)
   originLatitude       Decimal?           @map("origin_latitude") @db.Decimal(9, 6)
@@ -253,6 +256,7 @@ model TuitionCentre {
   levelsOffered                 Level[]        @map("levels_offered")
   subjectsOffered               Subject[]      @map("subjects_offered")
   feePerMonth                   Int?           @map("fee_per_month")
+  offerings                     Json           @default("[]") @db.JsonB
   offeringSource                OfferingSource @map("offering_source")
   isPublic                      Boolean        @default(false) @map("is_public")
   currentApprovedRegistrationId String?        @unique(map: "tuition_centres_current_approved_registration_id_key") @map("current_approved_registration_id") @db.Uuid
@@ -280,10 +284,11 @@ model Session {
   endTime   DateTime @map("end_time") @db.Time(0)
   subject   Subject
   level     Level
+  tutoringType String? @map("tutoring_type") @db.VarChar(16)
 
   centre TuitionCentre @relation(fields: [centreId], references: [centreId], onDelete: Restrict)
 
-  @@unique([centreId, day, startTime, endTime, subject, level], map: "sessions_offering_key")
+  @@unique([centreId, day, startTime, endTime, subject, level, tutoringType], map: "sessions_offering_key")
   @@index([centreId, subject, level], map: "sessions_centre_subject_level_idx")
   @@map("sessions")
 }

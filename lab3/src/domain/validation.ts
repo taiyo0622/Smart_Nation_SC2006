@@ -35,7 +35,8 @@ export const childData = z.strictObject({
 export const preferenceData = z
   .strictObject({
     subject: z.enum(subjects),
-    budget: z.number().int().min(50).max(2000),
+    budget: z.number().int().min(1).max(2000),
+    budgetUnit: z.enum(["HOURLY", "MONTHLY"]).default("MONTHLY"),
     preferredRegions: set(z.enum(regions), 1, 5),
     availabilitySlots: z.array(slot).min(1).max(50),
     origin: z
@@ -56,6 +57,12 @@ export const preferenceData = z
     rankingPriorities: set(z.enum(priorities), 1, 3).optional(),
   })
   .superRefine((v, ctx) => {
+    if (v.budgetUnit === "MONTHLY" && v.budget < 50)
+      ctx.addIssue({
+        code: "custom",
+        path: ["budget"],
+        message: "Legacy monthly budgets must be at least S$50",
+      });
     if (!v.comparisonModes.includes(v.primaryTransportMode))
       ctx.addIssue({
         code: "custom",
@@ -95,6 +102,7 @@ export const searchFilter = z.strictObject({
 });
 export const sessionData = z
   .strictObject({
+    tutoringType: z.enum(["GROUP", "INDIVIDUAL"]).optional(),
     day: z.enum(days),
     startTime: time,
     endTime: time,
@@ -105,30 +113,144 @@ export const sessionData = z
     message: "End must be after start",
     path: ["endTime"],
   });
-export const profileData = z
-  .strictObject({
-    placeId: text(255).nullable().optional(),
-    businessIdentifier: text(100),
-    name: text(160),
-    address: text(500),
-    postalCode: z.string().regex(/^\d{6}$/),
-    latitude: coordinate.shape.latitude,
-    longitude: coordinate.shape.longitude,
-    contactEmail: z.email().max(320),
-    phoneNumber: text(32),
-    description: z.string().trim().max(5000).optional(),
-    openingHours: z.record(z.string(), z.unknown()).optional(),
-    region: z.enum(regions),
-    levelsOffered: set(z.enum(levels), 1, 11),
-    subjectsOffered: set(z.enum(subjects), 1, 13),
-    feePerMonth: z.number().int().nonnegative(),
-    sessions: z.array(sessionData).min(1).max(100),
+// Old drafts/submissions can contain obsolete exam metadata. Discard only that
+// key before strict validation; do not mutate historical JSON or relax other fields.
+export const offeringData = z.preprocess(
+  (input) => {
+    if (input && typeof input === "object" && !Array.isArray(input)) {
+      const { exam: _obsolete, ...lesson } = input as Record<string, unknown>;
+      return lesson;
+    }
+    return input;
+  },
+  z.strictObject({
+    subject: z.enum(subjects),
+    level: z.enum(levels),
+    tutoringType: z.enum(["GROUP", "INDIVIDUAL"]),
+    hourlyRate: z
+      .number()
+      .finite()
+      .min(0)
+      .max(10000)
+      .refine(
+        (value) => Math.abs(value * 100 - Math.round(value * 100)) < 0.000001,
+        "Use no more than two decimal places",
+      )
+      .nullable(),
+    feeComments: z.string().trim().max(2000).optional(),
+  }),
+);
+const profileBase = z.strictObject({
+  placeId: text(255).nullable().optional(),
+  businessIdentifier: text(100),
+  name: text(160),
+  address: text(500),
+  postalCode: z.string().regex(/^\d{6}$/),
+  latitude: coordinate.shape.latitude,
+  longitude: coordinate.shape.longitude,
+  contactEmail: z.email().max(320),
+  phoneNumber: text(32),
+  description: z.string().trim().max(5000).optional(),
+  openingHours: z.record(z.string(), z.unknown()).optional(),
+  region: z.enum(regions),
+  levelsOffered: set(z.enum(levels), 0, levels.length).default([]),
+  subjectsOffered: set(z.enum(subjects), 0, 13).default([]),
+  feePerMonth: z.number().int().nonnegative().optional(),
+  offerings: z
+    .array(offeringData)
+    .min(1)
+    .max(levels.length * subjects.length * 2)
+    .optional(),
+  sessions: z.array(sessionData).min(1).max(100),
+});
+/** Identity-only registration projection. Historical full snapshots can be read
+ * through this projection without rewriting them or validating unrelated lessons. */
+export const centreDetailsData = profileBase
+  .pick({
+    placeId: true,
+    name: true,
+    businessIdentifier: true,
+    address: true,
+    postalCode: true,
+    latitude: true,
+    longitude: true,
+    region: true,
+    contactEmail: true,
+    phoneNumber: true,
+    description: true,
+    openingHours: true,
   })
-  .superRefine((v, ctx) =>
+  .strip();
+/** New details writes reject lesson/protected fields; incomplete private drafts are valid. */
+export const centreDetailsDraftData = centreDetailsData.strict().partial();
+
+export const profileData = profileBase
+  .superRefine((v, ctx) => {
+    const offeredLevels = v.offerings
+      ? [...new Set(v.offerings.map((o) => o.level))]
+      : v.levelsOffered;
+    const offeredSubjects = v.offerings
+      ? [...new Set(v.offerings.map((o) => o.subject))]
+      : v.subjectsOffered;
+    if (!offeredLevels.length)
+      ctx.addIssue({
+        code: "custom",
+        path: ["levelsOffered"],
+        message: "Add at least one level",
+      });
+    if (!offeredSubjects.length)
+      ctx.addIssue({
+        code: "custom",
+        path: ["subjectsOffered"],
+        message: "Add at least one subject",
+      });
+    if (!v.offerings && v.feePerMonth === undefined)
+      ctx.addIssue({
+        code: "custom",
+        path: ["offerings"],
+        message: "Add subject-level hourly fees",
+      });
+    v.offerings?.forEach((o, i) => {
+      if (o.hourlyRate === null)
+        ctx.addIssue({
+          code: "custom",
+          path: ["offerings", i, "hourlyRate"],
+          message: "Enter the hourly fee",
+        });
+      if (
+        v
+          .offerings!.slice(0, i)
+          .some(
+            (other) =>
+              other.subject === o.subject &&
+              other.level === o.level &&
+              other.tutoringType === o.tutoringType,
+          )
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["offerings", i],
+          message:
+            "This subject, level and tutoring format is already configured",
+        });
+      if (
+        !v.sessions.some(
+          (s) =>
+            s.subject === o.subject &&
+            s.level === o.level &&
+            s.tutoringType === o.tutoringType,
+        )
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["offerings", i],
+          message: "Add a lesson time for this offering",
+        });
+    });
     v.sessions.forEach((s, i) => {
       if (
-        !v.levelsOffered.includes(s.level) ||
-        !v.subjectsOffered.includes(s.subject)
+        !offeredLevels.includes(s.level) ||
+        !offeredSubjects.includes(s.subject)
       )
         ctx.addIssue({
           code: "custom",
@@ -145,10 +267,65 @@ export const profileData = z
           path: ["sessions", i],
           message: "Duplicate session",
         });
-    }),
-  );
+      if (
+        v.offerings &&
+        !v.offerings.some(
+          (o) =>
+            o.subject === s.subject &&
+            o.level === s.level &&
+            o.tutoringType === s.tutoringType,
+        )
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["sessions", i],
+          message: "Select the tutoring format and fee for this lesson",
+        });
+    });
+  })
+  .transform((v) => ({
+    ...v,
+    levelsOffered: v.offerings
+      ? [...new Set(v.offerings.map((o) => o.level))]
+      : v.levelsOffered,
+    subjectsOffered: v.offerings
+      ? [...new Set(v.offerings.map((o) => o.subject))]
+      : v.subjectsOffered,
+  }));
 // Private drafts accept incomplete fields but reject protected/unknown fields.
-export const draftData = z.strictObject(profileData.shape).partial();
+export const draftData = z
+  .strictObject(profileBase.shape)
+  .partial()
+  .extend({
+    levelsOffered: set(z.enum(levels), 0, levels.length).optional(),
+    subjectsOffered: set(z.enum(subjects), 0, 13).optional(),
+    sessions: z
+      .array(
+        z.strictObject({
+          ...sessionData.shape,
+          startTime: time.or(z.literal("")),
+          endTime: time.or(z.literal("")),
+        }),
+      )
+      .max(100)
+      .optional(),
+  });
+/** Approved owners may keep an incomplete lesson buffer, including an empty list.
+ * Publishing still uses profileData and rejects missing rates/times or the final deletion. */
+export const lessonDraftData = draftData
+  .pick({
+    offerings: true,
+    sessions: true,
+    levelsOffered: true,
+    subjectsOffered: true,
+    feePerMonth: true,
+  })
+  .extend({
+    offerings: z
+      .array(offeringData)
+      .max(levels.length * subjects.length * 2)
+      .optional(),
+  });
 export const registrationData = z.strictObject({
   representativeName: text(160),
   authorityEvidence: text(10000),
@@ -199,6 +376,11 @@ export const pageData = z
     "Supply both before and beforeMessageId for a cursor",
   );
 export type ChildData = z.infer<typeof childData>;
-export type PreferenceData = z.infer<typeof preferenceData>;
+export type PreferenceData = Omit<
+  z.infer<typeof preferenceData>,
+  "budgetUnit"
+> & { budgetUnit?: "HOURLY" | "MONTHLY" };
 export type ProfileData = z.infer<typeof profileData>;
+export type CentreIdentityData = z.infer<typeof centreDetailsData>;
+export type DraftData = z.infer<typeof draftData>;
 export type SearchFilter = z.infer<typeof searchFilter>;

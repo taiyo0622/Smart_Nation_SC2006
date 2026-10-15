@@ -352,7 +352,7 @@ describe("Context-based frontend state", () => {
     await waitFor(() =>
       expect(screen.getByTestId("child").textContent).toBe("none"),
     );
-    expect(screen.getByTestId("budget").textContent).toBe("450");
+    expect(screen.getByTestId("budget").textContent).toBe("50");
     expect(screen.getByTestId("public-filter").textContent).toBe("NORTH_EAST");
   });
   it("saves the official North-East preference through the selected child's endpoint", async () => {

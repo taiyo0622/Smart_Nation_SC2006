@@ -1,6 +1,6 @@
 import { requireCondition } from "../domain/errors.js";
 import type { PlacesSnapshot, TuitionCentre } from "../domain/types.js";
-import type { ProfileData } from "../domain/validation.js";
+import type { CentreIdentityData, ProfileData } from "../domain/validation.js";
 import type { Database } from "./Database.js";
 
 /** Explicit public projection prevents accidental disclosure of evidence or private drafts. */
@@ -13,7 +13,7 @@ export class CentreRepository {
    * caller.
    */
   constructor(public readonly db: Database) {}
-  private select = `SELECT c.*,c.levels_offered::text[] AS levels_offered,c.subjects_offered::text[] AS subjects_offered, (c.is_public AND r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND r.centre_id=c.centre_id AND a.status='ACTIVE' AND a.role='TUITION_CENTRE') IS TRUE AS approved,
+  private select = `SELECT c.*,c.levels_offered::text[] AS levels_offered,c.subjects_offered::text[] AS subjects_offered, (r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND r.centre_id=c.centre_id AND a.status='ACTIVE' AND a.role='TUITION_CENTRE') IS TRUE AS approved,
     COALESCE((SELECT jsonb_agg(s ORDER BY s.day,s.start_time,s.session_id) FROM sessions s WHERE s.centre_id=c.centre_id),'[]'::jsonb) AS sessions
     FROM tuition_centres c LEFT JOIN accounts a ON a.account_id=c.owner_account_id LEFT JOIN centre_registrations r ON r.registration_id=c.current_approved_registration_id`;
   /**
@@ -117,7 +117,7 @@ export class CentreRepository {
     registrationId: string,
   ): Promise<void> {
     await this.db.rows(
-      `UPDATE tuition_centres SET place_id=$2,business_identifier=$3,name=$4,address=$5,postal_code=$6,latitude=$7,longitude=$8,contact_email=$9,phone_number=$10,description=$11,opening_hours=$12,region=$13,levels_offered=$14,subjects_offered=$15,fee_per_month=$16,owner_account_id=$17,current_approved_registration_id=$18,offering_source='CENTRE_MANAGED',is_public=true,published_at=COALESCE(published_at,now()),updated_at=now() WHERE centre_id=$1`,
+      `UPDATE tuition_centres SET place_id=$2,business_identifier=$3,name=$4,address=$5,postal_code=$6,latitude=$7,longitude=$8,contact_email=$9,phone_number=$10,description=$11,opening_hours=$12,region=$13,levels_offered=$14,subjects_offered=$15,fee_per_month=$16,owner_account_id=$17,current_approved_registration_id=$18,offerings=$19,offering_source='CENTRE_MANAGED',is_public=true,published_at=COALESCE(published_at,now()),updated_at=now() WHERE centre_id=$1`,
       [
         id,
         profile.placeId ?? null,
@@ -134,15 +134,16 @@ export class CentreRepository {
         profile.region,
         profile.levelsOffered,
         profile.subjectsOffered,
-        profile.feePerMonth,
+        profile.offerings ? null : (profile.feePerMonth ?? null),
         owner,
         registrationId,
+        JSON.stringify(profile.offerings ?? []),
       ],
     );
     await this.db.rows("DELETE FROM sessions WHERE centre_id=$1", [id]);
     for (const session of profile.sessions)
       await this.db.rows(
-        "INSERT INTO sessions(centre_id,day,start_time,end_time,subject,level) VALUES($1,$2,$3,$4,$5,$6)",
+        "INSERT INTO sessions(centre_id,day,start_time,end_time,subject,level,tutoring_type) VALUES($1,$2,$3,$4,$5,$6,$7)",
         [
           id,
           session.day,
@@ -150,8 +151,41 @@ export class CentreRepository {
           session.endTime,
           session.subject,
           session.level,
+          session.tutoringType ?? null,
         ],
       );
+  }
+
+  /** Apply reviewed identity/ownership without touching lessons or visibility.
+   * New empty centres remain private. Existing imported/public listings and lesson
+   * data survive claims, transfers and identity-change approval. The review control
+   * holds the centre lock and commits this with decision and audit in one transaction. */
+  async approveIdentity(
+    id: string,
+    identity: CentreIdentityData,
+    owner: string,
+    registrationId: string,
+  ): Promise<void> {
+    await this.db.rows(
+      `UPDATE tuition_centres SET place_id=$2,business_identifier=$3,name=$4,address=$5,postal_code=$6,latitude=$7,longitude=$8,contact_email=$9,phone_number=$10,description=$11,opening_hours=$12,region=$13,owner_account_id=$14,current_approved_registration_id=$15,updated_at=now() WHERE centre_id=$1`,
+      [
+        id,
+        identity.placeId ?? null,
+        identity.businessIdentifier,
+        identity.name,
+        identity.address,
+        identity.postalCode,
+        identity.latitude,
+        identity.longitude,
+        identity.contactEmail,
+        identity.phoneNumber,
+        identity.description ?? null,
+        JSON.stringify(identity.openingHours ?? null),
+        identity.region,
+        owner,
+        registrationId,
+      ],
+    );
   }
 
   /**
@@ -161,7 +195,10 @@ export class CentreRepository {
    * pairs. Controls use advisory locking to make the check safe against competing
    * submissions.
    */
-  async duplicate(profile: ProfileData, except: string): Promise<boolean> {
+  async duplicate(
+    profile: CentreIdentityData,
+    except: string,
+  ): Promise<boolean> {
     return (
       (
         await this.db.rows(

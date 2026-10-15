@@ -2,6 +2,12 @@
 
 Non-Docker OOP TypeScript, Node.js, Express and Supabase PostgreSQL backend for the SC2006 Lab 3 implementation.
 
+## Current documents and edit workflow
+
+Latest implemented onboarding: [register centre first, add lessons after approval](docs/CENTRE_ONBOARDING_REVISION.md). Registration is details-only, approved owners manage lessons separately, and a new centre stays hidden until its first complete lesson is published. No new migration is required for this split.
+
+All 29 Lab 2 documents and supporting files have Lab 3 copies, preserving both original folder structures. Start with [the Lab 3 document index](completed-documents-ver-2/README.md) and [agreed requirements revision](docs/REQUIREMENTS_REVISION.md). The earlier technology report is retained in [completed-documents](completed-documents/README.md). The `lab2/` originals are unchanged. Future changes follow the root [WORKFLOW.md](../WORKFLOW.md). The [feature audit](docs/FEATURE_AUDIT.md) records the gaps; [task priorities](docs/TASK_PRIORITIES.md) orders the remaining work and its acceptance criteria. Neither authorises starting all items.
+
 Prisma ORM 6.12 manages the PostgreSQL schema and migration history. The Express runtime continues to use `pg` directly, keeping database access explicit.
 
 The ten HTTP boundary classes map to the Lab 2 boundary responsibility catalogue and call ten named use-case control classes. Start with [the API guide](docs/API.md) for requests/authentication and [the architecture and traceability guide](docs/ARCHITECTURE.md) for class responsibilities, sequences and Lab 3 requirements.
@@ -9,6 +15,10 @@ The ten HTTP boundary classes map to the Lab 2 boundary responsibility catalogue
 The [stakeholder access policy](docs/AUTHORIZATION.md) maps parent, centre and administrator permissions to endpoint families. Access tokens identify the user; current database roles, status, revocation and ownership govern protected requests.
 
 See the [directory guide](docs/DIRECTORY_GUIDE.md) for folder definitions, repositories versus gateways, and the mapping to boundary/control/entity terminology.
+
+The [centre registration guide](docs/CENTRE_REGISTRATION.md) covers private drafts, administrator review, decisions, publication and approved-profile edits. Centre and administrator views are available at `/app/workspace` after sign-in.
+
+The latest [hourly-offerings refinement](docs/HOURLY_OFFERINGS.md) adds OneMap address/region autofill and subject-level Group/Individual hourly fees, preserving old monthly data without automatic conversion.
 
 ## Prerequisites
 

@@ -117,14 +117,16 @@ button:disabled {
   border-bottom: 1px solid var(--border);
 }
 .header-inner {
-  max-width: 1440px;
-  padding: 22px 38px;
-  margin: auto;
+  width: 100%;
+  max-width: none;
+  padding: 22px 28px;
+  margin: 0;
   display: flex;
   gap: 40px;
   align-items: center;
 }
 .brand {
+  flex-shrink: 0;
   font-size: 21px;
   font-weight: 700;
   color: #20394c;
@@ -301,13 +303,26 @@ nav a.active {
   z-index: 500;
 }
 .centre-pin {
+  background: transparent;
+  border: 0;
+}
+.map .onemap-basemap {
+  filter: grayscale(1);
+}
+.centre-pin-shape {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 30px;
+  height: 30px;
+  display: block;
   background: var(--blue);
   border: 3px solid white;
   border-radius: 50% 50% 50% 0;
   transform: rotate(-45deg);
   box-shadow: 0 2px 6px #21355233;
 }
-.centre-pin span {
+.centre-pin-shape > span {
   display: grid;
   place-items: center;
   height: 100%;

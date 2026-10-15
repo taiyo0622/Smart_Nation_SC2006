@@ -1,5 +1,15 @@
 # Backend API
 
+Revision 3.2 implemented: [details-only registration and later lesson publication](CENTRE_ONBOARDING_REVISION.md). Submit/review require identity/contact/geography/authority only. Approval sets identity/ownership without publishing an empty centre. Lesson-draft management and complete profile publication require the current ACTIVE approved owner, even before first public listing.
+
+Current requirements: [Lab 3 copied documents](../completed-documents-ver-2/README.md) and [agreed revision](REQUIREMENTS_REVISION.md). These replace conflicting historical Lab 2 examples without treating unfinished APIs/screens as completed.
+
+## Hourly pricing and address refinement
+
+Centre registration uses OneMap address selection. After approval, offered-lesson management accepts `offerings` entries `{ subject, level, tutoringType: "GROUP" | "INDIVIDUAL", hourlyRate, feeComments? }`. Years include P1–P6, S1–S5 and JC1–JC2; there is no exam-pathway field or inferred exam classification. Legacy `exam` metadata in older lesson JSON is ignored/stripped during validation, including old submitted profiles; unrelated unknown/protected fields are still rejected. Future saves omit the obsolete key without rewriting historical snapshots. Each published session includes its corresponding `tutoringType`. Academic sets are derived from the offering collection. Private lesson drafts may contain a null hourly rate and unfinished time inputs; public lesson publication cannot. Registration snapshots contain no lesson fields. The backend rechecks selected geography before draft persistence; approval remains a separate administrator action.
+
+Preferences accept `budgetUnit: "HOURLY" | "MONTHLY"`. Existing amounts/default legacy API inputs remain MONTHLY; the new frontend explicitly sends HOURLY. Matching returns `fee`, `feeUnit` and `feeComments` for the chosen lesson; `monthlyFee` is NULL in hourly mode. Discovery's `maxFee` filter now means SGD/hour. The legacy `MONTHLY_FEE` ranking identifier remains, with the UI label Fee. See [hourly offerings](HOURLY_OFFERINGS.md) for preservation and unit rules.
+
 `GET /api/maps/boundaries` returns the five dissolved regional GeoJSON MultiPolygon features with `source: "OneMap / URA"` and `year: 2019`. This public, rate-limited endpoint accepts no query parameters. See [region boundary implementation](REGION_BOUNDARIES.md) for live OneMap sourcing, polygon union, caching and validation.
 
 The React frontend at `/app/` uses the bearer APIs and SDK token refresh. See [frontend setup](FRONTEND.md). `/api/config` exposes only public Supabase Auth configuration; `/api/maps/search?q=...` and `/api/maps/region?latitude=...&longitude=...` proxy OneMap without exposing its server token. Search/preference regions now use official URA values: `NORTH`, `NORTH_EAST`, `EAST`, `WEST`, `CENTRAL`; `SOUTH` is no longer a valid input. Region lookup uses OneMap's 2019 planning boundaries and a name-membership table, not local GeoJSON.
@@ -40,9 +50,9 @@ The administrator-bootstrap CLI has been removed. Existing administrator account
 | GET    | `/centres/:id`             | Published local details, Sessions, provenance, effective approval and map link |
 | GET    | `/centres/places/:placeId` | Live provider-only place details                                               |
 
-Search query fields: `latitude`, `longitude` (Singapore defaults), `location` (place name/postal code, resolves through Places), `keyword`, `level`, `subject`, `region`, `maxFee`. Unknown offerings fail explicitly selected offering filters. Private drafts and registration evidence are excluded. Results include `providerState` and recovery information; failed live data does not erase available local offerings. A provider-only result has `placeId`; its transient matching ID is not a saved database reference. Use the place shortlist/claim endpoints to save a reference.
+Search query fields: `latitude`, `longitude` (Singapore defaults), `location` (place name/postal code, resolved through configured OneMap; the legacy injected Places adapter is supported), `keyword`, `level`, `subject`, `region`, `maxFee` (SGD/hour). Unknown offerings fail explicitly selected offering filters. Private drafts and registration evidence are excluded. Results include `providerState` and recovery information; failed live data does not erase available local offerings. A provider-only result has `placeId`; its transient matching ID is not a saved database reference. The backend supports explicit reference-saving operations; the new frontend does not add a Google claim/verification flow.
 
-Configure `GOOGLE_MAPS_API_KEY` with Places API (New) and Routes API enabled. No ratings are persisted as authoritative local values or writable through centre endpoints. Missing credentials leave local/curated discovery usable and live fields explicitly unavailable.
+The pre-existing optional Places/Routes adapters use `GOOGLE_MAPS_API_KEY`. OneMap address/region selection does not require that key. No ratings are persisted as authoritative local values or writable through centre endpoints. Missing Google credentials leave local/curated discovery usable and live fields explicitly unavailable. Google address verification, automatic centre verification and review-text import remain deferred.
 
 ## Parent profiles/preferences/matching (UC-05/06/07/14)
 
@@ -62,7 +72,8 @@ Configure `GOOGLE_MAPS_API_KEY` with Places API (New) and Routes API enabled. No
 ```json
 {
   "subject": "MATHEMATICS",
-  "budget": 300,
+  "budget": 50,
+  "budgetUnit": "HOURLY",
   "preferredRegions": ["CENTRAL", "EAST"],
   "availabilitySlots": [
     { "day": "MONDAY", "startTime": "14:00", "endTime": "18:00" }
@@ -81,6 +92,8 @@ Configure `GOOGLE_MAPS_API_KEY` with Places API (New) and Routes API enabled. No
 ```
 
 For no-travel matching use `origin: null` and omit ranking priorities to get `MONTHLY_FEE`. Omitted priorities with an origin default to `TRAVEL_TIME, MONTHLY_FEE`. Comparison modes default to `PUBLIC_TRANSPORT, CAR, BUS`. `DELETE /children/:id/preferences/origin` atomically removes the origin/travel constraints and TRAVEL_TIME ranking, retains other priorities (or MONTHLY_FEE if none remain), and returns fresh matching. It accepts an optional search-area query. In full preference saves, explicitly supplied priorities must be valid for the supplied origin. Priority-only updates preserve classified results; changing actual matching constraints makes them stale. Result sets are private to the account/child, retained in bounded memory for ten minutes, and invalidated by changed matching context or offerings; expiry/restart returns `RESULTS_STALE` and requires fresh matching.
+
+The frontend's [T01 save/recovery contract](PREFERENCE_RANKING.md) uses priority PATCH plus cached rank for ordering-only saves. Removing origin in the editor remains an unsaved draft change until Save; an aggregate PUT applies it with any other edits. A successful priority save followed by RESULTS_STALE must not silently trigger fresh classification.
 
 Failure categories follow the dictionary exactly: TIME_SLOT_UNAVAILABLE, LEVEL_NOT_OFFERED, SUBJECT_NOT_OFFERED, REGION_NOT_PREFERRED, OVER_BUDGET, TRAVEL_TIME_EXCEEDED, TRAVEL_TIME_UNAVAILABLE. Every condition must pass for one Session. Provider-only candidates without timetable data fail at the time-slot stage. Matches/non-matches rank separately; unknown values sort last and centre ID breaks ties.
 
@@ -105,7 +118,8 @@ The reference occurrence is the next lesson occurrence in Asia/Singapore. The Go
 | ------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/workspace`                               | Centre representative; own drafts/listings/applications                                                                   |
 | POST   | `/workspace/drafts`                        | Centre; `{ "profile": { ... } }` for a new target; optional `centreId` or provider `placeId` to claim an existing listing |
-| PUT    | `/workspace/:centreId/draft`               | Centre; incomplete editable profile shape                                                                                 |
+| PUT    | `/workspace/:centreId/draft`               | Centre; incomplete identity/contact/geography fields only; lesson/protected fields rejected                               |
+| PUT    | `/workspace/:centreId/lessons/draft`       | Current ACTIVE approved owner; private partial offerings/Sessions/academic sets/legacy fee only; empty buffers allowed    |
 | POST   | `/workspace/:centreId/submit`              | Centre; `{ "representativeName": "Alex", "authorityEvidence": "Authority evidence/reference" }`                           |
 | GET    | `/workspace/registrations/:registrationId` | Centre; own snapshot, decision and own history                                                                            |
 | PUT    | `/workspace/:centreId/profile`             | Approved active owner; complete shape, unchanged reviewed identity                                                        |
@@ -113,7 +127,7 @@ The reference occurrence is the next lesson occurrence in Asia/Singapore. The Go
 | GET    | `/admin/registrations/:id`                 | Administrator; evidence and decision history                                                                              |
 | POST   | `/admin/registrations/:id/decision`        | Administrator; `{ "decision": "APPROVED", "reason": "Reviewed evidence", "version": 1 }`                                  |
 
-Complete profile example (required before submission/publication):
+Illustrative complete hourly profile shape (required for publication only, not registration). In a real request, use the address, postal code and coordinates returned by an explicitly selected OneMap result; these example coordinates are not a substitute for that selection. The server rechecks geography and derives the official region. No real centre is represented by this example.
 
 ```json
 {
@@ -130,20 +144,29 @@ Complete profile example (required before submission/publication):
   "region": "CENTRAL",
   "levelsOffered": ["P3"],
   "subjectsOffered": ["MATHEMATICS"],
-  "feePerMonth": 200,
+  "offerings": [
+    {
+      "subject": "MATHEMATICS",
+      "level": "P3",
+      "tutoringType": "GROUP",
+      "hourlyRate": 40,
+      "feeComments": "Minimum 2 hours per session."
+    }
+  ],
   "sessions": [
     {
       "day": "MONDAY",
       "startTime": "15:00",
       "endTime": "16:00",
       "level": "P3",
-      "subject": "MATHEMATICS"
+      "subject": "MATHEMATICS",
+      "tutoringType": "GROUP"
     }
   ]
 }
 ```
 
-`placeId` is optional/null for centres with no provider listing. Submitting a claim draft must include the target's provider placeId. Protected ownership/approval/rating fields are rejected. Sessions must use offered levels/subjects. Business identity, name, placeId or physical address/location changes go through draft + submission + a new review; published contact/fee/timetable edits can save immediately. Later draft edits never alter pending snapshots. One pending application per centre; denial retains earlier publication and resubmission preserves decision history. A version or expected-owner conflict rejects the whole review. Approval, sessions, ownership and audit commit together.
+The complete example above is for approved-owner `PUT /workspace/:centreId/profile`, not registration drafts. For `POST /workspace/drafts` and `PUT /workspace/:centreId/draft`, omit `offerings`, `sessions`, `levelsOffered`, `subjectsOffered` and `feePerMonth`. Submit only representative authority to `/submit`; the server copies a complete identity-only snapshot from the saved draft. `placeId` is optional/null for centres with no provider listing; claims retain the existing identifier. Protected ownership/approval/rating fields are rejected. Business identity/name/location changes need a new review. Approval/identity/ownership/audit commit together, preserving existing lessons and visibility. First valid lesson publication separately saves rates/Sessions/public visibility atomically. Private lesson draft changes do not publish or alter immutable submissions. A version/expected-owner conflict rejects review; last-complete-lesson deletion or a failed publication write leaves the previous public state intact.
 
 ## Conversations (UC-12)
 

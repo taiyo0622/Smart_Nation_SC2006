@@ -8,6 +8,7 @@ import { label } from "../api";
 import type { CentreResult } from "../types";
 import { DiscoveryFilters } from "../components/DiscoveryFilters";
 import "../styles.explorer.css";
+import { lowestHourlyRate } from "../../../src/domain/pricing";
 
 export interface CentreCardProps {
   result: CentreResult;
@@ -29,9 +30,11 @@ export function CentreCard({
         <div className="card-meta">
           <span>{distanceKm} km away</span>
           <span>
-            {centre.fee_per_month === null
-              ? "Fee unavailable"
-              : `S$${centre.fee_per_month}/month`}
+            {lowestHourlyRate(centre) !== null
+              ? `From S$${lowestHourlyRate(centre)}/hour`
+              : centre.fee_per_month === null
+                ? "Fee unavailable"
+                : `Legacy S$${centre.fee_per_month}/month`}
           </span>
           <span>
             {snapshot?.rating ? `★ ${snapshot.rating}` : "Rating unavailable"}

@@ -1,0 +1,160 @@
+# Remaining task priorities
+
+Planning baseline: 15 October 2026. Based on the current-working-tree [feature audit](FEATURE_AUDIT.md) and [agreed requirements revision](REQUIREMENTS_REVISION.md). This document orders unfinished work; it does not change requirements or authorise implementation.
+
+Follow [WORKFLOW.md](../../WORKFLOW.md) for every selected cycle: review together → identify and agree documentation differences → complete the documents → implement the agreed scope → verify and close. Preserve the Lab 2 originals. Recheck the implementation when starting a task because this backlog is a dated snapshot.
+
+## How to read the priorities
+
+- **P1 — first:** correctness problems in an existing core flow, or missing required end-to-end workflows.
+- **P2 — next:** remaining completeness and usability gaps. These remain required, not optional.
+- **Release/submission gate:** evidence or deliverables needed before claiming the relevant milestone complete. These run alongside feature cycles, not only after them.
+
+The order below considers dependencies as well as priority. A backend API existing is not the same as a usable screen; an untested integration is not necessarily an unimplemented feature. No new effort estimates, deadlines or owners are assumed.
+
+## Ordered implementation backlog
+
+**T12 implemented locally after documentation approval:** [register first, add lessons after approval](CENTRE_ONBOARDING_REVISION.md). Registration/approval no longer requires lessons; private lesson editing/publication is guarded by current approved ACTIVE ownership. New centres stay hidden until first valid publication. Identity-review preservation, rollback, role/ownership denial and frontend route guards are tested. Other T02–T11 priorities remain separate cycles; no additional scope was implemented.
+
+| Order / ID | Priority | Task                                                 | Current gap                                                               | Dependency                                                                           |
+| ---------- | -------- | ---------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1 / T01    | P1       | Correct preference defaults and ranking-only updates | Partial frontend; dedicated backend operations already exist              | None                                                                                 |
+| 2 / T02    | P1       | Complete matching results and explanations           | Existing results screen omits required context and sections               | T01 for stable result-set handling                                                   |
+| 3 / T03    | P1       | Build Shortlist                                      | Backend exists; frontend workflow missing                                 | Reuse selected-child and matching context                                            |
+| 4 / T04    | P2       | Build centre comparison                              | Backend exists; selection and comparison UI missing                       | T03                                                                                  |
+| 5 / T05    | P2       | Build transport comparison                           | Backend exists; UI missing and live timing support partial                | T02; R01 capability review; T04 if entered through centre comparison                 |
+| 6 / T06    | P1       | Build Parent/centre messaging                        | Backend exists; inbox and conversation UI missing                         | Existing auth, ownership and approval rules; can move earlier than T04/T05 if agreed |
+| 7 / T07    | P1       | Build administrator account management               | Backend exists; Accounts UI and dedicated invitation onboarding missing   | Review invitation/password-setup contract first                                      |
+| 8 / T08    | P2       | Complete discovery interactions                      | Map-area search, marker summary and centre keyword missing                | Agree map-search interaction before code                                             |
+| 9 / T09    | P2       | Complete centre details                              | Supplied fields, provenance, external-map action and live retry omitted   | T03/T05/T06 for corresponding action entry points                                    |
+| 10 / T10   | P2       | Resume protected actions after login                 | Return destination and explicit public logout navigation missing          | Reuse existing auth/context cleanup                                                  |
+| 11 / T11   | P2       | Unify validation, cancellation and time display      | Partial field errors, no preference discard, inconsistent time formatting | Coordinate shared API error contract across affected screens                         |
+
+T04/T05 follow Shortlist to complete the discovery → save → compare journey. Messaging and account administration remain P1 because whole required actor workflows are absent; provider uncertainty must not leave them waiting indefinitely. The ordering is a proposal for review, not a requirement change.
+
+### T01 — Preference and ranking correctness
+
+Status, 15 October 2026: **implemented; local automated verification passed**. See the [cycle contract/evidence](PREFERENCE_RANKING.md) and [audit follow-up](FEATURE_AUDIT.md#t01-implementation-follow-up). Real-provider/browser acceptance remains separate; this status does not close V01–V04.
+
+References: audit G01/G02; UC-06/14; SRS 19.5, 19.7–19.8.
+
+- Keep the current result set, its ID and stale state in a context provider. Wire priority-only changes to the existing priority PATCH and cached ranking operation rather than a full rematch.
+- Apply Fee without an origin and Travel time → Fee with an origin only when the user has not explicitly chosen priorities. Removing the origin must remove Travel time and fall back to Fee if nothing remains.
+- Accept when a ranking-only change preserves verdicts/reasons and makes no new routing/classification requests. Eligibility changes must rematch; expired/stale results must have an explicit recovery path. Test child switching and origin removal.
+
+### T02 — Matching results presentation
+
+References: audit G03; UC-07/07a/07b/14; SRS 7.7–7.9, 7.13–7.15, 7.17, 19.6.
+
+- Separate matches and non-matches with counts. Show the constraints used, selected Session and availability, region, rating, effective approval, primary travel mode, exact origin, provider time and separate buffer where applicable.
+- Render server-supplied explanations/no-match guidance and purposeful missing-preference actions. Distinguish unavailable values from zero or success; do not recreate matching logic in the frontend.
+- Accept when users can explain a verdict from the displayed lesson/preferences and unavailable/empty/error states are covered by tests.
+
+### T03 — Shortlist
+
+References: UC-08 and UC-04 extensions.
+
+- Add a context-backed selected-child shortlist, results/details add-remove controls and saved-list screen over the existing APIs.
+- Accept when duplicate protection, the ten-entry limit, capacity messaging, empty/loading/retry states and removal work. Switching child/account or logging out must not expose stale private entries; server ownership remains authoritative.
+
+### T04 — Centre comparison
+
+References: UC-09.
+
+- Add selection of 2–4 owned shortlist entries and a side-by-side comparison screen using the existing API.
+- Accept when selection limits, refreshed current context, known-value highlights and unavailable fields are clear. Keep hourly/monthly units explicit; do not compare incompatible prices as equivalent or borrow another lesson's price.
+
+### T05 — Transport comparison
+
+References: UC-13; routing limitation in the audit; SRS 18.9–18.10.
+
+- Add the comparison screen, Add origin guidance, per-mode outcomes and explicit primary-mode confirmation/recomputation using the same lesson context.
+- Accept when unsupported modes remain visibly unavailable and a user-confirmed mode updates the relevant matching context. Fake-provider tests and live-provider acceptance must be reported separately.
+- Do not promise working four-mode arrival routing until R01 is resolved and live checks pass. Existing unavailable states can remain honest while the UI is implemented.
+
+### T06 — Messaging
+
+References: UC-12.
+
+- Add Parent/centre inboxes, conversation history, Message centre entry points, unread/read state and context-backed unsent drafts.
+- Accept when retries retain the draft and reuse the send key without duplicate messages. Test participant isolation, current centre approval/ownership, failure recovery and cleanup on logout/account switching. A hidden button is not an access-control check.
+
+### T07 — Administrator Accounts
+
+References: UC-15.
+
+- Add list/search/filter, invitation, account edits, role/status actions, removal and reviewed ownership-transfer interactions. Clarify the documented invitation acceptance/password-setup flow before implementation; do not assume the current generic auth page fulfils it.
+- Accept when dangerous actions require clear confirmation, server last-admin/ownership safeguards remain enforced, stale state is recoverable and authorised invitation onboarding is tested. Do not recreate the removed bootstrap-admin CLI.
+
+### T08 — Discovery completeness
+
+References: audit G04/G05; UC-03; SRS 3.6, 3.8, 3.11.
+
+- Agree whether map movement triggers a debounced search or exposes Search this area. Make the searched centre/area explicit and prevent obsolete responses from replacing newer results.
+- Add name/rating/distance marker summaries and a centre keyword filter distinct from address lookup; combine it with the existing filters.
+- Accept when map/list results agree with the active search, rapid movement is safe and guests can search without creating saved Parent preferences.
+
+### T09 — Details completeness
+
+References: audit G06; UC-04; SRS 4.1, 4.5–4.7, 4.9–4.10.
+
+- Render available phone, hours, review count, source/timestamps/attribution and external-map action. Add targeted live-details retry without losing local information.
+- Connect shortlist/message/travel actions as their workflows become available, with sign-in guidance and approval restrictions where relevant.
+- Accept when missing/provider-failed data is explicit and recoverable. This is not permission for Google verification or review-text import.
+
+### T10 — Authentication navigation
+
+References: audit G07; UC-02; SRS 2.6.
+
+- Preserve a validated internal return destination through login and required context setup; recheck current role/ownership before resuming. Reject external/open redirects.
+- Navigate to public browsing after logout while retaining private-state cleanup. Test direct protected links, denied destinations and account switching.
+
+### T11 — Form and display consistency
+
+References: audit G08; UC-06; SRS 13.2/13.4.
+
+- Preserve typed server field errors and show adjacent accessible messages on child/preferences forms with a general-error fallback.
+- Add preference Cancel/discard that restores persisted state without a write. Format displayed lesson times consistently in 12-hour AM/PM while retaining the API's time representation.
+- Accept when invalid fields are identifiable, cancel does not save, and summaries/details agree. Native time-input locale alone is not proof of display compliance.
+
+## Early integration decision — R01
+
+Investigate routing capability before T05 is promised as a complete live journey. The current adapter explicitly cannot supply requested arrival timing for CAR/WALKING; BUS/PUBLIC_TRANSPORT code still needs real-provider checks.
+
+Record supported modes/timing, configuration and observed results. If a different provider or timing policy is needed, explain the mismatch and obtain approval through WORKFLOW before changing documents or code. Do not silently substitute untimed estimates. This investigation does not authorise the deferred Google verification/import proposal.
+
+## Documentation and submission lane
+
+These are open deliverables, not frontend features. Review them early against the actual submission deadline; no deadline is assumed here.
+
+| ID  | Remaining work                                                                               | Completion evidence                                                                                                                                                                                                                                                                                                                      |
+| --- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D01 | Reconcile graphical use-case/design-class/dialog models and system architecture              | Current drawings show actual routes, composition root, boundaries, controls, repository/gateway interfaces, operations and collaborations. Unimplemented paths are labelled. Decide whether record/repository entities satisfy the expected design before any entity-class refactor. Copied historical figures alone do not fulfil this. |
+| D02 | Fresh Lab 3 AI prompting/comparison/critical evaluation and separate empty/TODO skeleton ZIP | Genuine new exercise, required PDF and identifiable skeleton artifact. Preserve historical prompts/responses; do not fabricate an exchange or treat copied technology reports as this deliverable.                                                                                                                                       |
+| D03 | Extend requirements → design → code → acceptance-test traceability                           | Include frontend workflows and approved revisions; distinguish implemented, automated-tested, browser-checked and provider-verified. Update affected documents before each code cycle, then record verification afterward.                                                                                                               |
+
+Sequence diagrams are optional under the supplied manual. Local document existence does not establish GitHub upload/submission; check that separately when requested, without automatically pushing.
+
+## Verification and release gates
+
+| ID  | Gate                                   | Evidence still needed                                                                                                                                                                                                                                                  |
+| --- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V01 | End-to-end actor and access acceptance | Guest, Parent, centre and administrator walkthroughs; direct forbidden requests; ownership/context switches; refresh, retry, stale state and real registration decisions using authorised test fixtures. Include Chrome/Firefox versions and 320–1920 screen coverage. |
+| V02 | Real-service acceptance                | Supabase signup/confirmation/login/refresh/invitations, OneMap search/regions/token renewal and whichever optional providers are actually configured. Distinguish local/fake-provider results from real calls.                                                         |
+| V03 | Measured performance                   | Evaluate the SRS loading, interaction, map, matching and transport targets/timeouts; record environment, fixtures, timings and provider conditions rather than inferring speed from passing unit tests.                                                                |
+| V04 | Non-Docker production readiness        | Agree host, HTTPS and process management; verify encrypted secrets, production build/start/static serving, auth/SMTP redirect URLs, backup/restore, retention and operational-admin procedures. Document live acceptance before claiming deployment complete.          |
+
+Run proportional automated and browser checks within every cycle; V01–V04 do not replace those checks. The audit recorded 57 backend non-database and 47 frontend passing tests; 19 database checks passed in an earlier turn, not in that audit. Those historical counts are not acceptance evidence for future changes or production.
+
+## Not automatically added to the backlog
+
+- Google address verification, automatic verified badges and Google review-text import remain deferred. OneMap geocoding does not approve a centre.
+- Docker, microservices/distributed caches, booking, payments and user-authored reviews are not part of this plan.
+- A demo seed workflow and password-reset UI may be useful enhancements, but require a separate scope decision; do not present them as missing baseline use cases.
+- Preserve the approved hourly-fee model, five-region model, two-page registration/status flow and manual approval. Do not rebuild them to match superseded Lab 2 wording.
+
+## Recommended next cycle
+
+T01's implementation cycle is complete with the verification limits recorded above. Recommend **T02 next**: review the matching presentation and required explanations together, reconcile its documents, then implement and test only that agreed scope. Follow with T03. Keep R01 and D01/D02 visible early so integration or submission questions are discovered before the end.
+
+No implementation starts merely because this document exists. When a cycle closes, update its task with the date, evidence and remaining gaps, then ask which cycle to take next.

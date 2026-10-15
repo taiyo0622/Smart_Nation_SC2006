@@ -7,7 +7,7 @@ import {
   accountAction,
   accountContact,
   invitationData,
-  profileData,
+  centreDetailsData,
   registrationData,
   uuid,
 } from "../domain/validation.js";
@@ -106,7 +106,7 @@ export class AccountAdministrationBoundary extends HttpBoundary {
         const data = z
           .strictObject({
             applicantId: uuid,
-            profile: profileData,
+            profile: centreDetailsData,
             representativeName: registrationData.shape.representativeName,
             authorityEvidence: registrationData.shape.authorityEvidence,
             confirmed: z.literal(true),

@@ -61,11 +61,13 @@ export function PreferencesPage() {
                 </select>
               </label>
               <label>
-                Monthly budget · SGD
+                {draft.budgetUnit === "MONTHLY"
+                  ? "Legacy monthly budget · SGD"
+                  : "Maximum hourly fee · SGD/hour"}
                 <input
                   type="number"
                   required
-                  min={50}
+                  min={draft.budgetUnit === "MONTHLY" ? 50 : 1}
                   max={2000}
                   step={1}
                   value={draft.budget}
@@ -73,6 +75,23 @@ export function PreferencesPage() {
                     setDraft({ ...draft, budget: Number(event.target.value) })
                   }
                 />
+              </label>
+              <label>
+                Budget unit
+                <select
+                  value={draft.budgetUnit}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      budgetUnit: e.target.value as "HOURLY" | "MONTHLY",
+                    })
+                  }
+                >
+                  <option value="HOURLY">Per hour</option>
+                  <option value="MONTHLY">
+                    Per month (legacy listings only)
+                  </option>
+                </select>
               </label>
               <fieldset>
                 <legend>Preferred official regions</legend>
@@ -295,16 +314,7 @@ export function PreferencesPage() {
                   <button
                     type="button"
                     className="text-button"
-                    onClick={() => {
-                      preferences.setOriginQuery("");
-                      setDraft({
-                        ...draft,
-                        origin: null,
-                        rankingPriorities: draft.rankingPriorities?.filter(
-                          (value) => value !== "TRAVEL_TIME",
-                        ),
-                      });
-                    }}
+                    onClick={preferences.removeOrigin}
                   >
                     Remove origin
                   </button>

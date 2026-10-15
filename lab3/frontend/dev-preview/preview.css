@@ -1,0 +1,24 @@
+@import url("../../tokens.css");
+html,
+body {
+  overflow-x: clip;
+}
+main {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: var(--space-md);
+}
+.form-preview-scope {
+  padding-top: 0;
+  margin-top: 0;
+}
+.preview-disclaimer {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  margin: 0 0 var(--space-sm);
+}
+.form-preview-scope h1,
+.form-preview-scope h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

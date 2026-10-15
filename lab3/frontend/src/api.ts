@@ -145,9 +145,11 @@ export class ApiClient {
 }
 
 export const label = (value: string) =>
-  value === "NORTH_EAST"
-    ? "North-East"
-    : value
-        .toLowerCase()
-        .replaceAll("_", " ")
-        .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  value === "MONTHLY_FEE"
+    ? "Fee"
+    : value === "NORTH_EAST"
+      ? "North-East"
+      : value
+          .toLowerCase()
+          .replaceAll("_", " ")
+          .replace(/\b\w/g, (letter) => letter.toUpperCase());

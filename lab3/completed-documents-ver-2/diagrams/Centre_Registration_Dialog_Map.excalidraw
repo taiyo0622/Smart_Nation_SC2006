@@ -1,0 +1,1089 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "appState": {
+    "viewBackgroundColor": "#ffffff",
+    "gridSize": 20
+  },
+  "files": {},
+  "elements": [
+    {
+      "type": "text",
+      "id": "title",
+      "x": 0,
+      "y": 20,
+      "width": 1950,
+      "height": 44,
+      "text": "Centre registration and later lesson management",
+      "originalText": "Centre registration and later lesson management",
+      "fontSize": 32,
+      "fontFamily": 2,
+      "textAlign": "center",
+      "strokeColor": "#0f172a",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320001,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "verticalAlign": "top"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "x": 0,
+      "y": 76,
+      "width": 1950,
+      "height": 28,
+      "text": "Revision 3.2 target dialog map · UC-10, UC-11 and UC-16 · not yet implemented",
+      "originalText": "Revision 3.2 target dialog map · UC-10, UC-11 and UC-16 · not yet implemented",
+      "fontSize": 20,
+      "fontFamily": 2,
+      "textAlign": "center",
+      "strokeColor": "#475569",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320002,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "verticalAlign": "top"
+    },
+    {
+      "type": "rectangle",
+      "id": "system",
+      "x": 10,
+      "y": 130,
+      "width": 1930,
+      "height": 1190,
+      "strokeColor": "#475569",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320003,
+      "version": 1,
+      "isDeleted": false,
+      "angle": 0
+    },
+    {
+      "type": "ellipse",
+      "id": "initial",
+      "x": 180,
+      "y": 200,
+      "width": 20,
+      "height": 20,
+      "strokeColor": "#0f172a",
+      "backgroundColor": "#0f172a",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320004,
+      "version": 1,
+      "isDeleted": false,
+      "angle": 0
+    },
+    {
+      "type": "rectangle",
+      "id": "access",
+      "x": 70,
+      "y": 300,
+      "width": 300,
+      "height": 110,
+      "roundness": {
+        "type": 3
+      },
+      "strokeColor": "#334155",
+      "backgroundColor": "#e7eefb",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320005,
+      "version": 1,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "login",
+          "type": "arrow"
+        },
+        {
+          "id": "centre-login",
+          "type": "arrow"
+        },
+        {
+          "id": "admin-login",
+          "type": "arrow"
+        }
+      ],
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "access-text",
+      "x": 90,
+      "y": 324,
+      "width": 260,
+      "height": 65,
+      "text": "UI-03 Account access\nSign in / choose centre role",
+      "originalText": "UI-03 Account access\nSign in / choose centre role",
+      "fontSize": 22,
+      "fontFamily": 2,
+      "textAlign": "center",
+      "strokeColor": "#0f172a",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320006,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "verticalAlign": "top"
+    },
+    {
+      "type": "rectangle",
+      "id": "details",
+      "x": 740,
+      "y": 300,
+      "width": 340,
+      "height": 110,
+      "roundness": {
+        "type": 3
+      },
+      "strokeColor": "#247044",
+      "backgroundColor": "#e8f4e9",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320007,
+      "version": 1,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "centre-login",
+          "type": "arrow"
+        },
+        {
+          "id": "submit",
+          "type": "arrow"
+        },
+        {
+          "id": "correct",
+          "type": "arrow"
+        }
+      ],
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "details-text",
+      "x": 760,
+      "y": 323,
+      "width": 300,
+      "height": 65,
+      "text": "UI-09 Register centre\nIdentity + contacts + authority",
+      "originalText": "UI-09 Register centre\nIdentity + contacts + authority",
+      "fontSize": 22,
+      "fontFamily": 2,
+      "textAlign": "center",
+      "strokeColor": "#0f172a",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320008,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "verticalAlign": "top"
+    },
+    {
+      "type": "rectangle",
+      "id": "status",
+      "x": 1480,
+      "y": 300,
+      "width": 340,
+      "height": 110,
+      "roundness": {
+        "type": 3
+      },
+      "strokeColor": "#247044",
+      "backgroundColor": "#e8f4e9",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320009,
+      "version": 1,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "submit",
+          "type": "arrow"
+        },
+        {
+          "id": "correct",
+          "type": "arrow"
+        },
+        {
+          "id": "manage",
+          "type": "arrow"
+        },
+        {
+          "id": "refresh",
+          "type": "arrow"
+        }
+      ],
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "status-text",
+      "x": 1500,
+      "y": 323,
+      "width": 300,
+      "height": 65,
+      "text": "UI-09 Registration status\nPending / Approved / Rejected",
+      "originalText": "UI-09 Registration status\nPending / Approved / Rejected",
+      "fontSize": 22,
+      "fontFamily": 2,
+      "textAlign": "center",
+      "strokeColor": "#0f172a",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320010,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "verticalAlign": "top"
+    },
+    {
+      "type": "rectangle",
+      "id": "lessons",
+      "x": 1480,
+      "y": 700,
+      "width": 340,
+      "height": 110,
+      "roundness": {
+        "type": 3
+      },
+      "strokeColor": "#247044",
+      "backgroundColor": "#e8f4e9",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320011,
+      "version": 1,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "manage",
+          "type": "arrow"
+        },
+        {
+          "id": "edit",
+          "type": "arrow"
+        },
+        {
+          "id": "save",
+          "type": "arrow"
+        }
+      ],
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "lessons-text",
+      "x": 1500,
+      "y": 723,
+      "width": 300,
+      "height": 65,
+      "text": "UI-10 Offered lessons\nEmpty until the owner adds one",
+      "originalText": "UI-10 Offered lessons\nEmpty until the owner adds one",
+      "fontSize": 22,
+      "fontFamily": 2,
+      "textAlign": "center",
+      "strokeColor": "#0f172a",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320012,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "verticalAlign": "top"
+    },
+    {
+      "type": "rectangle",
+      "id": "editor",
+      "x": 740,
+      "y": 700,
+      "width": 340,
+      "height": 110,
+      "roundness": {
+        "type": 3
+      },
+      "strokeColor": "#247044",
+      "backgroundColor": "#e8f4e9",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320013,
+      "version": 1,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "edit",
+          "type": "arrow"
+        },
+        {
+          "id": "save",
+          "type": "arrow"
+        }
+      ],
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "editor-text",
+      "x": 760,
+      "y": 723,
+      "width": 300,
+      "height": 65,
+      "text": "UI-10 Lesson editor\nYear / subject / fee / Session",
+      "originalText": "UI-10 Lesson editor\nYear / subject / fee / Session",
+      "fontSize": 22,
+      "fontFamily": 2,
+      "textAlign": "center",
+      "strokeColor": "#0f172a",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320014,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "verticalAlign": "top"
+    },
+    {
+      "type": "rectangle",
+      "id": "review",
+      "x": 70,
+      "y": 990,
+      "width": 340,
+      "height": 110,
+      "roundness": {
+        "type": 3
+      },
+      "strokeColor": "#334155",
+      "backgroundColor": "#fff4ce",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320015,
+      "version": 1,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "admin-login",
+          "type": "arrow"
+        },
+        {
+          "id": "decide",
+          "type": "arrow"
+        }
+      ],
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "review-text",
+      "x": 90,
+      "y": 1013,
+      "width": 300,
+      "height": 65,
+      "text": "UI-13 Registration review\nReview identity + authority",
+      "originalText": "UI-13 Registration review\nReview identity + authority",
+      "fontSize": 22,
+      "fontFamily": 2,
+      "textAlign": "center",
+      "strokeColor": "#0f172a",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320016,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "verticalAlign": "top"
+    },
+    {
+      "type": "text",
+      "id": "publication-rule",
+      "x": 740,
+      "y": 1120,
+      "width": 1100,
+      "height": 130,
+      "text": "Approval alone does not publish an empty centre.\nFirst complete lesson → public profile + one map marker.\nOrdinary lesson edits do not submit another registration.\nAdmin decisions are observed by status refresh, not cross-role navigation.",
+      "originalText": "Approval alone does not publish an empty centre.\nFirst complete lesson → public profile + one map marker.\nOrdinary lesson edits do not submit another registration.\nAdmin decisions are observed by status refresh, not cross-role navigation.",
+      "fontSize": 22,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "strokeColor": "#334155",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320017,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "verticalAlign": "top"
+    },
+    {
+      "type": "arrow",
+      "id": "login",
+      "x": 190,
+      "y": 222,
+      "width": 0,
+      "height": 76,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          76
+        ]
+      ],
+      "strokeColor": "#334155",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320101,
+      "version": 1,
+      "isDeleted": false,
+      "endBinding": {
+        "elementId": "access",
+        "focus": 0,
+        "gap": 2
+      },
+      "endArrowhead": "arrow",
+      "roundness": null,
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "login-label",
+      "x": 210,
+      "y": 246,
+      "width": 230,
+      "height": 24,
+      "text": "open workspace",
+      "originalText": "open workspace",
+      "fontSize": 18,
+      "fontFamily": 2,
+      "strokeColor": "#334155",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320102,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    },
+    {
+      "type": "arrow",
+      "id": "centre-login",
+      "x": 372,
+      "y": 355,
+      "width": 366,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          366,
+          0
+        ]
+      ],
+      "strokeColor": "#334155",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320103,
+      "version": 1,
+      "isDeleted": false,
+      "startBinding": {
+        "elementId": "access",
+        "focus": 0,
+        "gap": 2
+      },
+      "endBinding": {
+        "elementId": "details",
+        "focus": 0,
+        "gap": 2
+      },
+      "endArrowhead": "arrow",
+      "roundness": null,
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "centre-login-label",
+      "x": 394,
+      "y": 280,
+      "width": 320,
+      "height": 60,
+      "text": "login [centre role]\n/ open registration details",
+      "originalText": "login [centre role]\n/ open registration details",
+      "fontSize": 18,
+      "fontFamily": 2,
+      "strokeColor": "#334155",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320104,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    },
+    {
+      "type": "arrow",
+      "id": "submit",
+      "x": 1082,
+      "y": 355,
+      "width": 396,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          396,
+          0
+        ]
+      ],
+      "strokeColor": "#334155",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320105,
+      "version": 1,
+      "isDeleted": false,
+      "startBinding": {
+        "elementId": "details",
+        "focus": 0,
+        "gap": 2
+      },
+      "endBinding": {
+        "elementId": "status",
+        "focus": 0,
+        "gap": 2
+      },
+      "endArrowhead": "arrow",
+      "roundness": null,
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "submit-label",
+      "x": 1110,
+      "y": 275,
+      "width": 340,
+      "height": 70,
+      "text": "submit [details + authority valid]\n/ freeze PENDING details snapshot\n(no lessons required)",
+      "originalText": "submit [details + authority valid]\n/ freeze PENDING details snapshot\n(no lessons required)",
+      "fontSize": 18,
+      "fontFamily": 2,
+      "strokeColor": "#334155",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320106,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    },
+    {
+      "type": "arrow",
+      "id": "correct",
+      "x": 1510,
+      "y": 412,
+      "width": 600,
+      "height": 138,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          138
+        ],
+        [
+          -600,
+          138
+        ],
+        [
+          -600,
+          0
+        ]
+      ],
+      "strokeColor": "#334155",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320107,
+      "version": 1,
+      "isDeleted": false,
+      "startBinding": {
+        "elementId": "status",
+        "focus": 0,
+        "gap": 2
+      },
+      "endBinding": {
+        "elementId": "details",
+        "focus": 0,
+        "gap": 2
+      },
+      "endArrowhead": "arrow",
+      "roundness": null,
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "correct-label",
+      "x": 1000,
+      "y": 565,
+      "width": 430,
+      "height": 50,
+      "text": "correct [Rejected] / retain history;\nprepare a new details submission",
+      "originalText": "correct [Rejected] / retain history;\nprepare a new details submission",
+      "fontSize": 18,
+      "fontFamily": 2,
+      "strokeColor": "#334155",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320108,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    },
+    {
+      "type": "arrow",
+      "id": "manage",
+      "x": 1650,
+      "y": 412,
+      "width": 0,
+      "height": 286,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          286
+        ]
+      ],
+      "strokeColor": "#334155",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320109,
+      "version": 1,
+      "isDeleted": false,
+      "startBinding": {
+        "elementId": "status",
+        "focus": 0,
+        "gap": 2
+      },
+      "endBinding": {
+        "elementId": "lessons",
+        "focus": 0,
+        "gap": 2
+      },
+      "endArrowhead": "arrow",
+      "roundness": null,
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "manage-label",
+      "x": 1680,
+      "y": 500,
+      "width": 240,
+      "height": 100,
+      "text": "manage lessons\n[Approved + active\nauthorised owner]\n/ open owned centre",
+      "originalText": "manage lessons\n[Approved + active\nauthorised owner]\n/ open owned centre",
+      "fontSize": 18,
+      "fontFamily": 2,
+      "strokeColor": "#334155",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320110,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    },
+    {
+      "type": "arrow",
+      "id": "edit",
+      "x": 1478,
+      "y": 755,
+      "width": 396,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -396,
+          0
+        ]
+      ],
+      "strokeColor": "#334155",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320111,
+      "version": 1,
+      "isDeleted": false,
+      "startBinding": {
+        "elementId": "lessons",
+        "focus": 0,
+        "gap": 2
+      },
+      "endBinding": {
+        "elementId": "editor",
+        "focus": 0,
+        "gap": 2
+      },
+      "endArrowhead": "arrow",
+      "roundness": null,
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "edit-label",
+      "x": 1110,
+      "y": 690,
+      "width": 340,
+      "height": 50,
+      "text": "add / edit [approved owner]\n/ open a private lesson buffer",
+      "originalText": "add / edit [approved owner]\n/ open a private lesson buffer",
+      "fontSize": 18,
+      "fontFamily": 2,
+      "strokeColor": "#334155",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320112,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    },
+    {
+      "type": "arrow",
+      "id": "save",
+      "x": 910,
+      "y": 812,
+      "width": 740,
+      "height": 98,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          98
+        ],
+        [
+          740,
+          98
+        ],
+        [
+          740,
+          0
+        ]
+      ],
+      "strokeColor": "#334155",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320113,
+      "version": 1,
+      "isDeleted": false,
+      "startBinding": {
+        "elementId": "editor",
+        "focus": 0,
+        "gap": 2
+      },
+      "endBinding": {
+        "elementId": "lessons",
+        "focus": 0,
+        "gap": 2
+      },
+      "endArrowhead": "arrow",
+      "roundness": null,
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "save-label",
+      "x": 1030,
+      "y": 925,
+      "width": 550,
+      "height": 75,
+      "text": "save [valid lesson + Session] / publish first lesson or update\ncancel / discard unsaved buffer; no registration submitted",
+      "originalText": "save [valid lesson + Session] / publish first lesson or update\ncancel / discard unsaved buffer; no registration submitted",
+      "fontSize": 18,
+      "fontFamily": 2,
+      "strokeColor": "#334155",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320114,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    },
+    {
+      "type": "arrow",
+      "id": "admin-login",
+      "x": 220,
+      "y": 412,
+      "width": 0,
+      "height": 576,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          576
+        ]
+      ],
+      "strokeColor": "#334155",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320115,
+      "version": 1,
+      "isDeleted": false,
+      "startBinding": {
+        "elementId": "access",
+        "focus": 0,
+        "gap": 2
+      },
+      "endBinding": {
+        "elementId": "review",
+        "focus": 0,
+        "gap": 2
+      },
+      "endArrowhead": "arrow",
+      "roundness": null,
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "admin-login-label",
+      "x": 250,
+      "y": 650,
+      "width": 350,
+      "height": 75,
+      "text": "login [administrator role]\n/ open review queue\n(no centre-role access)",
+      "originalText": "login [administrator role]\n/ open review queue\n(no centre-role access)",
+      "fontSize": 18,
+      "fontFamily": 2,
+      "strokeColor": "#334155",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320116,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    },
+    {
+      "type": "arrow",
+      "id": "decide",
+      "x": 412,
+      "y": 1045,
+      "width": 148,
+      "height": 115,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          148,
+          0
+        ],
+        [
+          148,
+          115
+        ],
+        [
+          -182,
+          115
+        ],
+        [
+          -182,
+          57
+        ]
+      ],
+      "strokeColor": "#334155",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320117,
+      "version": 1,
+      "isDeleted": false,
+      "startBinding": {
+        "elementId": "review",
+        "focus": 0,
+        "gap": 2
+      },
+      "endBinding": {
+        "elementId": "review",
+        "focus": 0,
+        "gap": 2
+      },
+      "endArrowhead": "arrow",
+      "roundness": null,
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "decide-label",
+      "x": 585,
+      "y": 1020,
+      "width": 610,
+      "height": 75,
+      "text": "approve / establish approved identity + ownership; audit reason\ndeny / keep publication unchanged; audit reason\nDo not require or create lessons during review.",
+      "originalText": "approve / establish approved identity + ownership; audit reason\ndeny / keep publication unchanged; audit reason\nDo not require or create lessons during review.",
+      "fontSize": 18,
+      "fontFamily": 2,
+      "strokeColor": "#334155",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320118,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    },
+    {
+      "type": "arrow",
+      "id": "refresh",
+      "x": 1770,
+      "y": 298,
+      "width": 110,
+      "height": 108,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -88
+        ],
+        [
+          110,
+          -88
+        ],
+        [
+          110,
+          42
+        ],
+        [
+          52,
+          42
+        ]
+      ],
+      "strokeColor": "#334155",
+      "strokeWidth": 1.5,
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320119,
+      "version": 1,
+      "isDeleted": false,
+      "startBinding": {
+        "elementId": "status",
+        "focus": 0,
+        "gap": 2
+      },
+      "endBinding": {
+        "elementId": "status",
+        "focus": 0,
+        "gap": 2
+      },
+      "endArrowhead": "arrow",
+      "roundness": null,
+      "angle": 0
+    },
+    {
+      "type": "text",
+      "id": "refresh-label",
+      "x": 1450,
+      "y": 155,
+      "width": 420,
+      "height": 45,
+      "text": "refresh / show current decision and reason\nPending stays in status; no lesson access",
+      "originalText": "refresh / show current decision and reason\nPending stays in status; no lesson access",
+      "fontSize": 18,
+      "fontFamily": 2,
+      "strokeColor": "#334155",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 320120,
+      "version": 1,
+      "isDeleted": false,
+      "lineHeight": 1.25,
+      "angle": 0,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    }
+    ,{"type":"arrow","id":"invalid-lesson","x":738,"y":755,"width":58,"height":105,"points":[[0,0],[-58,0],[-58,105],[42,105],[42,57]],"strokeColor":"#334155","strokeWidth":1.5,"roughness":0,"opacity":100,"seed":320121,"version":1,"isDeleted":false,"endArrowhead":"arrow","roundness":null,"startBinding":{"elementId":"editor","focus":0,"gap":2},"endBinding":{"elementId":"editor","focus":0,"gap":2}},
+    {"type":"text","id":"invalid-lesson-label","x":425,"y":800,"width":235,"height":75,"text":"save [invalid]\n/ retain lesson buffer\nand field errors","originalText":"save [invalid]\n/ retain lesson buffer\nand field errors","fontSize":18,"fontFamily":2,"textAlign":"left","verticalAlign":"top","angle":0,"strokeColor":"#334155","roughness":0,"opacity":100,"seed":320122,"version":1,"isDeleted":false,"lineHeight":1.25}
+  ]
+}

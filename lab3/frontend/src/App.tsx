@@ -4,7 +4,7 @@ import { Compass, GraduationCap, LogOut } from "lucide-react";
 import { useAuth } from "./contexts/AuthContext";
 import { useChildren } from "./contexts/ChildContext";
 import { RoleGate } from "./components/RoleGate";
-import { Notice, PageHeading } from "./components/ui";
+import { Notice } from "./components/ui";
 import { label } from "./api";
 
 // Route-level loading keeps Leaflet and each form out of screens that do not use them.
@@ -38,6 +38,16 @@ const ResultsPage = lazy(() =>
 );
 
 /** Shared shell/navigation reads providers directly; no actor/child prop drilling. */
+const CentreWorkspacePage = lazy(() =>
+  import("./pages/CentreWorkspacePage").then((module) => ({
+    default: module.CentreWorkspacePage,
+  })),
+);
+const RegistrationReviewPage = lazy(() =>
+  import("./pages/RegistrationReviewPage").then((module) => ({
+    default: module.RegistrationReviewPage,
+  })),
+);
 export function App() {
   const { pathname } = useLocation();
   const { account, logout } = useAuth(),
@@ -71,7 +81,11 @@ export function App() {
               </>
             )}
             {account && account.role !== "PARENT" && (
-              <NavLink to="/workspace">My account</NavLink>
+              <NavLink to="/workspace">
+                {account.role === "SYSTEM_ADMIN"
+                  ? "Registration reviews"
+                  : "My centres"}
+              </NavLink>
             )}
           </nav>
           <div className="account-nav">
@@ -159,19 +173,14 @@ export function App() {
               }
             />
             <Route
-              path="/workspace"
+              path="/workspace/*"
               element={
                 <RoleGate roles={["TUITION_CENTRE", "SYSTEM_ADMIN"]}>
-                  <PageHeading
-                    eyebrow="Your verified application account"
-                    title={account?.display_name ?? "My account"}
-                    description={`Role: ${label(account?.role ?? "")} · Status: ${label(account?.status ?? "")}`}
-                  />
-                  <Notice>
-                    Centre management and administrator forms are scheduled for
-                    the next frontend slice. Their backend endpoints remain
-                    role-protected.
-                  </Notice>
+                  {account?.role === "SYSTEM_ADMIN" ? (
+                    <RegistrationReviewPage />
+                  ) : (
+                    <CentreWorkspacePage />
+                  )}
                 </RoleGate>
               }
             />

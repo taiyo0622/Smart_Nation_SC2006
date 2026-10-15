@@ -2,6 +2,8 @@
 
 A Singapore tuition-centre discovery and comparison project with Parent, tuition-centre and System Administrator roles.
 
+Use [WORKFLOW.md](WORKFLOW.md) for agreed documentation-first edit cycles. Current working specifications are copied and revised under [Lab 3 documents](lab3/completed-documents-ver-2/README.md); Lab 1/2 files remain historical submissions.
+
 - [Lab 1 — requirements elicitation](lab1/README.md)
 - [Lab 2 — requirements analysis](lab2/README.md)
 - [Lab 3 — design and implementation](lab3/README.md)

@@ -149,7 +149,7 @@ export function DiscoveryFilters() {
               </select>
             </label>
             <label>
-              Maximum monthly fee <span className="optional">SGD</span>
+              Maximum hourly fee <span className="optional">SGD/hour</span>
               <input
                 type="number"
                 min="0"

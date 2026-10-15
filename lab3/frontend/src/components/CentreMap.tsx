@@ -53,6 +53,7 @@ export function CentreMap({
     const tiles = L.tileLayer(
       "https://www.onemap.gov.sg/maps/tiles/Default/{z}/{x}/{y}.png",
       {
+        className: "onemap-basemap",
         attribution:
           '<a href="https://www.onemap.gov.sg/"><img src="https://www.onemap.gov.sg/web-assets/images/logo/om_logo.png" alt="OneMap" width="65" height="16" style="vertical-align:middle"/></a> © Singapore Land Authority',
       },
@@ -102,9 +103,12 @@ export function CentreMap({
         title: name,
         icon: L.divIcon({
           className: "centre-pin",
-          html: `<span>${number}</span>`,
-          iconSize: [34, 34],
-          iconAnchor: [17, 34],
+          // Leaflet owns the outer translate transform. Rotate only the visual
+          // child; counter-rotate its number so zoom/pan never slants the label.
+          html: `<span class="centre-pin-shape"><span>${number}</span></span>`,
+          iconSize: [38, 44],
+          iconAnchor: [19, 40],
+          tooltipAnchor: [0, -36],
         }),
       });
       const tooltip = document.createElement("span");

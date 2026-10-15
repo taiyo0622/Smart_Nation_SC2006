@@ -13,6 +13,8 @@ export const levels = [
   "S3",
   "S4",
   "S5",
+  "JC1",
+  "JC2",
 ] as const;
 export const subjects = [
   "ENGLISH",
@@ -83,6 +85,7 @@ export interface AvailabilitySlot extends Row {
   end_time: string;
 }
 export interface Preferences extends Row {
+  budget_unit?: "HOURLY" | "MONTHLY";
   preferences_id: string;
   child_id: string;
   subject: string;
@@ -99,12 +102,14 @@ export interface Preferences extends Row {
   slots: AvailabilitySlot[];
 }
 export interface Session extends AvailabilitySlot {
+  tutoring_type?: "GROUP" | "INDIVIDUAL" | null;
   session_id: string;
   centre_id: string;
   subject: string;
   level: string;
 }
 export interface TuitionCentre extends Row {
+  offerings?: CentreOffering[];
   centre_id: string;
   place_id: string | null;
   owner_account_id: string | null;
@@ -122,6 +127,14 @@ export interface TuitionCentre extends Row {
   offering_source: string;
   approved: boolean;
   sessions: Session[];
+}
+/** Published pricing belongs to one subject, academic level and tutoring format. */
+export interface CentreOffering {
+  subject: (typeof subjects)[number];
+  level: (typeof levels)[number];
+  tutoringType: "GROUP" | "INDIVIDUAL";
+  hourlyRate: number | null;
+  feeComments?: string | undefined;
 }
 export interface IdentityAssertion {
   issuer: string;
@@ -190,6 +203,9 @@ export interface FailureReason {
   minutesOver?: number;
 }
 export interface MatchResult {
+  fee?: number | null;
+  feeUnit?: "HOURLY" | "MONTHLY";
+  feeComments?: string | null;
   centre: TuitionCentre;
   snapshot: PlacesSnapshot | null;
   matches: boolean;

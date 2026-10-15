@@ -106,9 +106,9 @@ export class ParentRepository {
       data.rankingPriorities ??
       (origin ? ["TRAVEL_TIME", "MONTHLY_FEE"] : ["MONTHLY_FEE"]);
     const [preferences] = await this.db.rows<Preferences>(
-      `INSERT INTO search_preferences(child_id,subject,budget,preferred_regions,origin_address,origin_latitude,origin_longitude,buffer_minutes,max_travel_minutes,primary_transport_mode,comparison_modes,ranking_priorities)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-      ON CONFLICT(child_id) DO UPDATE SET subject=$2,budget=$3,preferred_regions=$4,origin_address=$5,origin_latitude=$6,origin_longitude=$7,buffer_minutes=$8,max_travel_minutes=$9,primary_transport_mode=$10,comparison_modes=$11,ranking_priorities=$12,updated_at=now() RETURNING *`,
+      `INSERT INTO search_preferences(child_id,subject,budget,preferred_regions,origin_address,origin_latitude,origin_longitude,buffer_minutes,max_travel_minutes,primary_transport_mode,comparison_modes,ranking_priorities,budget_unit)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+      ON CONFLICT(child_id) DO UPDATE SET subject=$2,budget=$3,preferred_regions=$4,origin_address=$5,origin_latitude=$6,origin_longitude=$7,buffer_minutes=$8,max_travel_minutes=$9,primary_transport_mode=$10,comparison_modes=$11,ranking_priorities=$12,budget_unit=$13,updated_at=now() RETURNING *`,
       [
         childId,
         data.subject,
@@ -122,6 +122,7 @@ export class ParentRepository {
         data.primaryTransportMode,
         data.comparisonModes,
         ranking,
+        data.budgetUnit ?? "MONTHLY",
       ],
     );
     // Replace the composed slot collection after the scalar upsert, on the same transaction.

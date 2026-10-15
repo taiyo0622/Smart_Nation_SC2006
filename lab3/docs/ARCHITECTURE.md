@@ -1,6 +1,10 @@
 # Lab 3 backend design and traceability
 
+Revision 3.2 implementation: [identity approval is separate from lesson publication](CENTRE_ONBOARDING_REVISION.md). CentreRegistrationControl applies reviewed identity/ownership without replacing offerings/Sessions or visibility. CentreProfileControl guards private lesson buffers and first valid publication for the current approved ACTIVE owner. First publication saves offerings/Sessions/is_public atomically; review saves identity/ownership/decision/audit atomically. Boundary/control associations stay the same. The full runtime design redraw remains open.
+
 For directory responsibilities and where to place new code, see the [directory guide](DIRECTORY_GUIDE.md).
+
+The current agreed requirements are the [Lab 3 document copies](../completed-documents-ver-2/README.md), with [intentional revisions](REQUIREMENTS_REVISION.md) incorporated. Copied Lab 2 drawings remain analysis references, not completed Lab 3 runtime design diagrams. Implementation coverage and unfinished frontend flows are tracked in [the feature audit](FEATURE_AUDIT.md).
 
 The implementation maps the Lab 2 responsibility catalogue to a modular Express application in OOP TypeScript. `Application` is the Lab 3 startup class/composition root. Each boundary class receives named control objects through constructor injection. Controls coordinate use cases, repositories encapsulate shared entity reads/writes, the Database port executes parameterised SQL and transactions, and gateway interfaces isolate external providers. Composite control transitions use the Database port directly within their unit of work. Persisted entities are typed data projections in `domain/types.ts`; input records and collections are validated in `domain/validation.ts`.
 
@@ -62,7 +66,7 @@ Prisma owns schema/migration history; the runtime uses `pg` through typed reposi
 
 Row Level Security is enabled without public Data API policies on application tables. Frontend data access goes through Express's guards; the configured database-owner connection serves repositories/migrations. Live ratings, route estimates, guest filters, matching results and provider snapshots remain transient. An explicit provider shortlist/claim operation may save a minimal listing reference, while academic/fee/timetable fields remain missing until supplied by reviewed/curated data.
 
-Confirmed child deletion removes composed preferences/availability. Account removal is logical and retains references/history. Registration status is separate from account status. Effective approval derives from a current APPROVED registration, matching ownership and an active centre-role owner. Draft edits cannot mutate submitted evidence. Reviews, publication/Sessions, ownership and audit commit together. Denial keeps prior published state.
+Confirmed child deletion removes composed preferences/availability. Account removal is logical and retains references/history. Registration status is separate from account status. Effective approval derives from a current APPROVED registration, matching ownership and an active centre-role owner. Draft edits cannot mutate submitted evidence. Review identity/ownership/decision/audit commit together; first lesson publication/Sessions/visibility is a separate transaction. Denial keeps prior published state.
 
 Public routes exclude evidence/drafts. Administrators cannot access child profiles or message content. Suspended/removed accounts are denied; changed roles/reactivation invalidate older access tokens. Input validation rejects unknown ownership/approval/rating fields, trims text and produces field paths. SQL and provider secrets are excluded from API errors. CORS uses an explicit origin list; the single-process lab server has a bounded rate limiter. Use HTTPS termination at the production host. Multiple Node processes would need shared rate-limit/OIDC-state/result-cache storage; that topology is outside the current single-process setup.
 
@@ -88,7 +92,7 @@ sequenceDiagram
   Control->>Centres: lock centre, check expected owner/duplicate
   Control->>Accounts: lock/check active applicant
   alt approve
-    Control->>Centres: publish(reviewed snapshot, owner, registration)
+    Control->>Centres: approveIdentity(reviewed identity, owner, registration)
   else deny
     Note over Control,Centres: Existing publication retained
   end
@@ -119,4 +123,4 @@ Matching follows `MatchResultsBoundary → MatchingControl.findMatches → Prefe
 
 Manual 3.1/3.2: startup class, explicit architecture, distributed controls, collection classes, persistence and access control are represented in this design and code. Manual 3.4: typed top-level declarations, imports, folder structure, use-case behaviour and TSDoc are implemented. The requested full backend extends the manual's initial implementation milestone; the manual's separate AI-only empty/TODO skeleton exercise is a distinct deliverable and is not substituted by this implemented codebase.
 
-This code/documentation does not claim the separate 3.3.5 prompting/comparison PDF report, updated submitted UML class diagram/dialog map, frontend screens, browser acceptance or benchmark profile P1 measurements are finished. The manual says sequence diagrams are no longer compulsory/examinable; the interaction examples above support the user's requested future sequence-diagram work. Deployment/provider configuration, consent UI, the administrator evidence checklist and production retention policy still need the team's decisions described in the SRS.
+This code/documentation does not claim the separate 3.3.5 prompting/comparison PDF report, updated submitted UML class diagram/dialog map, all frontend screens, full browser acceptance or benchmark profile P1 measurements are finished. The implemented frontend scope includes discovery, account access, children, preferences, results, centre registration/profile/status and administrator registration review; remaining flows are in the feature audit. The manual says sequence diagrams are no longer compulsory/examinable. Supabase OAuth-server consent UI is not required by the chosen password-authentication flow. Production/provider configuration, the administrator evidence checklist and retention policy remain team decisions described in the SRS.

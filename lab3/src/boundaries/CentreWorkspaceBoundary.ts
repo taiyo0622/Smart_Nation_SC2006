@@ -4,7 +4,7 @@ import type { AccountControl } from "../controls/AccountControl.js";
 import type { CentreProfileControl } from "../controls/CentreProfileControl.js";
 import type { CentreRegistrationControl } from "../controls/CentreRegistrationControl.js";
 import {
-  draftData,
+  centreDetailsDraftData,
   profileData,
   registrationData,
   uuid,
@@ -53,7 +53,7 @@ export class CentreWorkspaceBoundary extends HttpBoundary {
           .strictObject({
             centreId: uuid.optional(),
             placeId: z.string().min(1).max(255).optional(),
-            profile: draftData,
+            profile: centreDetailsDraftData,
           })
           .refine(
             (v) => !(v.centreId && v.placeId),
@@ -77,8 +77,17 @@ export class CentreWorkspaceBoundary extends HttpBoundary {
           this.profiles.editDraft(
             actor,
             this.id(req),
-            draftData.parse(req.body),
+            centreDetailsDraftData.parse(req.body),
           ),
+        "TUITION_CENTRE",
+      ),
+    );
+    // Private lesson buffers are a separate approved-owner capability, not registration.
+    router.put(
+      "/:id/lessons/draft",
+      this.protectedAction(
+        async (actor, req) =>
+          this.profiles.saveLessonDraft(actor, this.id(req), req.body),
         "TUITION_CENTRE",
       ),
     );

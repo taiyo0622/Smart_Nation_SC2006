@@ -220,11 +220,11 @@ export class ShortlistControl {
     const context = await this.preferences.context(actor, childId);
     const results = await this.matching.evaluateCentres(context, centres);
     const known = (
-      field: "monthlyFee" | "rating" | "effectiveMinutes",
+      field: "fee" | "rating" | "effectiveMinutes",
       highest = false,
     ) => {
       const values = results
-        .filter((r) => r[field] !== null)
+        .filter((r) => r[field] !== null && r[field] !== undefined)
         .map((r) => r[field]!);
       const best = values.length
         ? highest
@@ -241,7 +241,7 @@ export class ShortlistControl {
       child: context.child,
       columns: results,
       highlights: {
-        lowestFee: known("monthlyFee"),
+        lowestFee: known("fee"),
         highestRating: known("rating", true),
         shortestTravel: known("effectiveMinutes"),
       },

@@ -1,0 +1,13 @@
+{
+  "date": "2026-10-15",
+  "scope": "Centre workspace tabs, registration and offered-lessons components",
+  "framework": "React 19 + Vite",
+  "font": "Preserve existing Inter/system stack",
+  "palette": "Preserve existing cool blue application palette; introduce named OKLCH form tokens",
+  "motion": "motion-cut; native disclosure, instant focus and minimal button press",
+  "spacing": "4pt role-based tokens within form",
+  "audience": "Tuition-centre representatives",
+  "useCase": "Register a centre, configure year/exam/subject lessons and read registration decisions",
+  "tone": "Soft and friendly",
+  "confirmedByUser": true
+}

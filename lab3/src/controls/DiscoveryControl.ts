@@ -1,4 +1,5 @@
 import { AppError } from "../domain/errors.js";
+import { lowestHourlyRate } from "../domain/pricing.js";
 import { createHash } from "node:crypto";
 import type {
   Coordinate,
@@ -100,13 +101,23 @@ export class DiscoveryControl {
       )
       .filter((c) => !filter.level || c.levels_offered.includes(filter.level))
       .filter(
+        (c) =>
+          !c.offerings?.length ||
+          c.offerings.some(
+            (o) =>
+              (!filter.level || o.level === filter.level) &&
+              (!filter.subject || o.subject === filter.subject),
+          ),
+      )
+      .filter(
         (c) => !filter.subject || c.subjects_offered.includes(filter.subject),
       )
       .filter((c) => !filter.region || c.region === filter.region)
       .filter(
         (c) =>
           filter.maxFee === undefined ||
-          (c.fee_per_month !== null && c.fee_per_month <= filter.maxFee),
+          (lowestHourlyRate(c, filter) !== null &&
+            lowestHourlyRate(c, filter)! <= filter.maxFee),
       )
       .map((c) => ({
         centre: this.publicProjection(c),

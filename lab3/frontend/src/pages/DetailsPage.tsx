@@ -5,11 +5,12 @@ import { useAuth } from "../contexts/AuthContext";
 import { Notice, PageHeading } from "../components/ui";
 import { label } from "../api";
 import type { CentreDetails, PlacesSnapshot } from "../types";
+import { lowestHourlyRate } from "../../../src/domain/pricing";
 
 /** Screen 02 public details; do not invent fee/curriculum/approval for provider-only places. */
 export function DetailsPage() {
   const { id, placeId } = useParams(),
-    { api } = useAuth();
+    { api, account } = useAuth();
   const [details, setDetails] = useState<CentreDetails | null>(null),
     [place, setPlace] = useState<PlacesSnapshot | null>(null);
   const [error, setError] = useState("");
@@ -73,12 +74,18 @@ export function DetailsPage() {
               <h2>Learning at a glance</h2>
               <dl className="facts">
                 <div>
-                  <dt>Monthly tuition fee</dt>
+                  <dt>
+                    {centre?.offerings?.length
+                      ? "Hourly tuition fee (from)"
+                      : "Legacy monthly tuition fee"}
+                  </dt>
                   <dd>
-                    {centre?.fee_per_month !== null &&
-                    centre?.fee_per_month !== undefined
-                      ? `S$${centre.fee_per_month}`
-                      : "Unavailable"}
+                    {centre && lowestHourlyRate(centre) !== null
+                      ? `From S$${lowestHourlyRate(centre)}/hour`
+                      : centre?.fee_per_month !== null &&
+                          centre?.fee_per_month !== undefined
+                        ? `S$${centre.fee_per_month}`
+                        : "Unavailable"}
                   </dd>
                 </div>
                 <div>
@@ -104,6 +111,26 @@ export function DetailsPage() {
                 </div>
               </dl>
               <h2>Session timetable</h2>
+              {centre?.offerings?.length ? (
+                <section>
+                  <h3>Offered lessons and hourly fees</h3>
+                  {centre.offerings.map((offering, i) => (
+                    <article key={i}>
+                      <h4>
+                        {offering.level} · {label(offering.subject)} ·{" "}
+                        {label(offering.tutoringType)}
+                      </h4>
+                      <p>
+                        S${offering.hourlyRate?.toFixed(2) ?? "Unavailable"} /
+                        hour
+                      </p>
+                      {offering.feeComments && (
+                        <p>Fee notes: {offering.feeComments}</p>
+                      )}
+                    </article>
+                  ))}
+                </section>
+              ) : null}
               {centre?.sessions.length ? (
                 <div className="table-scroll">
                   <table>
@@ -136,6 +163,16 @@ export function DetailsPage() {
             <aside className="panel">
               <MapPin size={26} />
               <h2>Plan your next step</h2>
+              {centre &&
+                !centre.approved &&
+                account?.role === "TUITION_CENTRE" && (
+                  <Link
+                    className="button"
+                    to={`/workspace?claim=${centre.centre_id}`}
+                  >
+                    Claim this local listing for review
+                  </Link>
+                )}
               <p>{centre?.address ?? place?.address}</p>
               <p className="fine-print">
                 Offerings are published local information. Ratings are live

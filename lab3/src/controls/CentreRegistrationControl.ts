@@ -1,15 +1,17 @@
 import { requireCondition } from "../domain/errors.js";
 import type { ActorContext, Row } from "../domain/types.js";
 import {
-  draftData,
-  profileData,
-  type ProfileData,
+  centreDetailsDraftData,
+  centreDetailsData,
+  registrationData,
+  type CentreIdentityData,
 } from "../domain/validation.js";
 import { AccountRepository } from "../repositories/AccountRepository.js";
 import { CentreRepository } from "../repositories/CentreRepository.js";
 import type { Database } from "../repositories/Database.js";
 import type { AccountControl } from "./AccountControl.js";
 import type { DiscoveryControl } from "./DiscoveryControl.js";
+import type { CentreLocationControl } from "./CentreLocationControl.js";
 
 interface Registration extends Row {
   registration_id: string;
@@ -22,7 +24,7 @@ interface Registration extends Row {
   application_type: string;
   expected_owner_account_id: string | null;
 }
-/** UC-10/16. Private editing, immutable submissions and atomic review/publication. */
+/** UC-10/16. Details-only submissions and identity approval, independent of lessons. */
 export class CentreRegistrationControl {
   /**
    * Construct CentreRegistrationControl with accounts, db, discovery.
@@ -34,18 +36,38 @@ export class CentreRegistrationControl {
     private readonly accounts: AccountControl,
     private readonly db: Database,
     private readonly discovery: DiscoveryControl,
+    private readonly location?: CentreLocationControl,
   ) {}
 
   /**
    * Load the representative’s own centres, private drafts and submissions.
    *
    * Require TUITION_CENTRE and scope both queries to the actor account. Draft editor
-   * access does not imply published ownership.
+   * access does not imply published ownership. Join only this actor's draft; derive
+   * effective approval from the reviewed registration/current owner and collect
+   * published sessions so the editor never mistakes a private draft for publication.
    */
   async workspace(actor: ActorContext) {
     this.accounts.authorise(actor.account, "TUITION_CENTRE");
     const centres = await this.db.rows(
-      "SELECT c.*,c.levels_offered::text[] AS levels_offered,c.subjects_offered::text[] AS subjects_offered,d.profile_data,d.updated_at AS draft_updated_at FROM tuition_centres c LEFT JOIN centre_drafts d ON d.centre_id=c.centre_id WHERE c.owner_account_id=$1 OR d.editor_account_id=$1 ORDER BY c.centre_id",
+      `SELECT c.*,
+        c.levels_offered::text[] AS levels_offered,
+        c.subjects_offered::text[] AS subjects_offered,
+        d.profile_data, d.updated_at AS draft_updated_at,
+        (r.status='APPROVED'
+          AND r.applicant_account_id=c.owner_account_id
+          AND r.centre_id=c.centre_id
+          AND a.status='ACTIVE' AND a.role='TUITION_CENTRE') IS TRUE AS approved,
+        COALESCE((
+          SELECT jsonb_agg(s ORDER BY s.day,s.start_time,s.session_id)
+          FROM sessions s WHERE s.centre_id=c.centre_id
+        ),'[]'::jsonb) AS sessions
+      FROM tuition_centres c
+      LEFT JOIN centre_drafts d ON d.centre_id=c.centre_id AND d.editor_account_id=$1
+      LEFT JOIN centre_registrations r ON r.registration_id=c.current_approved_registration_id
+      LEFT JOIN accounts a ON a.account_id=c.owner_account_id
+      WHERE c.owner_account_id=$1 OR d.editor_account_id=$1
+      ORDER BY c.centre_id`,
       [actor.account.account_id],
     );
     const registrations = await this.db.rows(
@@ -68,7 +90,11 @@ export class CentreRegistrationControl {
     centreId?: string,
     placeId?: string,
   ) {
-    const validated = draftData.parse(profile);
+    this.accounts.authorise(actor.account, "TUITION_CENTRE");
+    const input = centreDetailsDraftData.parse(profile);
+    const validated = this.location
+      ? await this.location.resolve(input)
+      : input;
     this.accounts.authorise(actor.account, "TUITION_CENTRE");
     const snapshot = placeId
       ? await this.discovery.loadPlaceDetails(placeId)
@@ -104,7 +130,7 @@ export class CentreRegistrationControl {
         "Another account is editing this draft",
       );
       const [saved] = await db.rows(
-        "INSERT INTO centre_drafts(centre_id,editor_account_id,profile_data) VALUES($1,$2,$3) ON CONFLICT(centre_id) DO UPDATE SET profile_data=$3,updated_at=now() RETURNING *",
+        "INSERT INTO centre_drafts(centre_id,editor_account_id,profile_data) VALUES($1,$2,$3) ON CONFLICT(centre_id) DO UPDATE SET profile_data=(centre_drafts.profile_data - ARRAY['placeId','businessIdentifier','name','address','postalCode','latitude','longitude','region','contactEmail','phoneNumber','description','openingHours']) || $3::jsonb,updated_at=now() RETURNING *",
         [id, actor.account.account_id, JSON.stringify(validated)],
       );
       return saved;
@@ -114,7 +140,7 @@ export class CentreRegistrationControl {
   /**
    * Turn the representative’s complete private draft into a submission.
    *
-   * Lock centre and owned draft, validate the full profile and distinguish new
+   * Lock centre and owned draft, validate identity only and distinguish new
    * registration, claim or identity change. Record expected ownership; claims must
    * retain the existing provider listing identifier.
    */
@@ -144,7 +170,8 @@ export class CentreRegistrationControl {
         "DRAFT_NOT_FOUND",
         "Save your private draft first",
       );
-      const profile = profileData.parse(draft.profile_data);
+      const profile = centreDetailsData.parse(draft.profile_data);
+      const authority = registrationData.parse(details);
       // Submission type is derived from stored ownership/publication, never a client flag.
       const type = centre.owner_account_id
         ? "IDENTITY_CHANGE"
@@ -166,7 +193,7 @@ export class CentreRegistrationControl {
         actor.account.account_id,
         type,
         profile,
-        details,
+        authority,
         centre.owner_account_id,
       );
     });
@@ -186,7 +213,7 @@ export class CentreRegistrationControl {
     centreId: string,
     applicant: string,
     type: string,
-    profile: ProfileData,
+    profile: CentreIdentityData,
     details: { representativeName: string; authorityEvidence: string },
     expectedOwner: string | null,
   ) {
@@ -252,7 +279,7 @@ export class CentreRegistrationControl {
     actor: ActorContext,
     centreId: string,
     applicantId: string,
-    profile: ProfileData,
+    profile: CentreIdentityData,
     details: { representativeName: string; authorityEvidence: string },
     confirmed: boolean,
   ) {
@@ -287,8 +314,8 @@ export class CentreRegistrationControl {
         centreId,
         applicantId,
         "OWNERSHIP_TRANSFER",
-        profile,
-        details,
+        centreDetailsData.parse(profile),
+        registrationData.parse(details),
         centre.owner_account_id,
       );
     });
@@ -335,11 +362,12 @@ export class CentreRegistrationControl {
   }
 
   /**
-   * Commit a review decision, optional publication and audit as one unit.
+   * Commit a review decision, identity/ownership and audit as one unit.
    *
    * Lock the pending version, centre and applicant and recheck ownership against the
-   * submission. Approval publishes the immutable snapshot; denial retains existing
-   * publication. Transfer approval adds its audit and clears the obsolete draft; any
+   * submission. Approval applies only reviewed identity; it never publishes an empty
+   * centre or replaces existing lessons. Denial retains existing publication.
+   * Transfer approval adds its audit and clears the obsolete draft; any
    * failure rolls everything back.
    */
   async reviewRegistration(
@@ -388,8 +416,10 @@ export class CentreRegistrationControl {
         "OWNERSHIP_CHANGED",
         "Centre ownership changed since submission",
       );
-      const profile = profileData.parse(registration.submitted_profile);
       if (data.decision === "APPROVED") {
+        // Project historical full-profile snapshots too; old lesson metadata is not
+        // approval evidence and must never overwrite lessons saved after submission.
+        const profile = centreDetailsData.parse(registration.submitted_profile);
         // Approval must still satisfy uniqueness; denial must leave existing publication intact.
         await db.rows("SELECT pg_advisory_xact_lock(hashtext($1))", [
           `business:${profile.businessIdentifier.toLowerCase()}:${profile.address.toLowerCase().trim()}`,
@@ -406,13 +436,13 @@ export class CentreRegistrationControl {
         [id, data.decision, actor.account.account_id, data.reason],
       );
       if (data.decision === "APPROVED")
-        await centres.publish(
+        await centres.approveIdentity(
           registration.centre_id,
-          profile,
+          centreDetailsData.parse(registration.submitted_profile),
           registration.applicant_account_id,
           id,
         );
-      // Decision, publication and audit share this transaction: no unaudited partial approval.
+      // Decision, identity and audit share a transaction; lesson publication is separate.
       const accounts = new AccountRepository(db);
       await accounts.audit(
         actor.account.account_id,

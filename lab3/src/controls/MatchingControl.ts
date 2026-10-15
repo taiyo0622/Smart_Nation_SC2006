@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { sessionOffering } from "../domain/pricing.js";
 import { requireCondition } from "../domain/errors.js";
 import { days } from "../domain/types.js";
 import type {
@@ -79,6 +80,13 @@ export class MatchingControl {
     // Share discovery's official boundary lookup for matching and shortlist evaluation.
     centre = await this.discovery.resolveRegion(centre);
     const p = context.preferences;
+    const feeUnit = p.budget_unit ?? "MONTHLY";
+    const sessionFee = (s: Session) =>
+      feeUnit === "HOURLY"
+        ? (sessionOffering(centre, s)?.hourlyRate ?? null)
+        : centre.offerings?.length
+          ? null
+          : centre.fee_per_month;
     const base: MatchResult = {
       centre: this.discovery.publicProjection(centre),
       snapshot,
@@ -88,7 +96,13 @@ export class MatchingControl {
       availability: null,
       travel: null,
       rating: snapshot?.rating ?? null,
-      monthlyFee: centre.fee_per_month,
+      monthlyFee: feeUnit === "MONTHLY" ? centre.fee_per_month : null,
+      fee:
+        feeUnit === "MONTHLY" && !centre.offerings?.length
+          ? centre.fee_per_month
+          : null,
+      feeUnit,
+      feeComments: null,
       effectiveMinutes: null,
     };
     const fail = (category: string, message: string) => ({
@@ -128,12 +142,22 @@ export class MatchingControl {
           ? "Centre is outside the preferred regions"
           : "Centre region is unavailable; retry the boundary lookup",
       );
-    if (centre.fee_per_month === null || centre.fee_per_month > p.budget)
+    // Filter price on the same subject/level/format lesson, in the saved budget's unit.
+    // Free-text minimum-hours notes are not machine-readable commitments or conversions.
+    const known = sessions
+      .map(sessionFee)
+      .filter((fee): fee is number => fee !== null);
+    base.fee = known.length ? Math.min(...known) : null;
+    sessions = sessions.filter((s) => {
+      const fee = sessionFee(s);
+      return fee !== null && fee <= p.budget;
+    });
+    if (!sessions.length)
       return fail(
         "OVER_BUDGET",
-        centre.fee_per_month === null
-          ? "Monthly fee is unavailable"
-          : "Monthly fee exceeds the budget",
+        base.fee === null
+          ? `${feeUnit === "HOURLY" ? "Hourly" : "Monthly"} fee is unavailable; check the saved budget unit`
+          : `${feeUnit === "HOURLY" ? "Hourly" : "Monthly"} fee exceeds the budget`,
       );
     // Only surviving academic candidates need external routing requests.
     const estimates = await Promise.all(
@@ -195,6 +219,11 @@ export class MatchingControl {
       ...base,
       matches: true,
       session: chosen.session,
+      fee: sessionFee(chosen.session),
+      feeComments:
+        feeUnit === "HOURLY"
+          ? (sessionOffering(centre, chosen.session)?.feeComments ?? null)
+          : null,
       travel: chosen.travel,
       effectiveMinutes: chosen.travel?.effectiveMinutes ?? null,
       availability:
@@ -223,9 +252,10 @@ export class MatchingControl {
             ? "effectiveMinutes"
             : priority === "RATING"
               ? "rating"
-              : "monthlyFee";
-        const av = a[field],
-          bv = b[field];
+              : "fee";
+        const av =
+            (field === "fee" ? (a.fee ?? a.monthlyFee) : a[field]) ?? null,
+          bv = (field === "fee" ? (b.fee ?? b.monthlyFee) : b[field]) ?? null;
         if (av === null && bv !== null) return 1;
         if (bv === null && av !== null) return -1;
         if (av !== null && bv !== null && av !== bv)

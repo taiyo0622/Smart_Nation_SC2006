@@ -29,6 +29,10 @@ interface AuthContextValue {
 }
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+// Dev-only previews inject labelled synthetic UI state. This does not grant API
+// authority: Express independently verifies every token and current account role.
+export { AuthContext as AuthPreviewContext };
+
 /** Own provider sessions and resolve current local account roles through the backend. */
 export function AuthProvider({ children, client }: AuthProviderProps) {
   const api = useMemo(

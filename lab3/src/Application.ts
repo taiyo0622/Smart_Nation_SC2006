@@ -20,6 +20,7 @@ import { TravelControl } from "./controls/TravelControl.js";
 import { MatchingControl } from "./controls/MatchingControl.js";
 import { ShortlistControl } from "./controls/ShortlistControl.js";
 import { CentreRegistrationControl } from "./controls/CentreRegistrationControl.js";
+import { CentreLocationControl } from "./controls/CentreLocationControl.js";
 import { CentreProfileControl } from "./controls/CentreProfileControl.js";
 import { ConversationControl } from "./controls/ConversationControl.js";
 import { AccountAccessBoundary } from "./boundaries/AccountAccessBoundary.js";
@@ -119,6 +120,9 @@ export class Application {
       this.accounts,
       database,
       this.discovery,
+      dependencies.maps || !dependencies.places
+        ? new CentreLocationControl(this.maps)
+        : undefined,
     );
     this.profiles = new CentreProfileControl(this.accounts, this.registrations);
     this.conversations = new ConversationControl(this.accounts, database);

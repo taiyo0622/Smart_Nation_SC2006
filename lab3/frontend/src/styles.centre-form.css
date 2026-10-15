@@ -1,0 +1,773 @@
+/* Hallmark · component: centre workspace · genre: modern-minimal · tone: soft · theme: preserved blue/Inter
+ * pre-emit critique: P4 H5 E4 S5 R5 V4 · contrast/mobile: verified at handoff
+ * states: default · hover · focus · active · disabled · loading · error · success
+ * Component-scope: no macrostructure, nav/footer rotation or enrichment.
+ */
+@import url("../../tokens.css");
+.centre-form {
+  font-family: var(--font-body);
+  color: var(--color-ink);
+  font-size: var(--text-base);
+}
+.centre-form[data-state="loading"] legend::after {
+  content: " · Saving…";
+  color: var(--color-muted);
+}
+.centre-form p {
+  font-size: var(--text-base);
+  color: var(--color-muted);
+  max-width: 65ch;
+}
+.centre-form h3,
+.centre-form h4,
+.centre-form h5,
+.centre-form h6 {
+  font-family: var(--font-display);
+  font-style: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.centre-form h3 {
+  font-size: var(--text-lg);
+  margin: var(--space-xl) 0 var(--space-sm);
+}
+.centre-form h4 {
+  font-size: var(--text-base);
+  margin: 0;
+}
+.centre-form h5,
+.centre-form h6 {
+  font-size: var(--text-sm);
+  margin: var(--space-md) 0;
+}
+.centre-form label {
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+}
+.centre-form :is(input, select, textarea, button, summary) {
+  min-height: 44px;
+  border-width: 1px;
+  border-color: var(--color-rule);
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+.centre-form :is(input, select, textarea) {
+  font-size: var(--text-base);
+  padding: var(--space-sm);
+  width: 100%;
+  min-width: 0;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+.centre-form :is(input, textarea)::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+.centre-form textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+.centre-form button,
+.centre-form summary {
+  white-space: nowrap;
+  padding: var(--space-sm);
+  font-size: var(--text-sm);
+}
+.centre-form :is(input, select, textarea, button, summary):focus-visible,
+.form-preview-scope[data-preview-state="focus"]
+  .centre-form
+  :is(input, button, select, textarea) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .centre-form :is(input, select, textarea, button, summary):hover {
+    background: var(--color-paper-2);
+    color: var(--color-ink);
+  }
+}
+.form-preview-scope[data-preview-state="hover"]
+  .centre-form
+  :is(input, button, select, textarea) {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+.centre-form button:active,
+.form-preview-scope[data-preview-state="active"] .centre-form button {
+  transform: translateY(1px);
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+.centre-form :disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.centre-form [aria-invalid="true"],
+.form-preview-scope[data-preview-state="error"] .centre-form input {
+  border-color: var(--color-error);
+}
+.centre-form .field-error {
+  color: var(--color-error);
+}
+.centre-form .field-help {
+  display: block;
+  min-height: 1.5em;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  margin-bottom: var(--space-sm);
+}
+.centre-form .field-help.field-error {
+  color: var(--color-error);
+}
+.centre-form .location-confirmed,
+.form-preview-scope[data-preview-state="success"]
+  .centre-form
+  .location-confirmed {
+  color: var(--color-success);
+}
+.centre-form .subject-section,
+.centre-form .address-section,
+.centre-form .authority-section {
+  margin-block: var(--space-xl);
+}
+.centre-form .subject-heading {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.centre-form .subject-heading button {
+  font-size: var(--text-sm);
+}
+.centre-form .level-editor {
+  border-bottom: 1px solid var(--color-rule);
+  margin-top: var(--space-md);
+  padding-bottom: var(--space-md);
+}
+.centre-form .level-editor summary {
+  cursor: pointer;
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+.centre-form .level-editor summary span {
+  font-weight: 400;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin-inline-start: var(--space-sm);
+}
+.centre-form .format-editor {
+  padding-block: var(--space-md);
+}
+.centre-form .add-row {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block: var(--space-md);
+}
+.centre-form .add-row label {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+.centre-form .money-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-variant-numeric: tabular-nums;
+}
+.centre-form .money-input input {
+  max-width: 12rem;
+}
+.centre-form .money-input span {
+  white-space: nowrap;
+}
+.centre-form .session-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+  border-color: var(--color-rule);
+}
+.centre-form .address-results {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-sm) 0;
+}
+.centre-form .address-results button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-xs);
+}
+.centre-form .address-results span {
+  max-width: 100%;
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.centre-form .address-results small {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.centre-form .form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+}
+@media (min-width: 40rem) {
+  .centre-form .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .centre-form .session-editor {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .centre-form button:active {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* A subject owns one frame. Levels use a surface band, not another border;
+ * offering cards use whitespace so the nested hierarchy stays light. */
+.centre-form .subject-card-list {
+  display: grid;
+  gap: var(--space-lg);
+}
+.centre-form .subject-card {
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  padding: var(--space-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  min-width: 0;
+}
+.centre-form .subject-card > .subject-heading {
+  margin-bottom: var(--space-lg);
+}
+.centre-form .subject-card h4 {
+  font-size: var(--text-lg);
+}
+.centre-form .card-actions,
+.centre-form .composer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.centre-form .card-meta {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.centre-form .level-band {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  padding: var(--space-sm);
+  margin-top: var(--space-md);
+  border-radius: var(--radius-control);
+}
+.centre-form .level-band > h5 {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--text-base);
+}
+.centre-form .offering-card-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+}
+.centre-form .offering-card {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  padding: var(--space-sm);
+  border-radius: var(--radius-control);
+  min-width: 0;
+}
+.centre-form .offering-card h6 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+.centre-form .offering-card .offering-price {
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-block: var(--space-md) var(--space-xs);
+}
+.centre-form .offering-price span {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--color-muted);
+}
+.centre-form .offering-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-block: var(--space-xs) var(--space-md);
+}
+.centre-form .lesson-summary {
+  padding-inline-start: var(--space-md);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.centre-form .delete-action {
+  color: var(--color-error);
+}
+.centre-form .offering-composer {
+  padding-block: var(--space-md);
+  border-block: 1px solid var(--color-rule);
+  margin-bottom: var(--space-lg);
+}
+.centre-form .offering-composer > h5 {
+  font-size: var(--text-base);
+  margin-top: 0;
+}
+.centre-form .composer-actions {
+  margin-block: var(--space-lg) var(--space-sm);
+}
+.centre-form .offering-save {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 700;
+}
+.centre-form .offering-feedback {
+  min-height: 1.5em;
+  font-size: var(--text-sm);
+  color: var(--color-success);
+  margin-bottom: var(--space-sm);
+}
+.centre-form .offering-feedback button {
+  margin-inline-start: var(--space-xs);
+}
+@media (min-width: 40rem) {
+  .centre-form .subject-card {
+    padding: var(--space-lg);
+  }
+  .centre-form .level-band {
+    padding: var(--space-md);
+  }
+}
+@media (min-width: 60rem) {
+  .centre-form .offering-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Restored broad card proportions, moderately reduced spacing. */
+.centre-offering-workspace {
+  --space-xl: 1.5rem;
+  --space-lg: 1rem;
+  --space-md: 0.75rem;
+  --space-sm: 0.5rem;
+}
+.centre-offering-workspace .centre-form p {
+  font-size: var(--text-sm);
+}
+.centre-offering-workspace .centre-form h3 {
+  font-size: var(--text-lg);
+}
+.centre-details-form,
+.centre-offerings-form {
+  max-width: 56rem;
+}
+.centre-offering-workspace .centre-form textarea {
+  min-height: 5rem;
+}
+.centre-offering-workspace .centre-form :is(button, input, select, textarea) {
+  padding: var(--space-sm);
+}
+.centre-offering-workspace .offering-overview {
+  margin-bottom: var(--space-xl);
+}
+.centre-offering-workspace .offering-overview > h3 {
+  margin-top: 0;
+}
+.offering-overview .subject-card-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  align-items: start;
+}
+.offering-overview .subject-card {
+  padding: var(--space-md);
+}
+.offering-overview .subject-card > .subject-heading {
+  margin-bottom: var(--space-md);
+}
+.offering-overview .card-actions {
+  align-items: center;
+  gap: var(--space-xs);
+}
+.offering-overview .card-actions button {
+  min-width: 44px;
+}
+.offering-overview .level-band {
+  padding: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+.offering-overview .offering-card-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.offering-overview .offering-card {
+  padding: var(--space-sm);
+}
+.offering-overview .offering-card .subject-heading {
+  display: block;
+}
+.offering-overview .offering-card .card-actions {
+  margin-top: var(--space-xs);
+}
+.offering-overview .offering-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: clip;
+  margin-block: var(--space-xs);
+}
+.offering-overview .card-meta {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.registration-step {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+@media (min-width: 40rem) {
+  .offering-overview .subject-card-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 65rem) {
+  .offering-overview .subject-card-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .offering-overview .offering-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 85rem) {
+  .offering-overview .subject-card-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.offering-overview .offering-card-grid:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Hallmark soft workbench: short heading/tabs, then a generous content area.
+ * Only this workspace changes; the application header and other routes stay put. */
+.main-container:has(.centre-workspace) {
+  padding-top: var(--space-md);
+}
+.centre-workspace {
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+.workspace-heading h1 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  margin: 0;
+  font-style: normal;
+}
+.workspace-heading p {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin: var(--space-xs) 0 var(--space-md);
+}
+.workspace-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-lg);
+}
+.workspace-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-panel);
+  background: var(--color-paper);
+  color: var(--color-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}
+.workspace-tabs a[aria-selected="true"] {
+  background: var(--color-soft-wash);
+  color: var(--color-accent);
+  font-weight: 700;
+  border-color: var(--color-accent);
+}
+.workspace-tabs a[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.workspace-tabs a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.workspace-tabs a:active {
+  transform: translateY(1px);
+}
+@media (hover: hover) {
+  .workspace-tabs a:hover {
+    background: var(--color-soft-surface);
+    color: var(--color-ink);
+  }
+}
+.centre-workspace :is(button, select) {
+  min-height: 44px;
+  font-family: var(--font-body);
+}
+.centre-workspace .centre-editor-panel {
+  border-radius: var(--radius-panel);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  padding: var(--space-lg);
+}
+.centre-workspace h2 {
+  font-size: var(--text-lg);
+  margin-top: 0;
+}
+.centre-offering-workspace .centre-form :is(input, select, textarea, button) {
+  border-radius: var(--radius-panel);
+}
+.year-panel-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+.year-panel {
+  background: var(--color-soft-surface);
+  color: var(--color-ink);
+  padding: var(--space-md);
+  border-radius: var(--radius-panel);
+}
+.year-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+.year-panel-heading h4 {
+  font-size: var(--text-lg);
+  margin: 0;
+}
+.year-panel-heading p {
+  font-size: var(--text-sm);
+  margin: 0;
+}
+.centre-form .year-panel .subject-card {
+  padding: var(--space-md);
+  border: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border-radius: var(--radius-panel);
+}
+.centre-form .year-panel .subject-card > .subject-heading {
+  margin-bottom: var(--space-sm);
+}
+.centre-form .year-panel .subject-card > .subject-heading h6 {
+  font-size: var(--text-base);
+  margin: 0;
+}
+.centre-form .year-panel .subject-card > .subject-heading .card-meta {
+  display: none;
+}
+.centre-form .year-panel .level-band,
+.centre-form .year-panel .offering-card {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  padding: 0;
+}
+.centre-form .year-panel .offering-card-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+}
+.centre-form .year-panel .subject-card-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 45rem) {
+  .year-panel-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 70rem) {
+  .year-panel-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.lesson-setup-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+}
+.centre-form .offering-builder {
+  background: var(--color-soft-wash);
+  color: var(--color-ink);
+  border-radius: var(--radius-panel);
+  padding: var(--space-md);
+}
+.centre-form .offering-builder > h3 {
+  margin-top: 0;
+}
+.registration-status-page {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border-radius: var(--radius-panel);
+  padding: var(--space-lg);
+}
+.status-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+.status-heading p {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin-block: var(--space-xs) var(--space-md);
+}
+.status-filter {
+  display: grid;
+  gap: var(--space-xs);
+  max-width: 16rem;
+  font-size: var(--text-sm);
+  margin-block: var(--space-md);
+}
+.status-filter select {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  padding: var(--space-xs);
+}
+.registration-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.registration-table caption {
+  text-align: start;
+  font-weight: 700;
+  padding-block: var(--space-sm);
+}
+.registration-table :is(th, td) {
+  padding: var(--space-md);
+  text-align: start;
+  border-bottom: 1px solid var(--color-soft-rule);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.registration-table th {
+  background: var(--color-soft-wash);
+  color: var(--color-ink);
+}
+.registration-table td small {
+  display: block;
+  color: var(--color-muted);
+}
+.registration-status-badge {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-panel);
+  background: var(--color-soft-wash);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.registration-status-badge.approved {
+  color: var(--color-success);
+  background: var(--color-soft-wash);
+}
+.registration-status-badge.denied {
+  color: var(--color-error);
+  background: var(--color-soft-wash);
+}
+.registration-status-page button {
+  white-space: nowrap;
+  padding: var(--space-sm);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule);
+}
+.registration-status-page :is(a, button, select, summary):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.registration-status-page button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.workspace-drafts {
+  margin-top: var(--space-xl);
+}
+.workspace-drafts summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: var(--space-sm);
+  font-weight: 700;
+}
+@media (min-width: 40rem) {
+  .lesson-setup-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 39.99rem) {
+  .workspace-tabs a {
+    padding-inline: var(--space-2xs);
+  }
+  .registration-status-page {
+    padding: var(--space-sm);
+  }
+}
+@media (max-width: 55rem) {
+  .registration-table :is(thead) {
+    display: none;
+  }
+  .registration-table :is(tbody, tr, td) {
+    display: block;
+    width: 100%;
+  }
+  .registration-table tr {
+    border-bottom: 1px solid var(--color-rule);
+    padding-block: var(--space-sm);
+  }
+  .registration-table td {
+    border: 0;
+    padding: var(--space-xs);
+  }
+  .registration-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--color-muted);
+    font-weight: 400;
+    font-size: var(--text-sm);
+  }
+}
+.registration-card h3 {
+  overflow-wrap: anywhere;
+}
+.registration-status-page button:active {
+  transform: translateY(1px);
+}
+@media (hover: hover) {
+  .registration-status-page button:hover {
+    background: var(--color-soft-wash);
+    color: var(--color-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-tabs a:active,
+  .registration-status-page button:active {
+    transform: none;
+  }
+}

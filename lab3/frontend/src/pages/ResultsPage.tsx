@@ -1,51 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useAuth } from "../contexts/AuthContext";
 import { useChildren } from "../contexts/ChildContext";
-import { useDiscovery } from "../contexts/DiscoveryContext";
+import { usePreferences } from "../contexts/PreferenceContext";
 import { EmptyState, Notice, PageHeading } from "../components/ui";
 import { label } from "../api";
-import type { MatchResult } from "../../../src/domain/types";
-
-interface MatchingResponse {
-  matches: MatchResult[];
-  nonMatches: MatchResult[];
-  counts: { matches: number; nonMatches: number };
-  rankingPriorities: string[];
-  providerState: string;
-}
 /** Screen 06 displays the backend's verdict/reason, never reimplements matching rules. */
 export function ResultsPage() {
-  const { api } = useAuth(),
-    { selected } = useChildren(),
-    { point } = useDiscovery();
-  const [result, setResult] = useState<MatchingResponse | null>(null),
-    [error, setError] = useState(""),
-    [retry, setRetry] = useState(0);
+  const { selected } = useChildren();
+  const {
+    result,
+    matchError: error,
+    stale,
+    rankingPending,
+    matchBusy,
+    ensureMatches,
+    retryRanking,
+    loaded,
+    error: preferenceError,
+    retryLoad,
+  } = usePreferences();
   useEffect(() => {
-    let alive = true;
-    setResult(null);
-    setError("");
-    if (!selected) return;
-    void api
-      .request<MatchingResponse>(
-        `/children/${selected.child_id}/matches?latitude=${point.latitude}&longitude=${point.longitude}`,
-        {},
-        true,
-      )
-      .then((value) => {
-        if (alive) setResult(value);
-      })
-      .catch((failure) => {
-        if (alive)
-          setError(
-            failure instanceof Error ? failure.message : "Matching failed",
-          );
-      });
-    return () => {
-      alive = false;
-    };
-  }, [api, selected?.child_id, point, retry]);
+    void ensureMatches();
+  }, [ensureMatches]);
   return (
     <>
       <PageHeading
@@ -62,11 +38,31 @@ export function ResultsPage() {
           </Link>
         }
       />
+      {!loaded && preferenceError && (
+        <Notice kind="error">
+          {preferenceError}{" "}
+          <button className="inline-button" onClick={retryLoad}>
+            Retry loading preferences
+          </button>
+        </Notice>
+      )}
       {error && (
         <Notice kind="error">
           {error}{" "}
-          <button className="inline-button" onClick={() => setRetry(retry + 1)}>
-            Retry
+          <button
+            className="inline-button"
+            disabled={matchBusy}
+            onClick={() =>
+              void (rankingPending && !stale
+                ? retryRanking()
+                : ensureMatches(true))
+            }
+          >
+            {stale
+              ? "Find matches again"
+              : rankingPending
+                ? "Retry ranking"
+                : "Retry"}
           </button>
         </Notice>
       )}
@@ -74,10 +70,14 @@ export function ResultsPage() {
         <EmptyState title="Choose a child first">
           <Link to="/children">Add or select a child</Link> to find matches.
         </EmptyState>
-      ) : !result && !error ? (
-        <p role="status">Finding matches…</p>
+      ) : matchBusy || (!loaded && !preferenceError) ? (
+        <p role="status">
+          {rankingPending ? "Updating result order…" : "Finding matches…"}
+        </p>
       ) : (
-        result && (
+        result &&
+        !stale &&
+        !rankingPending && (
           <>
             <div className="results-heading">
               <h2>
@@ -107,9 +107,9 @@ export function ResultsPage() {
                   </p>
                   <div className="card-meta">
                     <span>
-                      {entry.monthlyFee === null
+                      {(entry.fee ?? entry.monthlyFee) === null
                         ? "Fee unavailable"
-                        : `S$${entry.monthlyFee}/month`}
+                        : `S$${entry.fee ?? entry.monthlyFee}/${entry.feeUnit === "HOURLY" ? "hour" : "month"}`}
                     </span>
                     <span>
                       {entry.effectiveMinutes === null
@@ -117,6 +117,10 @@ export function ResultsPage() {
                         : `${entry.effectiveMinutes} min including buffer`}
                     </span>
                   </div>
+                  {entry.session?.tutoring_type && (
+                    <p>{label(entry.session.tutoring_type)} tuition</p>
+                  )}
+                  {entry.feeComments && <p>Fee notes: {entry.feeComments}</p>}
                   <Link
                     className="inline-button"
                     to={`/centres/${entry.centre.centre_id}`}
