@@ -1,63 +1,55 @@
 # Centre registration and review
 
-## Revision 3.2 implemented flow
+Current UC-10/16 contract and UC-11 identity-review rules. Updated 16 October 2026. See [Centre management](CENTRE_MANAGEMENT.md) for lessons/import and [Hourly offerings](HOURLY_OFFERINGS.md) for pricing/migrations.
 
-Registration collects centre details and representative authority only, then submits directly to status. Administrator approval establishes identity/ownership without requiring lessons or automatically publishing an empty new centre. After approval, the current ACTIVE authorised owner adds offered lessons on a separate management page; the first complete priced lesson with a corresponding Session makes that same centre public. These rules are enforced in the UI and API, including direct lesson-draft requests.
+Traceability: Lab 1 screens 09/10/13; SRS 15.1–15.8, 16.1–16.9 and 21.1–21.8 in the Lab 3 coursework copies. Current navigation and approval/publication refinements govern where exported wording differs.
 
-See [register first, add lessons later](CENTRE_ONBOARDING_REVISION.md) for target routes, permissions, publication/last-lesson rules, historical compatibility and [revised diagrams](CENTRE_ONBOARDING_REVISION.md#diagram-changes). This supersedes the two-page registration wizard and its Next gate below. Keep field errors, partial details drafts, immutable decisions and removal of the redundant top-right reset button.
+## Register a centre
 
-## Historical pre-3.2 implementation notes
+1. Sign in at `/app/auth` using Supabase email/password and complete local Tuition Centre onboarding. Public signup cannot grant administrator access.
+2. Open Register centre at `/app/workspace/register/details`. Enter centre name, business identifier, contact email/telephone, representative name and authority evidence. Description/opening hours are optional. No redundant top-right Register a new centre button.
+3. Type an address/postal query and explicitly select a OneMap candidate. Postal code, coordinates and official region are derived/rechecked, not manually entered. Editing the query invalidates previous geography; late responses cannot replace newer selections. Lookup failures retain input and offer retry. Geocoding does not verify authority.
+4. Submit registration validates identity/contact/geography/authority only. New submissions exclude lessons, fees, academic sets and timetable. Internal staging saves details, then the server records an immutable PENDING version. If staging succeeds but submission fails, retry uses the same centre ID and retained inputs.
+5. Success opens Registration status at `/app/workspace/status`. Cancel editing returns there without submitting. There are no user-facing Save private draft actions or draft browser. Unsent authority and in-memory edits may be lost on reload/logout; historical/internal staging records are not deleted.
 
-The remainder records the superseded pre-3.2 implementation and historical tests, not current registration behaviour. Use the implementation/verification record linked above for current routes, API and test coverage.
+Claim this local listing for review on an existing local public detail page prepares a proposal linked to that centre, not a duplicate. Another owner's listing or editor's draft cannot be taken over. Provider-only listings do not gain a Google claim/picker integration.
 
-The current form uses OneMap address selection and individual year → subject → Group/Individual hourly prices, without an exam-pathway selection. See [hourly offerings](HOURLY_OFFERINGS.md) and the [agreed Lab 3 revision](REQUIREMENTS_REVISION.md).
+## Registration status
 
-This implements UC-10 (registration), UC-11 (profile maintenance) and UC-16 (administrator review), refining Lab 1 screens 09, 10 and 13. Use SRS 15.1–15.8, 16.1–16.9 and 21.1–21.8 in the revised `lab3/completed-documents-ver-2/` copies. It adds no Google location picker, Google validation, automatic verification or review-text integration.
+A read-only log, not a management entry point. Each immutable version shows Pending, Approved or Rejected (stored DENIED), submission/decision dates, reason and submitted details/history. Pending says Awaiting review; historical missing reasons say No reason provided. Refresh retrieves decisions; editing working data never changes a submitted snapshot. Centre configuration belongs in My centres.
 
-## Representative flow
+## Correct a rejected registration
 
-1. Open `/app/auth`, register/sign in using Supabase Auth, and choose Tuition Centre during local account onboarding. Public registration cannot grant administrator access.
-2. Open `/app/workspace` (My centres), then Register centre. On `/app/workspace/register/details`, enter business identity, contacts and representative authority. Type an address/postal query and select a OneMap result; postal code, coordinates and official region are derived and rechecked without manual coordinate/region fields. Next opens `/app/workspace/register/lessons` to configure year, subject, format, hourly fee, optional comments and lesson times. The overview is outside the form. Save/cancel a temporary lesson editor before changing pages.
-3. Next validates centre name, business identifier, contact email/telephone, selected OneMap address/postal code/coordinates/region, representative name and authority evidence before opening offered lessons. Description/opening hours remain optional. Invalid or incomplete details stay on step 1 with adjacent errors; direct lessons URLs and browser-history navigation cannot bypass this gate. Next writes nothing and does not require lessons yet. Save an incomplete but valid private draft at any time; it does not publish a centre or grant a badge/ownership. Remove the redundant top-right Register a new centre reset button; use the existing Register centre tab to access the form.
-4. Enter the representative's name and authority evidence, then Submit registration. The frontend saves the profile draft first; the backend records an immutable PENDING application containing the profile and representative evidence. If saving succeeds but submission fails, retry uses the saved centre ID rather than creating another centre.
-5. Successful submission opens the separate Registration status tab at `/app/workspace/status`. Its table shows Pending, Approved or Rejected (stored DENIED), submission time, reason and immutable details/history. Pending says Awaiting review; historical missing reasons say No reason provided. New administrator decisions still require a reason. Refresh status to retrieve later decisions. A pending application cannot be submitted again; later draft edits do not change its snapshot.
-6. After denial, correct the private draft and submit a new application. Earlier decisions remain in history. After approval, the reviewed profile is public, its active owner may publish contact/offering changes, and the effective approval badge and existing backend messaging rules apply.
+Register centre offers New registration and eligible rejected applications. Eligibility requires the current ACTIVE centre representative, their latest version being DENIED, no PENDING version for that centre and continued edit authority. Exclude missing/foreign-owned centres. Use version ordering, not array order.
 
-Representative authority text is stored with the submission, not with a saved profile-only draft. Before submission, it remains in provider state for the current tab; a reload or logout discards unsent authority text. The UI states this explicitly. Saved private profile drafts persist in PostgreSQL.
+Selecting an application copies its submitted identity, representative and authority evidence into editable context state, not an unrelated private draft or historical lesson fields. Show its actual rejection reason or No reason provided. New registration clears the correction and starts empty.
 
-An existing **local public listing** can be claimed using Claim this local listing for review on its detail page. Prepare claim creates a private draft linked to that existing centre, not a duplicate. Complete its details and submit for review. Another owner's listing or another editor's draft cannot be taken over. Provider-only listings do not get a new Google claim/picker integration in this feature.
+Resubmit registration stages/submits against the same centre ID to create the next immutable version. Normal validation, OneMap revalidation, duplicate/pending/ownership guards apply. Success returns to status with a new Pending row and unchanged prior decisions, not automatic approval or lesson access. Failures retain edits for retry. Refreshed pending/approved versions or lost ownership block resubmission while retaining input; never silently submit it as a new centre.
 
-## Administrator flow
+## Administrator review
 
-Sign in with an existing ACTIVE administrator account and open `/app/workspace` (Registration reviews). The pending queue is paginated in groups of 100. Select an application to read its immutable business/contact/offerings snapshot, representative evidence and decision history.
+An existing ACTIVE administrator opens `/app/workspace` for Registration reviews. Use a compact pending queue beside the selected immutable submission on desktop, stacked on mobile. Paginate in groups of 100. Clearly separate identity/version/type, contacts/location, authority and decision history. Historical full-profile snapshots stay readable; new ones are identity-only.
 
-Check business identity, contact information, authority to manage, duplicate listings and required offering data. Enter a reason and choose Approve registration or Deny registration. Cancel review writes nothing. Requests carry the selected version; stale decisions refresh the queue and close the outdated review rather than pretending success.
+Check identity, contacts, geography, authority, duplicates, applicant status and expected ownership. Lessons are not required for approval. Approve registration or Reject registration requires a nonempty reason; resolved reason errors disappear dynamically. Keep actions close to the reviewed record. Cancel writes nothing. Decisions carry the selected version; stale decisions refresh the queue and close the outdated review rather than claim success.
 
-Approval, publication, ownership and audit are one backend transaction. Denial publishes nothing from the submitted draft and preserves any previously approved unchanged profile. No real registrations are automatically approved by the frontend or coding assistant.
+Approval atomically records identity, current approved registration, ownership, decision and audit, preserving existing offerings, Sessions and visibility. A new empty approved centre remains private. Denial publishes nothing from the proposal and preserves prior approved/public state. No automatic/Google verification or review-text import is introduced. Administrators gain no access to private Parent records/messages.
 
-## Publication and badge rules
+## Approval, publication and identity changes
 
-- Pending and denied new-centre drafts stay private and do not appear as map markers.
-- Existing public provider/curated listings can remain visible without an approval badge.
-- Approval publishes the reviewed coordinates and profile; the centre becomes eligible for existing public discovery, subject to the selected five-kilometre area and filters. Refresh Search centres to see updated listings; reviews do not push updates to already loaded map results.
-- The badge reads **Approved centre - registration reviewed** and requires a valid approved registration plus a current ACTIVE centre-role managing account. It is not Google verification or a guarantee of tuition quality.
-- Edit published profile starts from current published values. Publish contact / offering changes validates a complete profile and rejects business identity, address or location changes. Save those changes as a private draft and submit for a new review; prior publication remains in place until approval.
-- The existing messaging backend uses effective approval. This feature does not add the separate UC-12 inbox frontend or administrator account-management frontend.
+Approval and visibility are distinct. My centres includes owned approved centres without lessons. First complete lesson publication makes a new centre public; existing public provider/curated listings are not retroactively hidden. Discovery still applies its area/filters; review does not push updates to loaded map results.
 
-## State and architecture
+The badge reads Approved centre - registration reviewed and requires a valid approval plus a current ACTIVE centre-role managing account. It is not a tuition-quality guarantee. Contact/lesson publication cannot bypass business identity/address/location review. Pending/denied identity proposals preserve prior publication; identity-only approval preserves lessons. Messaging retains its separate effective-approval, visibility and participant checks.
 
-`CentreContext` owns the workspace, editor fields, authority text, status/history, review selection, decision reason, loading and failure state. It resets on account/role/status changes; in-flight responses cannot repopulate an unmounted actor's state or continue a save-then-submit sequence after an account switch. Pages consume context directly. Typed props on the reusable field leaf describe the field, not shared actor/workflow state.
+## Architecture and security
 
-The details gate uses the shared centre-details field schemas independently of lesson/session validation. It is recomputed from the current draft/authority state, not a permanent “step complete” flag: editing a previously selected address invalidates derived geography and relocks offered lessons until selection/region lookup succeeds. Existing valid saved addresses need not be looked up again. A pending lookup blocks progression. The gate controls editor navigation, not server authorisation; complete submission validation remains mandatory on the backend.
+CentreContext owns workspace, correction selection, editor, authority, submissions/history, review selection, reasons and request state. It resets on account/role/status changes; late responses cannot repopulate another actor's context or continue save-then-submit after switching accounts. Pages consume context; typed props are limited to necessary reusable leaves. Shared pure frontend schemas do not replace server authorisation.
 
-`CentreWorkspaceBoundary → CentreRegistrationControl / CentreProfileControl → repositories / Database` handles centre operations. `RegistrationReviewBoundary → CentreRegistrationControl.reviewRegistration` handles administrator decisions. Existing server token, role, ownership, active-account, duplicate, version and transaction guards remain authoritative. Frontend validation reuses the pure backend profile schemas; it does not replace server checks.
+`CentreWorkspaceBoundary → CentreRegistrationControl / CentreProfileControl → repositories / Database` handles centre operations. `RegistrationReviewBoundary → CentreRegistrationControl.reviewRegistration` handles decisions. Tokens, ACTIVE role, ownership, duplicates, pending applications, versions and transactions are checked server-side. Private draft reads are scoped to the editor.
 
-The workspace read now includes published sessions and derives effective approval using the same registration/owner conditions as public discovery. Its draft join is scoped to the current editor, so published ownership does not expose another editor's private draft.
+## Verification and document limits
 
-## Verification
+Latest recorded run: 114 frontend tests, full server/frontend type checks and production builds passed. Nine correction cases cover snapshot/authority prefill, version/ownership eligibility, same-ID retry, unchanged history, new-form reset, cancellation, validation and refreshed revocation. A synthetic browser preview displayed correction details; browser selector automation did not complete. No live submission was used.
 
-Details-gate cycle, 15 October 2026: required-field progression, absent top-right reset button, direct lessons URLs, browser-history re-entry, pending address resolution and non-saving Next/Back are covered by synthetic UI checks. The run passed 80 frontend tests and 21 targeted backend/schema tests, full TypeScript checks and the production build. SRS/use-case/dialog-map Word/PDF text copies were updated first and rendered; unaffected pages were pixel-compared against the previous verified exports. No database migration or live account/provider/browser acceptance was performed for this cycle.
+Earlier onboarding checks passed 20 rollback-fixture PostgreSQL acceptance tests and 59 backend unit/HTTP tests, covering private zero-lesson approval, first publication/rollback, last-lesson guards, immutable decisions, identity preservation and stakeholder isolation. These backend/database checks were not rerun during the frontend-only correction cycle. Real-account walkthroughs, multi-connection races and production acceptance remain separate.
 
-- Frontend workflow tests exercise incomplete drafts, pre-submit validation, saved-ID recovery, Pending/Denied UI, save-then-submit ordering, account-switch isolation, publication, required decision reasons, approval/denial, cancellation, stale decisions and pagination with synthetic data.
-- Backend unit tests and the actual PostgreSQL acceptance suite verify role guards, immutable submissions, review atomicity, publication/session/badge state, duplicate/pending/stale checks and audit rollback. Database fixtures are rolled back; they do not leave real approved centres behind.
-- The hourly-offerings and JC-year refinements require the additive migrations documented in [hourly offerings](HOURLY_OFFERINGS.md). Status navigation itself needs no migration or new Google credential. Browser testing with real signed-in centre/admin accounts remains separate from the synthetic frontend tests.
+Coursework exports still need current navigation reconciliation. See [document authority](README.md#document-authority) and D01 in [Task priorities](TASK_PRIORITIES.md).

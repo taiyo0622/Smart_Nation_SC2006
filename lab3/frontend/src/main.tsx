@@ -17,6 +17,13 @@ import "./styles.css";
  * refresh; each API call retrieves its current token. Session storage is tab-scoped.
  */
 async function start() {
+  // Canonicalise the app root without dropping an Auth query or hash callback.
+  if (window.location.pathname === "/app")
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `/app/${window.location.search}${window.location.hash}`,
+    );
   const response = await fetch("/api/config");
   if (!response.ok)
     throw new Error(
@@ -41,7 +48,7 @@ async function start() {
       : null;
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <BrowserRouter basename="/app">
+      <BrowserRouter basename="/app/">
         <AuthProvider client={client}>
           <DiscoveryProvider>
             <ChildProvider>

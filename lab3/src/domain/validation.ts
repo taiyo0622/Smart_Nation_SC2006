@@ -93,6 +93,7 @@ export const preferenceData = z
 export const searchFilter = z.strictObject({
   latitude: z.coerce.number().min(-90).max(90).default(1.3521),
   longitude: z.coerce.number().min(-180).max(180).default(103.8198),
+  radiusKm: z.coerce.number().int().min(1).max(20).optional(),
   keyword: text(160).optional(),
   location: text(160).optional(),
   level: z.enum(levels).optional(),

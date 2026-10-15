@@ -1,24 +1,16 @@
-# Lab 3 working document set
+# Lab 3 coursework document set
 
-## Approved revision 3.3 — reconciliation pending
+These are the Lab 3 working copies of every Lab 2 document/supporting asset. Lab 2 originals and genuine historical AI exchanges remain unchanged. Use [current feature documentation](../docs/README.md) with [WORKFLOW.md](../../WORKFLOW.md); unmet requirements remain in scope even when their UI is unfinished.
 
-See [implemented centre management navigation and confirmed overwrite import](../docs/CENTRE_MANAGEMENT_REVISION.md). My centres is the management entry point; Registration status is a log only; lesson entry is a separate page. Import replaces the destination's editable lesson buffer after a warning if any draft/listings exist, without changing the source or publishing automatically. Word/PDF files and dialog-map exports below still reflect revision 3.2; broader export reconciliation is deferred by agreement, not an implementation prerequisite. The focused revision's navigation sketch governs this delta.
+## Export status and diagrams
 
-## Latest centre onboarding revision 3.2
+Word/PDF text copies include hourly prices/explicit units, OneMap/five regions, JC years without exam pathways, Supabase password authentication and details-only registration followed by approval and later lessons. Their older implementation-status remarks are not current code status.
 
-Approved documentation and locally implemented flow: [register details first → administrator approval → add offered lessons separately](../docs/CENTRE_ONBOARDING_REVISION.md). New approved centres stay hidden until the first complete lesson is published. The revised text copies supersede the older registration wizard/approval-publication coupling. Word/PDF “implementation pending” remarks record the earlier documentation-signoff stage; the linked implementation record now supersedes those status remarks. The diagrams remain the approved contract, not a production-deployment claim.
+Exported centre navigation still needs My centres, separate lesson/import pages, log-only status and rejected corrections. The current [Registration](../docs/CENTRE_REGISTRATION.md) and [Management](../docs/CENTRE_MANAGEMENT.md) guides govern those flows. Full runtime class/dialog/architecture reconciliation remains D01, not a completed deliverable.
 
-New editable, scope-specific UML diagrams:
-
-- [Centre registration dialog map](diagrams/Centre_Registration_Dialog_Map.excalidraw) — [PNG preview](diagram-renders-v3/Centre_Registration_Dialog_Map.png).
-- [Centre approval/publication data model](diagrams/Centre_Approval_Publication_Model.excalidraw) — [PNG preview](diagram-renders-v3/Centre_Approval_Publication_Model.png).
-- [Complete use-case diagram](diagrams/Complete_Use_Case_Diagram.excalidraw) — [PNG preview](diagram-renders-v3/Complete_Use_Case_Diagram.png) and [PDF](Complete_Use_Case_Diagram.pdf). UC-11 now explicitly includes offered lessons; notes clarify details-only registration, approved-owner access and approval versus publication. Actors and relationships are unchanged. Updated figures are embedded in the SRS and use-case descriptions.
-
-These are focused replacements for the centre flow/invariants, not a claim that all historical full-system diagrams are now complete runtime designs. The use-case diagram topology is unchanged; UC-10/11/16 descriptions change. Updated scoped figures are appended to the dialog-map and entity-model Word/PDF documents. Original Lab 2 files and historical AI exchanges remain unchanged.
-
-Copied from every file in `lab2/completed-documents-ver-2/`, then revised on 15 October 2026 for the agreed Lab 3 changes. The originals remain unchanged. The earlier technology report also has a complete copy in [completed-documents](../completed-documents/README.md).
-
-Use this set with [WORKFLOW.md](../../WORKFLOW.md), the [agreed revision record](../docs/REQUIREMENTS_REVISION.md) and [implementation audit](../docs/FEATURE_AUDIT.md). Requirements describe intended behaviour; unmet requirements are not removed because their frontend is unfinished. Word/PDF text revisions incorporate hourly offered lessons, explicit budget units, OneMap geography, North-East, JC years, Supabase password authentication and separate registration/status routes. The later 15 October revision removes exam pathways: configuration is year → subject → format. Legacy metadata is ignored, not used to classify years.
+- [Centre dialog map](diagrams/Centre_Registration_Dialog_Map.excalidraw) — [preview](diagram-renders-v3/Centre_Registration_Dialog_Map.png); retains earlier status-to-management navigation.
+- [Approval/publication model](diagrams/Centre_Approval_Publication_Model.excalidraw) — [preview](diagram-renders-v3/Centre_Approval_Publication_Model.png); approval and visibility are separate, with zero lessons valid before first publication.
+- [Complete use-case diagram](diagrams/Complete_Use_Case_Diagram.excalidraw) — [preview](diagram-renders-v3/Complete_Use_Case_Diagram.png), [PDF](Complete_Use_Case_Diagram.pdf); UC-11 includes offered lessons, with details-only registration and approved-owner notes. Actors/relationships are retained.
 
 ## Copied and revised documents
 

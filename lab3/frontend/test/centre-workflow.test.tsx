@@ -207,6 +207,233 @@ async function mountLessons(lessons: Partial<ProfileData> = profile) {
 const writes = () =>
   auth.api.request.mock.calls.filter(([, options]) => options?.method);
 
+async function mountCorrection() {
+  workspace.centres = [
+    {
+      ...centre(false),
+      profile_data: { ...profile, name: "Unsubmitted private name" },
+    },
+  ];
+  workspace.registrations = [registration("DENIED")];
+  mount(false, "/workspace/register/details");
+  await loaded();
+  fireEvent.change(
+    screen.getByRole("combobox", { name: "Registration to submit" }),
+    { target: { value: "registration-one" } },
+  );
+}
+
+describe("T13 rejected-registration correction", () => {
+  it("cancels a correction without writing or changing the previous submission", async () => {
+    await mountCorrection();
+    const previous = structuredClone(workspace.registrations);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel editing" }));
+    expect(screen.getByTestId("path").textContent).toBe("/workspace/status");
+    expect(state.correction).toBeNull();
+    expect(workspace.registrations).toEqual(previous);
+    expect(writes()).toHaveLength(0);
+  });
+  it("validates corrected input before any staging write", async () => {
+    await mountCorrection();
+    fireEvent.change(screen.getByLabelText("Centre name"), {
+      target: { value: "" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Resubmit registration" }),
+    );
+    expect(state.fields.name).toBeTruthy();
+    expect(writes()).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText("Centre name"), {
+      target: { value: "Valid correction" },
+    });
+    expect(state.fields.name).toBeUndefined();
+  });
+  it("prefills immutable submitted details/authority, not the old private buffer", async () => {
+    await mountCorrection();
+    expect(state.centreId).toBe("centre-one");
+    expect(state.draft.name).toBe(profile.name);
+    expect(state.representative).toBe("Representative");
+    expect(state.evidence).toBe("Synthetic authority evidence");
+    expect(state.addressQuery).toBe(profile.address);
+    expect(state.draft).not.toHaveProperty("offerings");
+    expect(
+      screen.getByRole("note", { name: "Previous decision" }).textContent,
+    ).toContain("Provide clearer evidence");
+    fireEvent.change(screen.getByLabelText("Centre name"), {
+      target: { value: "Corrected name" },
+    });
+    expect(workspace.registrations[0]?.submitted_profile.name).toBe(
+      profile.name,
+    );
+    expect(screen.queryByRole("button", { name: /Save private/ })).toBeNull();
+    expect(screen.queryByText("Your details drafts")).toBeNull();
+  });
+  it("offers only latest rejected versions and excludes pending, approved, foreign or missing centres", async () => {
+    const good = registration("DENIED");
+    workspace.centres = [
+      centre(false),
+      ...["approved", "pending", "foreign"].map((id) => ({
+        ...centre(false),
+        centre_id: id,
+        owner_account_id: id === "foreign" ? "someone-else" : "owner",
+      })),
+    ];
+    workspace.registrations = [
+      good,
+      { ...good, registration_id: "old", version: 1 },
+      {
+        ...good,
+        centre_id: "approved",
+        registration_id: "old-denied",
+        version: 1,
+      },
+      {
+        ...registration("APPROVED"),
+        centre_id: "approved",
+        registration_id: "latest-approved",
+        version: 4,
+      },
+      {
+        ...good,
+        centre_id: "pending",
+        registration_id: "pending-denied",
+        version: 5,
+      },
+      {
+        ...registration(),
+        centre_id: "pending",
+        registration_id: "still-pending",
+        version: 4,
+      },
+      { ...good, centre_id: "foreign", registration_id: "foreign-denied" },
+      { ...good, centre_id: "missing", registration_id: "missing-denied" },
+    ];
+    mount(false, "/workspace/register/details");
+    await loaded();
+    expect(state.rejectedRegistrations.map((r) => r.registration_id)).toEqual([
+      "registration-one",
+    ]);
+    const options = screen.getByRole("combobox", {
+      name: "Registration to submit",
+    }) as HTMLSelectElement;
+    expect([...options.options].map((o) => o.value)).toEqual([
+      "NEW",
+      "registration-one",
+    ]);
+  });
+  it("resubmits the same centre and shows the new server version alongside unchanged history", async () => {
+    await mountCorrection();
+    const old = structuredClone(workspace.registrations[0]);
+    auth.api.request.mockImplementation(async (path: string) => {
+      if (path === "/workspace") return workspace;
+      if (path === "/workspace/centre-one/submit") {
+        workspace.registrations = [
+          { ...registration(), version: 4, registration_id: "new-version" },
+          workspace.registrations[0]!,
+        ];
+      }
+      return { centre_id: "centre-one" };
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Resubmit registration" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("path").textContent).toBe("/workspace/status"),
+    );
+    expect(writes().map(([path]) => path)).toEqual([
+      "/workspace/centre-one/draft",
+      "/workspace/centre-one/submit",
+    ]);
+    expect(workspace.registrations[1]).toEqual(old);
+    expect(screen.getAllByText("Pending").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Rejected").length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("button", { name: "Resubmit registration" }),
+    ).toBeNull();
+  });
+  it("starts a genuinely empty new form when New registration is chosen", async () => {
+    await mountCorrection();
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Registration to submit" }),
+      { target: { value: "NEW" } },
+    );
+    expect(state.correction).toBeNull();
+    expect(state.centreId).toBe("");
+    expect(state.draft).toEqual({});
+    expect(state.representative).toBe("");
+    expect(
+      screen.queryByRole("note", { name: "Previous decision" }),
+    ).toBeNull();
+    expect(writes()).toHaveLength(0);
+  });
+  it("retains corrections on submission failure and retries without creating another centre", async () => {
+    await mountCorrection();
+    let attempts = 0;
+    auth.api.request.mockImplementation(async (path: string) => {
+      if (path === "/workspace") return workspace;
+      if (path.endsWith("/submit") && ++attempts === 1)
+        throw new Error("Submission failed; retry");
+      return { centre_id: "centre-one" };
+    });
+    fireEvent.change(screen.getByLabelText("Centre name"), {
+      target: { value: "Corrected name" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Resubmit registration" }),
+    );
+    await waitFor(() => expect(state.error).toBe("Submission failed; retry"));
+    expect(state.draft.name).toBe("Corrected name");
+    expect(state.correction?.registration_id).toBe("registration-one");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Resubmit registration" }),
+    );
+    await waitFor(() => expect(attempts).toBe(2));
+    expect(writes().some(([path]) => path === "/workspace/drafts")).toBe(false);
+  });
+  it("blocks refreshed ineligible applications without throwing away typed corrections", async () => {
+    await mountCorrection();
+    fireEvent.change(screen.getByLabelText("Centre name"), {
+      target: { value: "Retained correction" },
+    });
+    workspace = {
+      ...workspace,
+      registrations: [
+        { ...registration(), registration_id: "new-pending", version: 4 },
+        registration("DENIED"),
+      ],
+    };
+    await act(async () => state.reload());
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Resubmit registration",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    await act(async () => expect(await state.save(true)).toBe(false));
+    expect(state.draft.name).toBe("Retained correction");
+    expect(state.error).toContain("can no longer be resubmitted");
+    expect(writes()).toHaveLength(0);
+  });
+  it("shows the honest fallback when a historical rejection has no reason", async () => {
+    await mountCorrection();
+    act(() => {
+      state.begin();
+    });
+    workspace = {
+      ...workspace,
+      registrations: [{ ...registration("DENIED"), decision_reason: null }],
+    };
+    await act(async () => state.reload());
+    act(() => {
+      state.startCorrection("registration-one");
+    });
+    expect(
+      screen.getByRole("note", { name: "Previous decision" }).textContent,
+    ).toContain("No reason provided");
+  });
+});
+
 /** Synthetic source deliberately has a conflicting private draft. Imports must
  * read only its published values and strip persistent Session identifiers. */
 function importSource() {

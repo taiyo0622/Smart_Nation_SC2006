@@ -215,6 +215,11 @@ function CentreRegistrationDetails() {
   const pending = state.workspace.registrations.some(
     (r) => r.centre_id === state.centreId && r.status === "PENDING",
   );
+  const correctionAllowed =
+    !state.correction ||
+    state.rejectedRegistrations.some(
+      (r) => r.registration_id === state.correction?.registration_id,
+    );
   useEffect(() => {
     if (state.error)
       form.current
@@ -223,6 +228,61 @@ function CentreRegistrationDetails() {
   }, [state.fields, state.error]);
   return (
     <section className="panel centre-editor-panel">
+      {(state.rejectedRegistrations.length > 0 || state.correction) &&
+        (!state.centreId || state.correction) && (
+          <section className="registration-correction">
+            <label className="status-filter">
+              Registration to submit
+              <select
+                disabled={state.busy || state.loading}
+                value={state.correction?.registration_id ?? "NEW"}
+                onChange={(e) => {
+                  if (e.target.value === "NEW") state.begin();
+                  else state.startCorrection(e.target.value);
+                }}
+              >
+                <option value="NEW">New registration</option>
+                <optgroup label="Correct a rejected registration">
+                  {state.rejectedRegistrations.map((r) => (
+                    <option key={r.registration_id} value={r.registration_id}>
+                      {r.submitted_profile.name ?? "Unnamed centre"} · Version{" "}
+                      {r.version}
+                    </option>
+                  ))}
+                  {state.correction && !correctionAllowed && (
+                    <option value={state.correction.registration_id} disabled>
+                      Selected application — no longer eligible
+                    </option>
+                  )}
+                </optgroup>
+              </select>
+            </label>
+            {state.correction && (
+              <aside
+                className="correction-reason"
+                role="note"
+                aria-label="Previous decision"
+              >
+                <h3>Correcting version {state.correction.version}</h3>
+                <p>
+                  <strong>Rejection reason: </strong>
+                  {state.correction.decision_reason?.trim() ||
+                    "No reason provided"}
+                </p>
+                <p>
+                  Your correction will be submitted as a new version for review.
+                  The previous decision remains in Registration status.
+                </p>
+                {!correctionAllowed && (
+                  <Notice>
+                    This application’s status or ownership changed. Refresh
+                    registration status before continuing.
+                  </Notice>
+                )}
+              </aside>
+            )}
+          </section>
+        )}
       <h2>Centre details</h2>
       <p>
         Tell us about your centre and your authority to manage it. No lessons or
@@ -249,9 +309,11 @@ function CentreRegistrationDetails() {
           <button
             type="submit"
             className="primary"
-            disabled={state.busy || state.loading || pending}
+            disabled={
+              state.busy || state.loading || pending || !correctionAllowed
+            }
           >
-            Submit registration
+            {state.correction ? "Resubmit registration" : "Submit registration"}
           </button>
           <button
             type="button"

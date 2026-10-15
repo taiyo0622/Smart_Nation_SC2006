@@ -1,12 +1,6 @@
 # Frontend implementation
 
-Current workspace presentation contract: [workspace UI rules](WORKSPACE_UI.md). One populated-level overview, separate lesson creation, dynamically resolved validation and a compact administrator review workbench supersede the earlier all-level cards/add shortcuts.
-
-Latest UI refinement: explicit draft-save actions and the details-drafts browser are removed. Registration is Submit/Cancel; lesson changes and imports remain in memory until Publish offered lessons. Existing server staging records/endpoints remain internal and are not destructively removed. See the current refinement in [revision 3.3](CENTRE_MANAGEMENT_REVISION.md).
-
-Implemented revision 3.3: [My centres, log-only registration status, dedicated lesson entry and confirmed overwrite import](CENTRE_MANAGEMENT_REVISION.md). Registration remains details-only. My centres lists the representative's approved centres, including invisible ones. Centre details holds the overview; creation/editing and import each have separate pages. Import replaces only the editable lesson buffer; saving/publishing remain explicit. Successful publication notifies and redirects to centre details. All management routes recheck current approved ownership; old wizard lesson URLs return to status. CentreContext retains shared workflow state; typed props remain limited to reusable leaves.
-
-Centre details use OneMap address selection; after approval, lesson management uses subject-level hourly pricing. See [the hourly-offerings refinement](HOURLY_OFFERINGS.md) for pricing units, derived academic sets and Hallmark's component scope.
+See [Centre registration](CENTRE_REGISTRATION.md) for registration/review/correction, [Centre management](CENTRE_MANAGEMENT.md) for My centres and lesson editing/import, and [Hourly offerings](HOURLY_OFFERINGS.md) for prices and academic years. These feature guides own their contracts; this guide covers frontend setup, state, authentication and common UI behaviour.
 
 Design reference: **Lab 1 revised desktop mockups**, `lab1/completed-documents/ui-mockup-new/`.
 These are design references, not executable instructions. Fictional mockup centres/ratings are not inserted into the database.
@@ -27,14 +21,14 @@ Open `http://127.0.0.1:5173/app/`. Ctrl+C stops both processes started by `make 
 
 ## Implemented screens and remaining scope
 
-| Lab 1 screen        | Implemented slice                                                                                                                                                |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 01 — map browse     | OneMap basemap, address/postal lookup, explicit candidate choice, filters, numbered list/map, location permission on button click, provider failures/empty state |
-| 02 — centre details | Public offerings, timetable, effective approval, live rating availability, region                                                                                |
-| 03 — account access | Supabase email/password signup/login, confirmation landing, explicit Parent/Centre onboarding, logout                                                            |
-| 04 — children       | Create/edit/delete with explicit confirmation, subject selection, shared selected-child context                                                                  |
-| 05 — preferences    | Official regions, budget, non-overlapping slots (server validation), optional OneMap origin, travel modes, ordered priorities, persisted aggregate               |
-| 06 — matching       | Backend verdicts/reasons, saved priorities, journey/fee availability, retry                                                                                      |
+| Lab 1 screen        | Implemented slice                                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 01 — map browse     | OneMap basemap, address/postal lookup, explicit candidate choice, filters, unnumbered map pins, location permission on button click, provider failures/empty state |
+| 02 — centre details | Public offerings, timetable, effective approval, live rating availability, region                                                                                  |
+| 03 — account access | Supabase email/password signup/login, confirmation landing, explicit Parent/Centre onboarding, logout                                                              |
+| 04 — children       | Create/edit/delete with explicit confirmation, subject selection, shared selected-child context                                                                    |
+| 05 — preferences    | Official regions, budget, non-overlapping slots (server validation), optional OneMap origin, travel modes, ordered priorities, persisted aggregate                 |
+| 06 — matching       | Backend verdicts/reasons, saved priorities, journey/fee availability, retry                                                                                        |
 
 Screens 09/10 (centre registration/profile workspace) and 13 (administrator registration review) are implemented at `/app/workspace`, with role-specific views. See [centre registration and review](CENTRE_REGISTRATION.md) for the flow, privacy/publication rules and testing. Screens 07/08 (shortlist/comparison), 11 (messaging inbox) and 12 (administrator account management) remain outside the completed frontend scope; their existing backend permissions remain unchanged.
 
@@ -48,6 +42,16 @@ Screens 09/10 (centre registration/profile workspace) and 13 (administrator regi
 - Pages read their own providers directly. No Redux/Zustand, actor props or prop drilling.
 - Explicit typed props exist only for provider composition and reusable leaf components (`CentreMap`, `CentreCard`, `RoleGate`, notices/headings/empty states).
 - Local state is limited to a screen's form fields or display/request state that no other screen consumes. Business authorization and matching decisions stay server-side.
+
+## Shared UI policy
+
+Use the established soft, friendly blue/Inter system with compact labelled controls, visible keyboard focus, native controls, reduced-motion support and readable loading/empty/error states.
+
+Collection filters offer only values present in their declared data scope, honouring other active filters when appropriate. Recover invalid selections after deletion/reload. A neutral All option is not a category; the lesson overview specifically requires one populated year. Creation/edit selectors offer all supported values, since they create new records rather than filter existing ones.
+
+After validation, revalidate affected fields as they change. Resolved inline errors, aggregate validation banners, duplicate warnings and missing-reason messages disappear dynamically. Do not clear an unresolved network/permission error merely because unrelated text changed; clear it on actual recovery.
+
+Preview fixtures are explicitly synthetic and cannot authenticate, grant approval or write database records. Verify responsive controls and keyboard behaviour within each affected feature; component checks do not establish whole-application acceptance.
 
 ## Authentication configuration
 
@@ -67,7 +71,9 @@ Frontend signup supplies its own `emailRedirectTo`; the retired `AUTH_EMAIL_REDI
 
 ## OneMap and official regions
 
-Discovery uses a map-first, near-full-width canvas with OneMap's official Default basemap. Latest requested refinement: apply greyscale only to its tile layer so coloured markers and region highlights remain prominent; keep attribution unchanged. The header uses the same wide layout rather than centring the logo inside a capped container. Numbered pins rotate their inner visual shape only, leaving Leaflet's positioning transform untouched and the number upright. Filters are collapsed by default behind the floating Filters button. The non-modal popover supports Close, Escape (restoring trigger focus), and outside-click dismissal; closing it preserves drafts in `DiscoveryContext`. Address candidates are selected inside the same panel. Only popover visibility is local component state; shared filters and boundaries remain provider-owned. Desktop and small-screen layouts keep map controls and OneMap attribution visible, with reduced-motion support for the popover animation.
+Default/cleared discovery fits Singapore's mainland and surrounding islands. Explicit address/device searches fit their adjustable radius circle; a selected region uses its full official area instead. See [Discovery](DISCOVERY.md) for the single current search-scope contract. Lower overview zooms reuse native zoom-11 tiles with fractional fitting. `/app/` is canonical: router links include the slash, Vite/Express redirect bare `/app`, and query/hash callback state is retained. Regression checks do not imply real login or production deployment acceptance.
+
+Discovery uses a map-first, near-full-width canvas with OneMap's official Default basemap. Latest requested refinement: apply greyscale only to its tile layer so coloured markers and region highlights remain prominent; keep attribution unchanged. The header uses the same wide layout rather than centring the logo inside a capped container. Unnumbered blue pins retain centre/place names in tooltips and accessible labels. Only the inner pin silhouette is rotated, leaving Leaflet's positioning transform untouched. Filters are collapsed by default behind the floating Filters button. The non-modal popover supports Close, Escape (restoring trigger focus), and outside-click dismissal; closing it preserves drafts in `DiscoveryContext`. Address candidates are selected inside the same panel. Only popover visibility is local component state; shared filters and boundaries remain provider-owned. Desktop and small-screen layouts keep map controls and OneMap attribution visible, with reduced-motion support for the popover animation.
 
 Server credentials: `ONE_MAP_ACC_EMAIL` and `ONE_MAP_ACC_PASSWORD`, encrypted with dotenvx. The backend obtains and caches OneMap tokens automatically; renews on the next upstream request within five minutes of expiry; and retries once after token rejection. Tokens are sent only in an Authorization header to `https://www.onemap.gov.sg`. `MAP_API_TOKEN` (also accepts `ONEMAP_TOKEN`) remains a manually managed fallback only when account credentials are absent. No OneMap credentials belong in frontend environment variables. See [token renewal](ONEMAP_AUTH.md).
 

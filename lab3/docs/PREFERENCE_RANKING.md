@@ -1,6 +1,6 @@
-# Preference and ranking cycle T01
+# Preferences and ranking
 
-Agreed 15 October 2026: keep UC-06.AC.2/3, UC-14, dialog transition T19 and SRS 19.5–19.8 unchanged; correct the frontend to meet them. This cycle does not include T02's results redesign, Shortlist or provider changes.
+Current contract for UC-06.AC.2/3, UC-14, dialog transition T19 and SRS 19.5–19.8. Implemented locally. Matching-results presentation, Shortlist and provider changes remain separate tasks.
 
 ## State and save contract
 
@@ -18,15 +18,15 @@ The server remains authoritative for ownership, changed eligibility/offerings an
 
 The frontend also expires its cached set ten minutes after the original matching request starts; reordering/navigation does not extend that deadline. Expiry while viewing Results or returning to it offers the same explicit recovery. A failed initial preference load offers Retry loading preferences before attempting matching.
 
-## Acceptance evidence required
+## Acceptance coverage
 
 - New defaults and origin-dependent defaults; explicit/saved choices survive origin selection; origin removal cannot leave an empty list.
 - Priority-only save uses PATCH/rank, not PUT/fresh matching; candidate verdicts/reasons and result context survive reordering and route remount.
 - Changed budget/subject/slots/region/origin/primary mode invalidates results; fresh matching occurs on the Results flow. Saved ranking without an existing result set is allowed; the first search classifies normally.
 - Stale cache, successful save with ranking failure, explicit recovery, search-point changes, child/account switches, logout and late responses are tested. Refresh preserves state.
 
-Automated fake-provider evidence is not live Supabase/OneMap acceptance. Record actual checks in the audit when closing this cycle.
+Automated fake-provider evidence is not live Supabase/OneMap acceptance.
 
-## Cycle evidence
+## Verification
 
-Implemented 15 October 2026 in PreferenceContext, PreferencesPage and ResultsPage. Sixteen new synthetic-API regression tests cover defaults, explicit/saved choices, draft origin removal, cached ranking/navigation, stale/expired results, save/rank/load failures, eligibility changes, late save/rank/search responses and account/child/search-area changes. Existing SDK token-refresh tests also remain green. No database migration, role mutation or external-provider configuration changed. See the [audit follow-up](FEATURE_AUDIT.md#t01-implementation-follow-up) for commands/results and remaining verification limits.
+Implemented in PreferenceContext, PreferencesPage and ResultsPage. Sixteen synthetic-API regression cases cover defaults, explicit/saved choices, draft origin removal, cached ranking/navigation, stale/expired results, save/rank/load failures, eligibility changes, late responses and account/child/search-area changes. The original scoped run passed 63 frontend and 20 targeted backend tests, type checks and production builds; later frontend totals are in the [feature audit](FEATURE_AUDIT.md#verification-status). Existing SDK refresh tests remain covered. No migration, role mutation or provider configuration changed. Real-provider/account and production acceptance remain separate.

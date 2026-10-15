@@ -20,6 +20,9 @@ interface DiscoveryContextValue {
   setFilters(filters: SearchFilters): void;
   result: DiscoveryResult | null;
   point: Coordinate;
+  hasSearchLocation: boolean;
+  radiusKm: number;
+  setRadiusKm(value: number): void;
   busy: boolean;
   error: string;
   addresses: MapAddress[];
@@ -29,6 +32,7 @@ interface DiscoveryContextValue {
   retryBoundaries(): void;
   search(point?: Coordinate): Promise<void>;
   locate(): Promise<void>;
+  locateDevice(): void;
   selectAddress(address: MapAddress): Promise<void>;
   clear(): void;
 }
@@ -48,13 +52,21 @@ const Context = createContext<DiscoveryContextValue | undefined>(undefined);
 /** Keep guest filters/map position alive when navigating to details or account access. */
 export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
   const { api } = useAuth();
-  const [filters, setFilters] = useState<SearchFilters>(defaults);
+  const [filters, updateFilters] = useState<SearchFilters>(defaults);
+  const filterRef = useRef(defaults);
+  const pointRef = useRef(origin);
+  const selectedAddress = useRef("");
+  const [radiusKm, updateRadius] = useState(5);
+  const radiusRef = useRef(5);
+  const [resetVersion, setResetVersion] = useState(0);
   const [result, setResult] = useState<DiscoveryResult | null>(null);
   const [point, setPoint] = useState(origin);
+  const [hasSearchLocation, setHasSearchLocation] = useState(false);
   const [addresses, setAddresses] = useState<MapAddress[]>([]);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const requestVersion = useRef(0);
+  const searchTimer = useRef<number | null>(null);
   const [boundaries, setBoundaries] = useState<RegionBoundaryCollection | null>(
     null,
   );
@@ -62,6 +74,68 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
   const [boundaryError, setBoundaryError] = useState("");
   const [boundaryAttempt, setBoundaryAttempt] = useState(0);
   const hasRegion = !!filters.region;
+
+  /** Invalidate in-flight reads immediately, not after the debounce fires.
+   * Address typing is only a query draft; other fields change the search scope. */
+  function setFilters(next: SearchFilters) {
+    const previous = filterRef.current;
+    filterRef.current = next;
+    updateFilters(next);
+    if (next.location !== previous.location) {
+      selectedAddress.current = "";
+      setAddresses([]);
+    }
+    ++requestVersion.current;
+    setBusy(false);
+    setError("");
+    if (
+      ["level", "subject", "region", "maxFee"].some(
+        (key) =>
+          next[key as keyof SearchFilters] !==
+          previous[key as keyof SearchFilters],
+      )
+    ) {
+      setResult(null);
+      setBusy(true);
+    }
+  }
+
+  /** Match API limits and retain the chosen radius when region mode disables it. */
+  function setRadiusKm(value: number) {
+    if (
+      !Number.isInteger(value) ||
+      value < 1 ||
+      value > 20 ||
+      value === radiusRef.current ||
+      filterRef.current.region
+    )
+      return;
+    radiusRef.current = value;
+    updateRadius(value);
+    ++requestVersion.current;
+    setResult(null);
+    setBusy(true);
+    setError("");
+  }
+
+  /** Search on mount and automatically apply non-address controls. A short
+   * debounce coalesces slider/fee edits; cleanup prevents abandoned requests. */
+  useEffect(() => {
+    setBusy(true);
+    const timer = window.setTimeout(() => void search(), 300);
+    searchTimer.current = timer;
+    return () => {
+      window.clearTimeout(timer);
+      ++requestVersion.current;
+    };
+  }, [
+    filters.level,
+    filters.subject,
+    filters.region,
+    filters.maxFee,
+    radiusKm,
+    resetVersion,
+  ]);
 
   /**
    * Fetch runtime geometry only when a region is selected; retain the five-region
@@ -98,22 +172,36 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
     };
   }, [api, hasRegion, boundaries, boundaryAttempt]);
 
-  /** Ignore stale results; failure retains previous map/results and the current draft. */
-  async function search(nextPoint = point) {
+  /** Use the latest context snapshot, even for same-event address selection.
+   * Remove old results before fetching; a late response never changes newer scope. */
+  async function search(requestedPoint?: Coordinate) {
+    if (searchTimer.current !== null) {
+      window.clearTimeout(searchTimer.current);
+      searchTimer.current = null;
+    }
+    const nextPoint = requestedPoint ?? pointRef.current;
+    const currentFilters = filterRef.current;
+    if (requestedPoint) {
+      pointRef.current = requestedPoint;
+      setPoint(requestedPoint);
+      setHasSearchLocation(true);
+    }
     const version = ++requestVersion.current;
     setBusy(true);
     setError("");
+    setResult(null);
+    setAddresses([]);
     try {
       const query = new URLSearchParams({
         latitude: String(nextPoint.latitude),
         longitude: String(nextPoint.longitude),
+        radiusKm: String(radiusRef.current),
       });
       for (const key of ["level", "subject", "region", "maxFee"] as const)
-        if (filters[key]) query.set(key, filters[key]);
+        if (currentFilters[key]) query.set(key, currentFilters[key]);
       const response = await api.request<DiscoveryResult>(`/centres?${query}`);
       if (requestVersion.current === version) {
         setResult(response);
-        setPoint(nextPoint);
       }
     } catch (failure) {
       if (requestVersion.current === version)
@@ -125,7 +213,13 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
     }
   }
   async function locate() {
-    if (!filters.location.trim()) {
+    if (searchTimer.current !== null) window.clearTimeout(searchTimer.current);
+    const current = filterRef.current;
+    if (
+      current.region ||
+      !current.location.trim() ||
+      current.location === selectedAddress.current
+    ) {
       setAddresses([]);
       await search();
       return;
@@ -135,7 +229,7 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
     setError("");
     try {
       const response = await api.request<{ results: MapAddress[] }>(
-        `/maps/search?q=${encodeURIComponent(filters.location)}`,
+        `/maps/search?q=${encodeURIComponent(current.location)}`,
       );
       if (version !== requestVersion.current) return;
       setAddresses(response.results);
@@ -156,17 +250,70 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
   }
   async function selectAddress(address: MapAddress) {
     setAddresses([]);
-    setFilters({ ...filters, location: address.address });
+    setFilters({ ...filterRef.current, location: address.address });
+    selectedAddress.current = address.address;
     await search(address);
+  }
+
+  /** Only an explicit click requests device permission. Scope changes/clear
+   * invalidate a delayed permission callback so it cannot restore an old search. */
+  function locateDevice() {
+    if (searchTimer.current !== null) window.clearTimeout(searchTimer.current);
+    const version = ++requestVersion.current;
+    setError("");
+    if (!navigator.geolocation) {
+      setError(
+        "Your browser does not support location. Search an address instead.",
+      );
+      setBusy(false);
+      return;
+    }
+    setBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        if (version !== requestVersion.current) return;
+        const next = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        };
+        if (
+          next.latitude < 1.14 ||
+          next.latitude > 1.5 ||
+          next.longitude < 103.5 ||
+          next.longitude > 104.5
+        ) {
+          setError("Please choose a location in Singapore.");
+          setBusy(false);
+          return;
+        }
+        setFilters({ ...filterRef.current, location: "" });
+        void search(next);
+      },
+      () => {
+        if (version !== requestVersion.current) return;
+        setError(
+          "Location unavailable or permission denied. Search an address instead.",
+        );
+        setBusy(false);
+      },
+      { timeout: 10000 },
+    );
   }
   function clear() {
     ++requestVersion.current;
     setFilters(defaults);
+    filterRef.current = defaults;
+    pointRef.current = origin;
+    selectedAddress.current = "";
+    radiusRef.current = 5;
+    updateRadius(5);
+    setResetVersion((version) => version + 1);
     setAddresses([]);
     setError("");
     setBusy(false);
     setResult(null);
     setPoint(origin);
+    setHasSearchLocation(false);
   }
   return (
     <Context.Provider
@@ -175,6 +322,9 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
         setFilters,
         result,
         point,
+        hasSearchLocation,
+        radiusKm,
+        setRadiusKm,
         busy,
         error,
         addresses,
@@ -184,6 +334,7 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
         retryBoundaries: () => setBoundaryAttempt((attempt) => attempt + 1),
         search,
         locate,
+        locateDevice,
         selectAddress,
         clear,
       }}

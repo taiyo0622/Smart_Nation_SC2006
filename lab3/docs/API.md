@@ -1,10 +1,12 @@
 # Backend API
 
-Revision 3.2 implemented: [details-only registration and later lesson publication](CENTRE_ONBOARDING_REVISION.md). Submit/review require identity/contact/geography/authority only. Approval sets identity/ownership without publishing an empty centre. Lesson-draft management and complete profile publication require the current ACTIVE approved owner, even before first public listing.
+Centre lifecycle: [details-only registration and later lesson publication](CENTRE_REGISTRATION.md). Submit/review require identity/contact/geography/authority only. Approval sets identity/ownership without publishing an empty centre. Lesson-draft management and complete profile publication require the current ACTIVE approved owner, even before first public listing.
 
-Current requirements: [Lab 3 copied documents](../completed-documents-ver-2/README.md) and [agreed revision](REQUIREMENTS_REVISION.md). These replace conflicting historical Lab 2 examples without treating unfinished APIs/screens as completed.
+Current requirements: [Lab 3 copied documents](../completed-documents-ver-2/README.md) and [current feature guides](README.md). These replace conflicting historical Lab 2 examples without treating unfinished APIs/screens as completed.
 
 ## Hourly pricing and address refinement
+
+Public discovery accepts optional `radiusKm` (integer 1–20, default 5). `region` selects the whole official region and overrides radius exclusion; it is not intersected with the old point's circle. See [Discovery](DISCOVERY.md) for response scope, cap and provider rules. This public-search change does not implicitly alter Parent matching.
 
 Centre registration uses OneMap address selection. After approval, offered-lesson management accepts `offerings` entries `{ subject, level, tutoringType: "GROUP" | "INDIVIDUAL", hourlyRate, feeComments? }`. Years include P1–P6, S1–S5 and JC1–JC2; there is no exam-pathway field or inferred exam classification. Legacy `exam` metadata in older lesson JSON is ignored/stripped during validation, including old submitted profiles; unrelated unknown/protected fields are still rejected. Future saves omit the obsolete key without rewriting historical snapshots. Each published session includes its corresponding `tutoringType`. Academic sets are derived from the offering collection. Private lesson drafts may contain a null hourly rate and unfinished time inputs; public lesson publication cannot. Registration snapshots contain no lesson fields. The backend rechecks selected geography before draft persistence; approval remains a separate administrator action.
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight, LocateFixed } from "lucide-react";
 import { useDiscovery } from "../contexts/DiscoveryContext";
@@ -18,6 +18,8 @@ export function CentreCard({
   result: { centre, snapshot, distanceKm },
   number,
 }: CentreCardProps) {
+  const { filters, hasSearchLocation } = useDiscovery();
+  const hourlyRate = lowestHourlyRate(centre, filters);
   return (
     <Link to={`/centres/${centre.centre_id}`} className="centre-card">
       <span className="result-number">{number}</span>
@@ -28,16 +30,21 @@ export function CentreCard({
         </div>
         <p>{centre.address ?? "Address unavailable"}</p>
         <div className="card-meta">
-          <span>{distanceKm} km away</span>
           <span>
-            {lowestHourlyRate(centre) !== null
-              ? `From S$${lowestHourlyRate(centre)}/hour`
+            {distanceKm} km from{" "}
+            {hasSearchLocation ? "search point" : "Singapore reference"}
+          </span>
+          <span>
+            {hourlyRate !== null
+              ? `From S$${hourlyRate}/hour`
               : centre.fee_per_month === null
                 ? "Fee unavailable"
                 : `Legacy S$${centre.fee_per_month}/month`}
           </span>
           <span>
-            {snapshot?.rating ? `★ ${snapshot.rating}` : "Rating unavailable"}
+            {snapshot?.rating != null
+              ? `★ ${snapshot.rating}`
+              : "Rating unavailable"}
           </span>
         </div>
         <span className={`badge ${centre.approved ? "approved" : "neutral"}`}>
@@ -55,7 +62,6 @@ export function CentreCard({
 export function BrowsePage() {
   const discovery = useDiscovery(),
     navigate = useNavigate();
-  const [locationError, setLocationError] = useState("");
   const selectCentre = useCallback(
     (id: string) => navigate(`/centres/${id}`),
     [navigate],
@@ -64,44 +70,9 @@ export function BrowsePage() {
     (id: string) => navigate(`/places/${encodeURIComponent(id)}`),
     [navigate],
   );
-  useEffect(() => {
-    if (!discovery.result) void discovery.search();
-  }, []);
-  function useLocation() {
-    setLocationError("");
-    if (!navigator.geolocation) {
-      setLocationError(
-        "Your browser does not support location. Search an address instead.",
-      );
-      return;
-    }
-    // Only the user's explicit button requests browser location permission.
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const point = {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        };
-        if (
-          point.latitude < 1.14 ||
-          point.latitude > 1.5 ||
-          point.longitude < 103.5 ||
-          point.longitude > 104.5
-        ) {
-          setLocationError("Please choose a location in Singapore.");
-          return;
-        }
-        void discovery.search(point);
-      },
-      () =>
-        setLocationError(
-          "Location unavailable or permission denied. Search an address instead.",
-        ),
-      { timeout: 10000 },
-    );
-  }
   const { filters, result } = discovery;
   const count = result ? result.centres.length + result.livePlaces.length : 0;
+  const countLabel = `${count} ${count === 1 ? "centre" : "centres"}`;
   return (
     <>
       <header className="explorer-heading">
@@ -115,8 +86,17 @@ export function BrowsePage() {
       </header>
       <div className="explorer-stage">
         <section className="browse-content" aria-label="Search results">
-          {(discovery.error || locationError) && (
-            <Notice kind="error">{discovery.error || locationError}</Notice>
+          {discovery.error && (
+            <Notice kind="error">
+              {discovery.error}{" "}
+              <button
+                className="inline-button"
+                onClick={() => void discovery.search()}
+                disabled={discovery.busy}
+              >
+                Retry search
+              </button>
+            </Notice>
           )}
           <div className="map-shell explorer-map-shell">
             <DiscoveryFilters />
@@ -127,7 +107,10 @@ export function BrowsePage() {
               onCentreSelect={selectCentre}
               onPlaceSelect={selectPlace}
             />
-            <button className="location-button" onClick={useLocation}>
+            <button
+              className="location-button"
+              onClick={discovery.locateDevice}
+            >
               <LocateFixed size={17} />
               Use my location
             </button>
@@ -140,19 +123,54 @@ export function BrowsePage() {
               <strong>
                 {filters.region ? label(filters.region) : "Explore Singapore"}
               </strong>
-              <span>
-                {discovery.busy ? "Searching…" : `${count} centres nearby`} · 5
-                km radius
+              <label className="radius-control">
+                <span>
+                  Search radius <output>{discovery.radiusKm} km</output>
+                </span>
+                <input
+                  type="range"
+                  aria-label="Search radius"
+                  aria-describedby="search-radius-help"
+                  min="1"
+                  max="20"
+                  step="1"
+                  value={discovery.radiusKm}
+                  disabled={!!filters.region}
+                  onChange={(event) =>
+                    discovery.setRadiusKm(Number(event.target.value))
+                  }
+                />
+              </label>
+              <span id="search-radius-help">
+                {filters.region
+                  ? "Clear the region filter to use radius search."
+                  : discovery.hasSearchLocation
+                    ? "Around your selected search point"
+                    : "Around the Singapore reference point"}
+              </span>
+              <span aria-live="polite">
+                {discovery.busy
+                  ? "Searching…"
+                  : result
+                    ? `${countLabel} found`
+                    : "Search unavailable"}
               </span>
             </div>
           </div>
           <div className="results-heading">
             <h2>
               {result
-                ? `${result.centres.length + result.livePlaces.length} centres nearby`
-                : "Searching for centres…"}
+                ? `${result.truncated ? "Showing " : ""}${countLabel}${filters.region ? ` in ${label(filters.region)}` : " found"}`
+                : discovery.busy
+                  ? "Searching for centres…"
+                  : "Search unavailable"}
             </h2>
-            <span>Within 5 km · nearest first</span>
+            <span>
+              {filters.region
+                ? "Whole region · alphabetical"
+                : `Within ${discovery.radiusKm} km · local centres nearest first`}
+              {result?.truncated ? " · result limit reached" : ""}
+            </span>
           </div>
           {result?.regionProviderState === "UNAVAILABLE" && (
             <Notice>
@@ -166,19 +184,21 @@ export function BrowsePage() {
               </button>
             </Notice>
           )}
-          {result && result.providerState !== "AVAILABLE" && (
-            <Notice>
-              Live Places information is unavailable. Published local listings
-              remain available.{" "}
-              <button
-                className="inline-button"
-                onClick={() => void discovery.search()}
-                disabled={discovery.busy}
-              >
-                Retry
-              </button>
-            </Notice>
-          )}
+          {result &&
+            result.providerState !== "AVAILABLE" &&
+            result.providerState !== "NOT_REQUESTED" && (
+              <Notice>
+                Live Places information is unavailable. Published local listings
+                remain available.{" "}
+                <button
+                  className="inline-button"
+                  onClick={() => void discovery.search()}
+                  disabled={discovery.busy}
+                >
+                  Retry
+                </button>
+              </Notice>
+            )}
           {result?.empty && (
             <EmptyState title="A different search could be the start">
               No centres found for these filters. Try another area, level,

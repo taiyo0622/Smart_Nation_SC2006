@@ -1,6 +1,6 @@
 # Remaining task priorities
 
-Planning baseline: 15 October 2026. Based on the current-working-tree [feature audit](FEATURE_AUDIT.md) and [agreed requirements revision](REQUIREMENTS_REVISION.md). This document orders unfinished work; it does not change requirements or authorise implementation.
+Planning baseline: 15 October 2026. Based on the current-working-tree [feature audit](FEATURE_AUDIT.md) and [current feature guides](README.md). This document orders unfinished work; it does not change requirements or authorise implementation.
 
 Follow [WORKFLOW.md](../../WORKFLOW.md) for every selected cycle: review together → identify and agree documentation differences → complete the documents → implement the agreed scope → verify and close. Preserve the Lab 2 originals. Recheck the implementation when starting a task because this backlog is a dated snapshot.
 
@@ -14,11 +14,11 @@ The order below considers dependencies as well as priority. A backend API existi
 
 ## Ordered implementation backlog
 
-**T12 implemented locally after documentation approval:** [register first, add lessons after approval](CENTRE_ONBOARDING_REVISION.md). Registration/approval no longer requires lessons; private lesson editing/publication is guarded by current approved ACTIVE ownership. New centres stay hidden until first valid publication. Identity-review preservation, rollback, role/ownership denial and frontend route guards are tested. Other T02–T11 priorities remain separate cycles; no additional scope was implemented.
+Completed locally: T01 preference/ranking correctness, T12 details-only registration with approval before lessons, and T13 rejected-registration correction. Current contracts/evidence are in [Preference and ranking](PREFERENCE_RANKING.md), [Registration](CENTRE_REGISTRATION.md) and [Management](CENTRE_MANAGEMENT.md). **T02 is the recommended next feature cycle**, subject to WORKFLOW review; this plan does not authorise implementation.
 
 | Order / ID | Priority | Task                                                 | Current gap                                                               | Dependency                                                                           |
 | ---------- | -------- | ---------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 1 / T01    | P1       | Correct preference defaults and ranking-only updates | Partial frontend; dedicated backend operations already exist              | None                                                                                 |
+| 1 / T01    | Done     | Correct preference defaults and ranking-only updates | Implemented; local automated verification passed                          | None                                                                                 |
 | 2 / T02    | P1       | Complete matching results and explanations           | Existing results screen omits required context and sections               | T01 for stable result-set handling                                                   |
 | 3 / T03    | P1       | Build Shortlist                                      | Backend exists; frontend workflow missing                                 | Reuse selected-child and matching context                                            |
 | 4 / T04    | P2       | Build centre comparison                              | Backend exists; selection and comparison UI missing                       | T03                                                                                  |
@@ -34,7 +34,7 @@ T04/T05 follow Shortlist to complete the discovery → save → compare journey.
 
 ### T01 — Preference and ranking correctness
 
-Status, 15 October 2026: **implemented; local automated verification passed**. See the [cycle contract/evidence](PREFERENCE_RANKING.md) and [audit follow-up](FEATURE_AUDIT.md#t01-implementation-follow-up). Real-provider/browser acceptance remains separate; this status does not close V01–V04.
+Status: **implemented; local automated verification passed**. See [Preference and ranking](PREFERENCE_RANKING.md) and [verification limits](FEATURE_AUDIT.md#verification-status). Real-provider/browser acceptance remains separate; this status does not close V01–V04.
 
 References: audit G01/G02; UC-06/14; SRS 19.5, 19.7–19.8.
 
@@ -87,6 +87,8 @@ References: UC-15.
 - Accept when dangerous actions require clear confirmation, server last-admin/ownership safeguards remain enforced, stale state is recoverable and authorised invitation onboarding is tested. Do not recreate the removed bootstrap-admin CLI.
 
 ### T08 — Discovery completeness
+
+Implemented slice: [adjustable radius/dotted circle, whole-region scope and automatic filter/address recovery](DISCOVERY.md). This does not close the remaining map-pan, marker-summary or keyword interactions below, or start Parent user-story work.
 
 References: audit G04/G05; UC-03; SRS 3.6, 3.8, 3.11.
 
@@ -144,17 +146,17 @@ Sequence diagrams are optional under the supplied manual. Local document existen
 | V03 | Measured performance                   | Evaluate the SRS loading, interaction, map, matching and transport targets/timeouts; record environment, fixtures, timings and provider conditions rather than inferring speed from passing unit tests.                                                                |
 | V04 | Non-Docker production readiness        | Agree host, HTTPS and process management; verify encrypted secrets, production build/start/static serving, auth/SMTP redirect URLs, backup/restore, retention and operational-admin procedures. Document live acceptance before claiming deployment complete.          |
 
-Run proportional automated and browser checks within every cycle; V01–V04 do not replace those checks. The audit recorded 57 backend non-database and 47 frontend passing tests; 19 database checks passed in an earlier turn, not in that audit. Those historical counts are not acceptance evidence for future changes or production.
+Run proportional automated and browser checks within every cycle; V01–V04 do not replace those checks. See the audit and feature guides for the latest scoped verification evidence. Historical test counts are not acceptance evidence for future changes or production.
 
 ## Not automatically added to the backlog
 
 - Google address verification, automatic verified badges and Google review-text import remain deferred. OneMap geocoding does not approve a centre.
 - Docker, microservices/distributed caches, booking, payments and user-authored reviews are not part of this plan.
 - A demo seed workflow and password-reset UI may be useful enhancements, but require a separate scope decision; do not present them as missing baseline use cases.
-- Preserve the approved hourly-fee model, five-region model, two-page registration/status flow and manual approval. Do not rebuild them to match superseded Lab 2 wording.
+- Preserve the approved hourly-fee model, five-region model, details-only registration and separate approved-owner lessons and manual approval. Do not rebuild them to match superseded Lab 2 wording.
 
 ## Recommended next cycle
 
-T01's implementation cycle is complete with the verification limits recorded above. Recommend **T02 next**: review the matching presentation and required explanations together, reconcile its documents, then implement and test only that agreed scope. Follow with T03. Keep R01 and D01/D02 visible early so integration or submission questions are discovered before the end.
+T01, T12 and T13 are implemented locally with their documented verification limits. Recommend **T02 next**: review the matching presentation and required explanations together, reconcile its documents, then implement and test only that agreed scope. Follow with T03. Keep R01 and D01/D02 visible early so integration or submission questions are discovered before the end.
 
 No implementation starts merely because this document exists. When a cycle closes, update its task with the date, evidence and remaining gaps, then ask which cycle to take next.

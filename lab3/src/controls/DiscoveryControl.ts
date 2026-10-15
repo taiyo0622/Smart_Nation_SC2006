@@ -44,11 +44,15 @@ export class DiscoveryControl {
    * excluded from academic filters rather than receiving invented curriculum or fees.
    */
   async searchPublicCentres(filter: SearchFilter) {
-    const point = filter.location
-      ? this.maps
-        ? (await this.maps.search(filter.location))[0]
-        : await this.places.locate(filter.location)
-      : { latitude: filter.latitude, longitude: filter.longitude };
+    const radiusKm = filter.radiusKm ?? 5;
+    // A region search never resolves an unrelated draft address or intersects
+    // that region with the previous point's radius. Keep the point for distances.
+    const point =
+      filter.location && !filter.region
+        ? this.maps
+          ? (await this.maps.search(filter.location))[0]
+          : await this.places.locate(filter.location)
+        : { latitude: filter.latitude, longitude: filter.longitude };
     if (!point)
       throw new AppError(
         404,
@@ -56,22 +60,27 @@ export class DiscoveryControl {
         "No matching Singapore address found",
       );
     let live: PlacesSnapshot[] = [];
-    let providerState = "AVAILABLE";
-    try {
-      live = await this.places.searchPlaces(point, filter.keyword);
-    } catch (error) {
-      providerState =
-        error instanceof AppError ? error.code : "PLACES_UNAVAILABLE";
+    let providerState = filter.region ? "NOT_REQUESTED" : "AVAILABLE";
+    if (!filter.region) {
+      try {
+        live = await this.places.searchPlaces(point, filter.keyword, radiusKm);
+      } catch (error) {
+        providerState =
+          error instanceof AppError ? error.code : "PLACES_UNAVAILABLE";
+      }
     }
     // Spatial/academic predicates are cheap; avoid region lookups for irrelevant records.
     const candidates = (await this.centres.publicCentres()).filter(
       (c) =>
         c.latitude !== null &&
         c.longitude !== null &&
-        distanceKm(point, {
-          latitude: Number(c.latitude),
-          longitude: Number(c.longitude),
-        }) <= 5,
+        Number.isFinite(Number(c.latitude)) &&
+        Number.isFinite(Number(c.longitude)) &&
+        (filter.region ||
+          distanceKm(point, {
+            latitude: Number(c.latitude),
+            longitude: Number(c.longitude),
+          }) <= radiusKm),
     );
     // Limit provider concurrency; gateways reuse successful point lookups for 24 hours.
     const resolved: TuitionCentre[] = [];
@@ -82,16 +91,7 @@ export class DiscoveryControl {
         )),
       );
     }
-    const centres = resolved
-      .filter(
-        (c) =>
-          c.latitude !== null &&
-          c.longitude !== null &&
-          distanceKm(point, {
-            latitude: Number(c.latitude),
-            longitude: Number(c.longitude),
-          }) <= 5,
-      )
+    const allCentres = resolved
       .filter(
         (c) =>
           !filter.keyword ||
@@ -132,12 +132,14 @@ export class DiscoveryControl {
       }))
       .sort(
         (a, b) =>
-          a.distanceKm - b.distanceKm ||
+          (filter.region
+            ? (a.centre.name ?? "").localeCompare(b.centre.name ?? "")
+            : a.distanceKm - b.distanceKm) ||
           a.centre.centre_id.localeCompare(b.centre.centre_id),
-      )
-      .slice(0, 50);
+      );
+    const centres = allCentres.slice(0, 50);
     // Provider-only listings have no academic/timetable data; explicit offering filters exclude them.
-    const livePlaces =
+    const eligibleLive =
       filter.level ||
       filter.subject ||
       filter.region ||
@@ -147,12 +149,22 @@ export class DiscoveryControl {
             .filter(
               (p) =>
                 p.coordinate &&
-                distanceKm(point, p.coordinate) <= 5 &&
-                !centres.some((c) => c.centre.place_id === p.placeId),
+                distanceKm(point, p.coordinate) <= radiusKm &&
+                !allCentres.some((c) => c.centre.place_id === p.placeId),
             )
-            .slice(0, 50 - centres.length);
+            .sort(
+              (a, b) =>
+                distanceKm(point, a.coordinate!) -
+                  distanceKm(point, b.coordinate!) ||
+                a.placeId.localeCompare(b.placeId),
+            );
+    const livePlaces = eligibleLive.slice(0, 50 - centres.length);
     return {
       mapCentre: point,
+      searchScope: filter.region ? "REGION" : "RADIUS",
+      radiusKm: filter.region ? null : radiusKm,
+      region: filter.region ?? null,
+      truncated: allCentres.length + eligibleLive.length > 50,
       centres,
       livePlaces,
       providerState,
@@ -161,7 +173,8 @@ export class DiscoveryControl {
       )
         ? "UNAVAILABLE"
         : "AVAILABLE",
-      retryAvailable: providerState !== "AVAILABLE",
+      retryAvailable:
+        providerState !== "AVAILABLE" && providerState !== "NOT_REQUESTED",
       empty: !centres.length && !livePlaces.length,
     };
   }

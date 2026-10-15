@@ -85,16 +85,20 @@ const records: RegistrationRecord[] = (
 /** Dev-only actual components with synthetic context. No API requests, accounts or writes. */
 function Preview({ mode }: { mode: string }) {
   const view = new URLSearchParams(location.search).get("view") ?? "lessons";
-  const [draft, setDraft] = useState<Partial<ProfileData>>({
-    ...identity,
-    offerings,
-    sessions: offerings.map((o) => ({
-      ...o,
-      day: "MONDAY" as const,
-      startTime: "16:00",
-      endTime: "18:00",
-    })),
-  });
+  const [draft, setDraft] = useState<Partial<ProfileData>>(
+    view === "correction"
+      ? { ...records[4]!.submitted_profile }
+      : {
+          ...identity,
+          offerings,
+          sessions: offerings.map((o) => ({
+            ...o,
+            day: "MONDAY" as const,
+            startTime: "16:00",
+            endTime: "18:00",
+          })),
+        },
+  );
   const [representative, setRepresentative] = useState(
       "UI-only representative",
     ),
@@ -108,7 +112,12 @@ function Preview({ mode }: { mode: string }) {
   const [addressQuery, setQuery] = useState(identity.address),
     [results, setResults] = useState<MapAddress[]>([]);
   const busy = mode === "disabled" || mode === "loading";
-  const [centreId, setCentreId] = useState("synthetic-centre");
+  const [centreId, setCentreId] = useState(
+    view === "correction" ? records[4]!.centre_id : "synthetic-centre",
+  );
+  const [correction, setCorrection] = useState<RegistrationRecord | null>(
+    view === "correction" ? records[4]! : null,
+  );
   const [notification, notify] = useState("");
   const previewCentres = ["synthetic-centre", "synthetic-source"].map(
     (id, index) => ({
@@ -192,6 +201,17 @@ function Preview({ mode }: { mode: string }) {
     importLessons: async () => false,
     lessonMode: view === "lessons",
     canManageLessons: true,
+    correction,
+    rejectedRegistrations: view === "correction" ? [records[4]!] : [],
+    startCorrection: () => {
+      setCorrection(records[4]!);
+      setCentreId(records[4]!.centre_id);
+      setDraft({ ...records[4]!.submitted_profile });
+      setRepresentative(records[4]!.representative_name);
+      setEvidence(records[4]!.authority_evidence);
+      setQuery(records[4]!.submitted_profile.address ?? "");
+      return true;
+    },
     detailsReady:
       centreDetailsData.safeParse(draft).success &&
       registrationData.safeParse({
@@ -219,7 +239,14 @@ function Preview({ mode }: { mode: string }) {
     reload: async () => {},
     page: async () => {},
     begin: (id) => {
+      setCorrection(null);
       if (id) setCentreId(id);
+      else {
+        setCentreId("");
+        setDraft({});
+        setRepresentative("");
+        setEvidence("");
+      }
     },
     cancel: () => {},
     save: async (_submit, publish) => {

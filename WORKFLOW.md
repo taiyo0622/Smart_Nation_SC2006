@@ -21,17 +21,17 @@ Ask Shawn which direction to take and wait for an answer before making an unappr
 
 ## 3 Finish documentation first
 
-Update the approved Lab 3 working documents before changing application code. Preserve stable requirement/use-case IDs and update related examples, data definitions, diagrams and exported formats where affected. Keep historical AI prompts/responses intact; record subsequent decisions separately. Preserve the original `lab2/` files.
+Update the approved Lab 3 working documents before changing application code. Preserve stable requirement/use-case IDs and update related examples, data definitions, diagrams and exported formats where affected. Focused current feature notes may govern approved frontend changes without wholesale Word/PDF rewrites when that scope is agreed; explicitly retain any export-reconciliation gap instead of claiming it complete. Keep historical AI prompts/responses intact; record subsequent decisions separately. Preserve the original `lab2/` files.
 
 Check consistency, links and any Word/PDF rendering. Present the document changes and any remaining mismatches to Shawn. Resolve outstanding decisions before implementation. An unresolved documentation decision pauses code work; it is not permission to choose a requirement on Shawn's behalf.
 
-The current document index is [Lab 3 document copies](lab3/completed-documents-ver-2/README.md). The [agreed revision record](lab3/docs/REQUIREMENTS_REVISION.md) explains deliberate changes and the relationship to historical diagrams. The [feature audit](lab3/docs/FEATURE_AUDIT.md) records implementation gaps, not approved scope changes.
+The current [documentation index](lab3/docs/README.md) points to one current guide per feature and explains authority/export limits. Update the relevant feature document in place: replace superseded wording, merge useful correction/revision notes, and remove obsolete note files after repairing links. Do not create a new revision document for each cycle or duplicate the feature contract across guides. Keep concise verification evidence with its limits, not an accumulating diary of overriding instructions. Coursework exports remain in the [coursework index](lab3/completed-documents-ver-2/README.md); historical Lab 1/2 originals and genuine AI exchanges remain intact. The [feature audit](lab3/docs/FEATURE_AUDIT.md) records coverage and gaps, not new scope approval.
 
 ## 4 Implement only the agreed changes
 
 Once the documents are complete and code work is authorised for this cycle, implement the agreed scope. Keep shared frontend workflow state in context providers and define typed props only where necessary. Preserve server-side role, ownership, account-state and approval rules. Do not implement deferred integrations or unrelated backlog items automatically.
 
-UI policy for future cycles: collection filters list only values present in their declared data scope, respecting other active filters where appropriate; recover selections after deletion/reload. Creation/edit selectors still offer supported values for new records. Corrected validation warnings/errors disappear dynamically. See [workspace UI rules](lab3/docs/WORKSPACE_UI.md).
+UI policy for future cycles: collection filters list only values present in their declared data scope, respecting other active filters where appropriate; recover selections after deletion/reload. Creation/edit selectors still offer supported values for new records. Corrected validation warnings/errors disappear dynamically. See [shared UI policy](lab3/docs/FRONTEND.md#shared-ui-policy).
 
 If implementation reveals a new document mismatch or requires a material change in scope, return to step 2 within the same cycle. Explain it and ask before proceeding.
 

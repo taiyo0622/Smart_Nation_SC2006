@@ -4,7 +4,7 @@
 
 On Find centres, select North, North-East, East, West or Central in the Region filter. The map immediately outlines and shades that region and fits its extent. Choosing All regions or Clear filters removes the highlight. The status label identifies the selected region and the **2019** dataset. No automatic geolocation permission is requested.
 
-The highlight previews the selected filter. Press Search centres to update listings: the existing 5 km search radius and other filters still apply, so highlighting an entire region does not mean every centre in that region is listed. Separate offshore pieces are legitimate parts of a region, not extra planning-area borders.
+Selecting a region automatically searches its entire official area, applying the remaining academic/price filters without the previous point's radius restriction. The dotted radius circle is replaced by this outline; radius is disabled until All regions is selected. Result caps/provider limitations still apply. See [Discovery](DISCOVERY.md) for the search contract. Separate offshore pieces are legitimate parts of a region, not extra planning-area borders.
 
 ## Source and transformation
 

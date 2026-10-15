@@ -62,6 +62,19 @@ export function createApp(dependencies: ApplicationDependencies = {}) {
   // This relative path works from both src/app.ts and compiled dist/app.js.
   const frontend = fileURLToPath(new URL("../frontend/dist/", import.meta.url));
   if (existsSync(`${frontend}index.html`)) {
+    app.use((req, res, next) => {
+      if (
+        (req.method === "GET" || req.method === "HEAD") &&
+        req.path === "/app"
+      ) {
+        const query = req.originalUrl.includes("?")
+          ? req.originalUrl.slice(req.originalUrl.indexOf("?"))
+          : "";
+        res.redirect(308, `/app/${query}`);
+        return;
+      }
+      next();
+    });
     app.use("/app", express.static(frontend, { index: false }));
     app.get(["/app", "/app/{*path}"], (req, res, next) => {
       // Missing assets must remain 404s, not HTML masquerading as a JS/CSS response.

@@ -74,6 +74,9 @@ interface CentreState {
   detailsReady: boolean;
   lessonMode: boolean;
   canManageLessons: boolean;
+  correction: RegistrationRecord | null;
+  rejectedRegistrations: RegistrationRecord[];
+  startCorrection(registrationId: string): boolean;
   validateDetails(): boolean;
   reload(): Promise<void>;
   queueOffset: number;
@@ -116,6 +119,7 @@ function CentreStateProvider({ children }: CentreProviderProps) {
   const [draft, setDraft] = useState<Partial<ProfileData>>({}),
     [centreId, setId] = useState("");
   const [lessonMode, setLessonMode] = useState(false);
+  const [correction, setCorrection] = useState<RegistrationRecord | null>(null);
   const [representative, setRepresentative] = useState(""),
     [evidence, setEvidence] = useState("");
   const [reason, setReason] = useState(""),
@@ -163,6 +167,32 @@ function CentreStateProvider({ children }: CentreProviderProps) {
     account?.role === "TUITION_CENTRE" &&
     selectedCentre?.approved === true &&
     selectedCentre.owner_account_id === account.account_id;
+
+  /** Only the actor's latest rejected version can start a correction. Do not
+   * trust response order or a historical denial after approval/pending review. */
+  const latestRegistrations = new Map<string, RegistrationRecord>();
+  for (const record of workspace.registrations) {
+    if (record.applicant_account_id !== account?.account_id) continue;
+    const previous = latestRegistrations.get(record.centre_id);
+    if (!previous || record.version > previous.version)
+      latestRegistrations.set(record.centre_id, record);
+  }
+  const rejectedRegistrations =
+    account?.status === "ACTIVE" && account.role === "TUITION_CENTRE"
+      ? [...latestRegistrations.values()].filter(
+          (record) =>
+            record.status === "DENIED" &&
+            !workspace.registrations.some(
+              (r) => r.centre_id === record.centre_id && r.status === "PENDING",
+            ) &&
+            workspace.centres.some(
+              (c) =>
+                c.centre_id === record.centre_id &&
+                (!c.owner_account_id ||
+                  c.owner_account_id === account.account_id),
+            ),
+        )
+      : [];
 
   // Revalidate only after an attempted save/submit. Resolved issues disappear
   // immediately, while unrelated network/permission failures remain recoverable.
@@ -386,6 +416,7 @@ function CentreStateProvider({ children }: CentreProviderProps) {
   /** Initialise an editor from its private draft, or current published local fields. */
   function begin(id = "", published = false) {
     editVersion.current++;
+    setCorrection(null);
     const centre = workspace.centres.find((c) => c.centre_id === id);
     if (
       published &&
@@ -488,9 +519,47 @@ function CentreStateProvider({ children }: CentreProviderProps) {
     begin();
   }
 
+  /** Copy immutable evidence into a fresh working form, not the prior saved buffer.
+   * Retain the centre ID so the existing server path creates a new version of this
+   * application instead of creating a duplicate centre. Historical lessons stay out. */
+  function startCorrection(registrationId: string): boolean {
+    if (busy || loading) return false;
+    const selected = rejectedRegistrations.find(
+      (r) => r.registration_id === registrationId,
+    );
+    if (!selected) {
+      setError(
+        "This rejected registration is no longer available for correction. Refresh registration status.",
+      );
+      return false;
+    }
+    begin(selected.centre_id);
+    const details = identityProjection(
+      structuredClone(selected.submitted_profile),
+    );
+    setDraft(details);
+    setAddressQuery(details.address ?? "");
+    setRepresentative(selected.representative_name);
+    setEvidence(selected.authority_evidence);
+    setCorrection(selected);
+    return true;
+  }
+
   /** Validate before writing. Submission follows a saved draft but never grants approval. */
   async function save(submit = false, publish = false) {
     if (action.current || account?.role !== "TUITION_CENTRE") return;
+    if (
+      submit &&
+      correction &&
+      !rejectedRegistrations.some(
+        (r) => r.registration_id === correction.registration_id,
+      )
+    ) {
+      setError(
+        "This application can no longer be resubmitted. Its review status or ownership changed. Your edits are still shown; refresh registration status.",
+      );
+      return false;
+    }
     if (publish) setNotification("");
     if ((lessonMode || publish) && !canManageLessons) {
       setError(
@@ -847,6 +916,9 @@ function CentreStateProvider({ children }: CentreProviderProps) {
         detailsReady,
         lessonMode,
         canManageLessons,
+        correction,
+        rejectedRegistrations,
+        startCorrection,
         validateDetails,
         reload,
         queueOffset,

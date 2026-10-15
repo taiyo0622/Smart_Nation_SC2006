@@ -94,13 +94,14 @@ export class GooglePlacesGateway implements PlacesGateway {
   /**
    * Search Singapore listings near the requested coordinate.
    *
-   * Send a bounded page size and five-kilometre location bias with only required
+   * Send a bounded page size and validated discovery-radius bias with only required
    * fields. Discovery performs its own distance/academic filtering because provider
    * bias is not an eligibility guarantee.
    */
   async searchPlaces(
     point: Coordinate,
     keyword = "tuition centre",
+    radiusKm = 5,
   ): Promise<PlacesSnapshot[]> {
     const data = await this.request(
       "places:searchText",
@@ -108,7 +109,7 @@ export class GooglePlacesGateway implements PlacesGateway {
       {
         textQuery: `${keyword} Singapore tuition centre`,
         pageSize: 20,
-        locationBias: { circle: { center: point, radius: 5000 } },
+        locationBias: { circle: { center: point, radius: radiusKm * 1000 } },
         regionCode: "SG",
       },
     );

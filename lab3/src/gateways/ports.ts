@@ -16,6 +16,7 @@ export interface PlacesGateway {
   searchPlaces(
     coordinate: Coordinate,
     keyword?: string,
+    radiusKm?: number,
   ): Promise<PlacesSnapshot[]>;
   getDetails(placeId: string): Promise<PlacesSnapshot>;
   locate(query: string): Promise<Coordinate>;

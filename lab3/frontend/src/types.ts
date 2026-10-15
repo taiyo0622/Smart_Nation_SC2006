@@ -39,6 +39,10 @@ export interface CentreResult {
 }
 export interface DiscoveryResult {
   mapCentre: Coordinate;
+  searchScope?: "RADIUS" | "REGION";
+  radiusKm?: number | null;
+  region?: string | null;
+  truncated?: boolean;
   centres: CentreResult[];
   livePlaces: PlacesSnapshot[];
   providerState: string;

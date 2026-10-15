@@ -206,7 +206,7 @@ export function CentreProfileForm() {
         </label>
         <p>
           Evidence is saved when you submit for review. Unsent evidence stays in
-          this tab; reload or logout discards it. Saving a draft does not grant
+          this tab; reload or logout discards it. Submission does not grant
           approval.
         </p>
       </section>
