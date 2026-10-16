@@ -1,6 +1,6 @@
 # Public centre discovery
 
-UC-03 / Lab 1 screen 01: public map/list search, address selection, adjustable radius and official-region filtering. Parent personalised matching remains separate; its candidate area is not implicitly changed by this public slider.
+UC-03 / Lab 1 screen 01: public map/list search, address selection, adjustable radius and official-region filtering. Parent personalised matching uses all published persisted centres across Singapore, independently of this map’s point/radius/region. An optional explicit origin affects travel only; see [Preferences and ranking](PREFERENCE_RANKING.md#candidate-scope-and-optional-origin).
 
 ## Search area
 

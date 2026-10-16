@@ -27,6 +27,7 @@ export class MatchingControl {
       childId: string;
       signature: string;
       results: MatchResult[];
+      centreSignatures: string[];
       expires: number;
     }
   >();
@@ -159,6 +160,25 @@ export class MatchingControl {
           ? `${feeUnit === "HOURLY" ? "Hourly" : "Monthly"} fee is unavailable; check the saved budget unit`
           : `${feeUnit === "HOURLY" ? "Hourly" : "Monthly"} fee exceeds the budget`,
       );
+    const weekly = (s: Session) =>
+      days.indexOf(s.day as (typeof days)[number]) * 1440 +
+      Number(s.start_time.slice(0, 2)) * 60 +
+      Number(s.start_time.slice(3, 5));
+    const lessonContext = (session: Session) => ({
+      session,
+      fee: sessionFee(session),
+      feeComments:
+        feeUnit === "HOURLY"
+          ? (sessionOffering(centre, session)?.feeComments ?? null)
+          : null,
+      availability:
+        p.slots.find(
+          (a) =>
+            a.day === session.day &&
+            session.start_time >= a.start_time &&
+            session.end_time <= a.end_time,
+        ) ?? null,
+    });
     // Only surviving academic candidates need external routing requests.
     const estimates = await Promise.all(
       sessions.map((s) =>
@@ -177,11 +197,21 @@ export class MatchingControl {
         (c) => c.travel!.effectiveMinutes! <= p.max_travel_minutes!,
       );
       if (!feasible.length) {
-        if (!available.length)
-          return fail(
-            "TRAVEL_TIME_UNAVAILABLE",
-            "Primary-mode journey information is unavailable",
-          );
+        if (!available.length) {
+          const representative = [...candidates].sort(
+            (a, b) =>
+              weekly(a.session) - weekly(b.session) ||
+              a.session.session_id.localeCompare(b.session.session_id),
+          )[0]!;
+          return {
+            ...fail(
+              "TRAVEL_TIME_UNAVAILABLE",
+              "Primary-mode journey information is unavailable",
+            ),
+            ...lessonContext(representative.session),
+            travel: representative.travel,
+          };
+        }
         const best = available.sort(
           (a, b) => a.travel!.effectiveMinutes! - b.travel!.effectiveMinutes!,
         )[0]!;
@@ -190,7 +220,7 @@ export class MatchingControl {
         );
         return {
           ...base,
-          session: best.session,
+          ...lessonContext(best.session),
           travel: best.travel,
           effectiveMinutes: best.travel!.effectiveMinutes,
           failure: {
@@ -203,10 +233,6 @@ export class MatchingControl {
       candidates = feasible;
     }
     // Select the best feasible journey, or earliest weekly lesson when no origin is saved.
-    const weekly = (s: Session) =>
-      days.indexOf(s.day as (typeof days)[number]) * 1440 +
-      Number(s.start_time.slice(0, 2)) * 60 +
-      Number(s.start_time.slice(3, 5));
     candidates.sort(
       (a, b) =>
         (p.origin_address
@@ -218,21 +244,9 @@ export class MatchingControl {
     return {
       ...base,
       matches: true,
-      session: chosen.session,
-      fee: sessionFee(chosen.session),
-      feeComments:
-        feeUnit === "HOURLY"
-          ? (sessionOffering(centre, chosen.session)?.feeComments ?? null)
-          : null,
+      ...lessonContext(chosen.session),
       travel: chosen.travel,
       effectiveMinutes: chosen.travel?.effectiveMinutes ?? null,
-      availability:
-        p.slots.find(
-          (a) =>
-            a.day === chosen.session.day &&
-            chosen.session.start_time >= a.start_time &&
-            chosen.session.end_time <= a.end_time,
-        ) ?? null,
     };
   }
 
@@ -317,26 +331,12 @@ export class MatchingControl {
   async findMatches(
     actor: ActorContext,
     childId: string,
-    filter: SearchFilter,
+    _filter?: SearchFilter,
   ) {
     const context = await this.preferences.context(actor, childId);
-    const found = await this.discovery.searchPublicCentres({
-      latitude: filter.latitude,
-      longitude: filter.longitude,
-      ...(filter.location ? { location: filter.location } : {}),
-    });
-    const centres = await Promise.all(
-      found.centres.map((c) => this.centres.byId(c.centre.centre_id)),
-    );
+    // Personalised matching is nationwide; public map/device location never selects candidates.
+    const centres = await this.centres.publicCentres();
     const results = await this.evaluateCentres(context, centres);
-    for (const snapshot of found.livePlaces)
-      results.push(
-        await this.evaluateCandidate(
-          context,
-          this.discovery.providerCandidate(snapshot),
-          snapshot,
-        ),
-      );
     // Bound cache size/TTL and bind it to actor + child + eligibility inputs, not only a UUID.
     const resultSetId = randomUUID();
     for (const [key, cached] of this.resultSets)
@@ -348,15 +348,32 @@ export class MatchingControl {
       childId,
       signature: this.signature(context),
       results,
+      centreSignatures: centres.map((c) => this.centreSignature(c)),
       expires: Date.now() + 10 * 60000,
     });
     return {
       resultSetId,
       child: context.child,
       preferences: context.preferences,
-      providerState: found.providerState,
+      candidateScope: "SINGAPORE_PUBLIC_CENTRES" as const,
+      providerState: centres.some(
+        (c) =>
+          c.place_id &&
+          !results.find((r) => r.centre.centre_id === c.centre_id)?.snapshot,
+      )
+        ? "UNAVAILABLE"
+        : "AVAILABLE",
       ...this.rankResults(results, context.preferences.ranking_priorities),
     };
+  }
+
+  private centreSignature(centre: TuitionCentre) {
+    const {
+      planningArea: _area,
+      regionState: _state,
+      ...persistent
+    } = this.discovery.publicProjection(centre);
+    return JSON.stringify(persistent);
   }
 
   /**
@@ -399,22 +416,15 @@ export class MatchingControl {
       "RESULTS_STALE",
       "Run matching again before ranking these results",
     );
-    // Refresh offering/approval metadata, but do not recompute travel or modify classifications.
-    const current = await Promise.all(
-      cached.results.map(async (r) =>
-        r.centre.offering_source === "PROVIDER_ONLY"
-          ? this.discovery.providerCandidate(
-              await this.discovery.loadPlaceDetails(r.centre.place_id!),
-            )
-          : this.centres.byId(r.centre.centre_id),
-      ),
-    );
+    // Compare raw persistent projections with raw signatures; OneMap enrichment is transient.
+    const current = await this.centres.publicCentres();
+    const expected = [...cached.centreSignatures].sort();
     requireCondition(
-      current.every(
-        (c, i) =>
-          JSON.stringify(this.discovery.publicProjection(c)) ===
-          JSON.stringify(cached.results[i]!.centre),
-      ),
+      current.length === expected.length &&
+        current
+          .map((c) => this.centreSignature(c))
+          .sort()
+          .every((signature, i) => signature === expected[i]),
       409,
       "RESULTS_STALE",
       "Centre offerings changed; run matching again",

@@ -58,6 +58,8 @@ The returned `ChildProfile` record represents the entity data. Controls may also
 | `frontend/src/main.tsx`       | Browser entry point.                                                                                                          | Mounts the React application.                                                                                                                       |
 | `frontend/src/styles*.css`    | Shared styling and focused screen styles.                                                                                     | `styles.explorer.css` styles the map-first discovery layout.                                                                                        |
 
+Preference/matching state lives in `frontend/src/contexts/PreferenceContext.tsx`, independently of DiscoveryContext. PreferencesPage/ResultsPage consume it directly. MatchingControl reads the nationwide published catalogue through CentreRepository; DiscoveryControl supplies region resolution/public projection and optional snapshots. Optional device location fills an origin draft only on the user's explicit action. See [the accepted contract and test evidence](PREFERENCE_RANKING.md).
+
 ## Schema, tests, documentation and tooling
 
 | Path                       | Purpose                                                                                                                                                                                   |

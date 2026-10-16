@@ -38,7 +38,7 @@ export class SearchPreferencesBoundary extends HttpBoundary {
       "/:id/preferences",
       this.protectedAction(
         async (actor, req) =>
-          (await this.preferences.context(actor, this.id(req))).preferences,
+          this.preferences.loadPreferences(actor, this.id(req)),
         "PARENT",
       ),
     );

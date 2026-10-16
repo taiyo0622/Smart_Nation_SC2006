@@ -46,30 +46,32 @@ The administrator-bootstrap CLI has been removed. Existing administrator account
 
 ## Discovery (UC-03/04)
 
-| Method | Path                       | Purpose                                                                        |
-| ------ | -------------------------- | ------------------------------------------------------------------------------ |
-| GET    | `/centres`                 | Public search within 5 km; at most 50 local/provider markers combined          |
-| GET    | `/centres/:id`             | Published local details, Sessions, provenance, effective approval and map link |
-| GET    | `/centres/places/:placeId` | Live provider-only place details                                               |
+| Method | Path                       | Purpose                                                                                     |
+| ------ | -------------------------- | ------------------------------------------------------------------------------------------- |
+| GET    | `/centres`                 | Public adjustable-radius (default 5 km) or whole-region search; at most 50 combined results |
+| GET    | `/centres/:id`             | Published local details, Sessions, provenance, effective approval and map link              |
+| GET    | `/centres/places/:placeId` | Live provider-only place details                                                            |
 
-Search query fields: `latitude`, `longitude` (Singapore defaults), `location` (place name/postal code, resolved through configured OneMap; the legacy injected Places adapter is supported), `keyword`, `level`, `subject`, `region`, `maxFee` (SGD/hour). Unknown offerings fail explicitly selected offering filters. Private drafts and registration evidence are excluded. Results include `providerState` and recovery information; failed live data does not erase available local offerings. A provider-only result has `placeId`; its transient matching ID is not a saved database reference. The backend supports explicit reference-saving operations; the new frontend does not add a Google claim/verification flow.
+Search query fields: `latitude`, `longitude` (Singapore defaults), `radiusKm` (1–20), `location` (place name/postal code, resolved through configured OneMap; the legacy injected Places adapter is supported), `keyword`, `level`, `subject`, `region`, `maxFee` (SGD/hour). Unknown offerings fail explicitly selected offering filters. Private drafts and registration evidence are excluded. Results include `providerState` and recovery information; failed live data does not erase available local offerings. A provider-only result has `placeId`; its transient matching ID is not a saved database reference. The backend supports explicit reference-saving operations; the new frontend does not add a Google claim/verification flow.
 
 The pre-existing optional Places/Routes adapters use `GOOGLE_MAPS_API_KEY`. OneMap address/region selection does not require that key. No ratings are persisted as authoritative local values or writable through centre endpoints. Missing Google credentials leave local/curated discovery usable and live fields explicitly unavailable. Google address verification, automatic centre verification and review-text import remain deferred.
 
 ## Parent profiles/preferences/matching (UC-05/06/07/14)
 
-| Method | Path                                     | Request / response                                                                                                                 |
-| ------ | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/children`                              | Own profiles                                                                                                                       |
-| POST   | `/children`                              | `{ "name": "Jamie", "level": "P3", "subjects": ["MATHEMATICS"] }`                                                                  |
-| PUT    | `/children/:id`                          | Same academic shape; removing a subject used by preferences is blocked                                                             |
-| DELETE | `/children/:id`                          | `{ "confirmed": true }`; deletes composed preferences/slots too                                                                    |
-| GET    | `/children/:id/preferences`              | Saved preference aggregate                                                                                                         |
-| PUT    | `/children/:id/preferences`              | Full preference shape below; atomically replaces availability                                                                      |
-| PATCH  | `/children/:id/preferences/priorities`   | `{ "rankingPriorities": ["RATING", "MONTHLY_FEE"] }`; ordering-only change                                                         |
-| PATCH  | `/children/:id/preferences/primary-mode` | `{ "mode": "BUS", "confirmed": true, "searchArea": { "latitude": 1.3521, "longitude": 103.8198 } }`; saves and runs fresh matching |
-| GET    | `/children/:id/matches`                  | Area query (`latitude`, `longitude`, optional `location`); classified/ranked candidates and context                                |
-| POST   | `/children/:id/matches/rank`             | `{ "resultSetId": "<matching response UUID>" }`; reapplies saved priorities without reclassification                               |
+Matching uses all published persisted centres across Singapore. No geographic query is required; legacy validated geographic fields/searchArea are accepted but do not restrict matching. Origin is explicit saved travel context only. GET preferences loads the owned editable aggregate even if correction is needed; matching/ranking still validate its applicability. See [current contract](PREFERENCE_RANKING.md).
+
+| Method | Path                                     | Request / response                                                                                         |
+| ------ | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| GET    | `/children`                              | Own profiles                                                                                               |
+| POST   | `/children`                              | `{ "name": "Jamie", "level": "P3", "subjects": ["MATHEMATICS"] }`                                          |
+| PUT    | `/children/:id`                          | Same academic shape; removing a subject used by preferences is blocked                                     |
+| DELETE | `/children/:id`                          | `{ "confirmed": true }`; deletes composed preferences/slots too                                            |
+| GET    | `/children/:id/preferences`              | Saved preference aggregate                                                                                 |
+| PUT    | `/children/:id/preferences`              | Full preference shape below; atomically replaces availability                                              |
+| PATCH  | `/children/:id/preferences/priorities`   | `{ "rankingPriorities": ["RATING", "MONTHLY_FEE"] }`; ordering-only change                                 |
+| PATCH  | `/children/:id/preferences/primary-mode` | `{ "mode": "BUS", "confirmed": true }`; saves and runs nationwide matching; legacy searchArea is ignored   |
+| GET    | `/children/:id/matches`                  | No geographic query needed; nationwide published catalogue, classified/ranked candidates and saved context |
+| POST   | `/children/:id/matches/rank`             | `{ "resultSetId": "<matching response UUID>" }`; reapplies saved priorities without reclassification       |
 
 ```json
 {
@@ -93,11 +95,13 @@ The pre-existing optional Places/Routes adapters use `GOOGLE_MAPS_API_KEY`. OneM
 }
 ```
 
-For no-travel matching use `origin: null` and omit ranking priorities to get `MONTHLY_FEE`. Omitted priorities with an origin default to `TRAVEL_TIME, MONTHLY_FEE`. Comparison modes default to `PUBLIC_TRANSPORT, CAR, BUS`. `DELETE /children/:id/preferences/origin` atomically removes the origin/travel constraints and TRAVEL_TIME ranking, retains other priorities (or MONTHLY_FEE if none remain), and returns fresh matching. It accepts an optional search-area query. In full preference saves, explicitly supplied priorities must be valid for the supplied origin. Priority-only updates preserve classified results; changing actual matching constraints makes them stale. Result sets are private to the account/child, retained in bounded memory for ten minutes, and invalidated by changed matching context or offerings; expiry/restart returns `RESULTS_STALE` and requires fresh matching.
+For no-travel matching use `origin: null` and omit ranking priorities to get `MONTHLY_FEE`. Omitted priorities with an origin default to `TRAVEL_TIME, MONTHLY_FEE`. Comparison modes default to `PUBLIC_TRANSPORT, CAR, BUS`. `DELETE /children/:id/preferences/origin` atomically removes the origin/travel constraints and TRAVEL_TIME ranking, retains other priorities (or MONTHLY_FEE if none remain), and returns fresh matching. It accepts legacy validated search-area fields but they do not affect candidates. In full preference saves, explicitly supplied priorities must be valid for the supplied origin. Priority-only updates preserve classified results; changing actual matching constraints makes them stale. Result sets are private to the account/child, retained in bounded memory for ten minutes, and invalidated by changed matching context or offerings; expiry/restart returns `RESULTS_STALE` and requires fresh matching.
 
-The frontend's [T01 save/recovery contract](PREFERENCE_RANKING.md) uses priority PATCH plus cached rank for ordering-only saves. Removing origin in the editor remains an unsaved draft change until Save; an aggregate PUT applies it with any other edits. A successful priority save followed by RESULTS_STALE must not silently trigger fresh classification.
+The frontend's [preference/matching save and recovery contract](PREFERENCE_RANKING.md) uses priority PATCH plus cached rank for ordering-only saves. Removing origin in the editor remains an unsaved draft change until Save; an aggregate PUT applies it with any other edits. A successful priority save followed by RESULTS_STALE must not silently trigger fresh classification.
 
 Failure categories follow the dictionary exactly: TIME_SLOT_UNAVAILABLE, LEVEL_NOT_OFFERED, SUBJECT_NOT_OFFERED, REGION_NOT_PREFERRED, OVER_BUDGET, TRAVEL_TIME_EXCEEDED, TRAVEL_TIME_UNAVAILABLE. Every condition must pass for one Session. Provider-only candidates without timetable data fail at the time-slot stage. Matches/non-matches rank separately; unknown values sort last and centre ID breaks ties.
+
+The optional-origin/settings endpoints and conditional journey fields above are existing backend support. The complete travel feature is still open under T05/R01; no transport-comparison UI or live four-mode journey acceptance is implied. See [travel scope](PREFERENCE_RANKING.md#travel-scope-boundary).
 
 ## Shortlist and comparison (UC-08/09/13)
 

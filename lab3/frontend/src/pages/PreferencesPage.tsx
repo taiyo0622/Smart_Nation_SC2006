@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, X, Search } from "lucide-react";
+import { Plus, X, Search, LocateFixed } from "lucide-react";
 import { useChildren } from "../contexts/ChildContext";
 import { usePreferences } from "../contexts/PreferenceContext";
 import { regions, days, modes, priorities } from "../types";
@@ -7,12 +7,27 @@ import { label } from "../api";
 import { EmptyState, Notice, PageHeading } from "../components/ui";
 import type { PreferenceDraft } from "../contexts/PreferenceContext";
 
+function FieldError({ path }: { path: string }) {
+  const { fieldErrors } = usePreferences();
+  return fieldErrors[path] ? (
+    <p className="field-error" id={`preference-error-${path}`}>
+      {fieldErrors[path]}
+    </p>
+  ) : null;
+}
+
 /** Screen 05 reads/writes its shared draft through PreferenceContext, not prop chains. */
 export function PreferencesPage() {
   const { selected } = useChildren(),
     preferences = usePreferences(),
     navigate = useNavigate();
   const { draft, setDraft, busy } = preferences;
+  const errorProps = (path: string) => ({
+    "aria-invalid": !!preferences.fieldErrors[path],
+    "aria-describedby": preferences.fieldErrors[path]
+      ? `preference-error-${path}`
+      : undefined,
+  });
   if (!selected)
     return (
       <EmptyState title="Choose a child first">
@@ -27,12 +42,27 @@ export function PreferencesPage() {
         title="Search preferences"
         description="A good fit starts with what matters to your family."
       />
-      {preferences.error && <Notice kind="error">{preferences.error}</Notice>}
+      {preferences.error && (
+        <Notice kind="error">
+          {preferences.error}
+          {!preferences.loaded && (
+            <button className="inline-button" onClick={preferences.retryLoad}>
+              Retry loading preferences
+            </button>
+          )}
+        </Notice>
+      )}
       {preferences.message && <Notice>{preferences.message}</Notice>}
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          void preferences.save();
+          const find =
+            (event.nativeEvent as SubmitEvent).submitter?.getAttribute(
+              "value",
+            ) === "find";
+          void preferences.save().then((saved) => {
+            if (saved && find) navigate("/results");
+          });
         }}
       >
         <fieldset
@@ -46,6 +76,7 @@ export function PreferencesPage() {
                 Subject from {selected.name}'s profile
                 <select
                   value={draft.subject}
+                  {...errorProps("subject")}
                   onChange={(event) =>
                     setDraft({
                       ...draft,
@@ -60,6 +91,7 @@ export function PreferencesPage() {
                   ))}
                 </select>
               </label>
+              <FieldError path="subject" />
               <label>
                 {draft.budgetUnit === "MONTHLY"
                   ? "Legacy monthly budget · SGD"
@@ -71,15 +103,18 @@ export function PreferencesPage() {
                   max={2000}
                   step={1}
                   value={draft.budget}
+                  {...errorProps("budget")}
                   onChange={(event) =>
                     setDraft({ ...draft, budget: Number(event.target.value) })
                   }
                 />
               </label>
+              <FieldError path="budget" />
               <label>
                 Budget unit
                 <select
                   value={draft.budgetUnit}
+                  {...errorProps("budgetUnit")}
                   onChange={(e) =>
                     setDraft({
                       ...draft,
@@ -93,7 +128,8 @@ export function PreferencesPage() {
                   </option>
                 </select>
               </label>
-              <fieldset>
+              <FieldError path="budgetUnit" />
+              <fieldset {...errorProps("preferredRegions")}>
                 <legend>Preferred official regions</legend>
                 <div className="region-choices">
                   {regions.map((region) => (
@@ -120,18 +156,20 @@ export function PreferencesPage() {
                   ))}
                 </div>
                 <p className="fine-print">
-                  OneMap determines the centre's planning area; URA membership
-                  determines its region. No South region or local GeoJSON.
+                  Choose the Singapore regions you would consider.
                 </p>
+                <FieldError path="preferredRegions" />
               </fieldset>
-              <fieldset>
+              <fieldset {...errorProps("availabilitySlots")}>
                 <legend>Acceptable weekly times · Singapore time</legend>
                 {draft.availabilitySlots.map((slot, index) => (
                   <div className="slot-row" key={index}>
+                    <FieldError path={`availabilitySlots.${index}`} />
                     <label>
                       Day
                       <select
                         value={slot.day}
+                        {...errorProps(`availabilitySlots.${index}.day`)}
                         onChange={(event) =>
                           setDraft({
                             ...draft,
@@ -155,12 +193,14 @@ export function PreferencesPage() {
                         ))}
                       </select>
                     </label>
+                    <FieldError path={`availabilitySlots.${index}.day`} />
                     <label>
                       Start
                       <input
                         type="time"
                         required
                         value={slot.startTime}
+                        {...errorProps(`availabilitySlots.${index}.startTime`)}
                         onChange={(event) =>
                           setDraft({
                             ...draft,
@@ -173,6 +213,9 @@ export function PreferencesPage() {
                           })
                         }
                       />
+                      <FieldError
+                        path={`availabilitySlots.${index}.startTime`}
+                      />
                     </label>
                     <label>
                       End
@@ -180,6 +223,7 @@ export function PreferencesPage() {
                         type="time"
                         required
                         value={slot.endTime}
+                        {...errorProps(`availabilitySlots.${index}.endTime`)}
                         onChange={(event) =>
                           setDraft({
                             ...draft,
@@ -193,6 +237,7 @@ export function PreferencesPage() {
                         }
                       />
                     </label>
+                    <FieldError path={`availabilitySlots.${index}.endTime`} />
                     <button
                       type="button"
                       aria-label={`Remove time slot ${index + 1}`}
@@ -234,6 +279,7 @@ export function PreferencesPage() {
                   End must be after start. Slots on the same day must not
                   overlap.
                 </p>
+                <FieldError path="availabilitySlots" />
               </fieldset>
             </section>
             <section className="panel">
@@ -257,6 +303,19 @@ export function PreferencesPage() {
                 <Search size={16} />
                 Find origin with OneMap
               </button>
+              <button type="button" onClick={preferences.useCurrentOrigin}>
+                <LocateFixed size={16} />
+                Use current location as origin
+              </button>
+              <p className="fine-print">
+                Optional. Your location is used only for travel after you choose
+                an origin and save. Matching searches published centres across
+                Singapore.
+              </p>
+              <FieldError path="origin" />
+              <FieldError path="origin.address" />
+              <FieldError path="origin.latitude" />
+              <FieldError path="origin.longitude" />
               <div className="address-options">
                 {preferences.originResults.map((address, index) => (
                   <button
@@ -280,6 +339,7 @@ export function PreferencesPage() {
                         max={60}
                         required
                         value={draft.origin.bufferMinutes}
+                        {...errorProps("origin.bufferMinutes")}
                         onChange={(event) =>
                           setDraft({
                             ...draft,
@@ -291,6 +351,7 @@ export function PreferencesPage() {
                         }
                       />
                     </label>
+                    <FieldError path="origin.bufferMinutes" />
                     <label>
                       Maximum travel · minutes
                       <input
@@ -299,6 +360,7 @@ export function PreferencesPage() {
                         max={120}
                         required
                         value={draft.origin.maxTravelMinutes}
+                        {...errorProps("origin.maxTravelMinutes")}
                         onChange={(event) =>
                           setDraft({
                             ...draft,
@@ -310,6 +372,7 @@ export function PreferencesPage() {
                         }
                       />
                     </label>
+                    <FieldError path="origin.maxTravelMinutes" />
                   </div>
                   <button
                     type="button"
@@ -330,6 +393,7 @@ export function PreferencesPage() {
                 Primary mode for matching
                 <select
                   value={draft.primaryTransportMode}
+                  {...errorProps("primaryTransportMode")}
                   onChange={(event) => {
                     const mode = event.target
                       .value as typeof draft.primaryTransportMode;
@@ -349,7 +413,15 @@ export function PreferencesPage() {
                   ))}
                 </select>
               </label>
-              <fieldset>
+              <FieldError path="primaryTransportMode" />
+              {draft.origin && (
+                <Notice>
+                  Car and Walking lesson-arrival estimates are currently
+                  unsupported. Public Transport and Bus depend on route
+                  availability; unavailable travel cannot pass matching.
+                </Notice>
+              )}
+              <fieldset {...errorProps("comparisonModes")}>
                 <legend>
                   Comparison modes · choose 2–4, including primary
                 </legend>
@@ -375,8 +447,9 @@ export function PreferencesPage() {
                     </label>
                   ))}
                 </div>
+                <FieldError path="comparisonModes" />
               </fieldset>
-              <fieldset>
+              <fieldset {...errorProps("rankingPriorities")}>
                 <legend>
                   Ranking priorities · click to add/remove in order
                 </legend>
@@ -415,6 +488,7 @@ export function PreferencesPage() {
                   Rating: highest first. Journey and fee: lowest first. Ranking
                   never changes a match verdict.
                 </p>
+                <FieldError path="rankingPriorities" />
               </fieldset>
             </section>
           </div>
@@ -425,15 +499,17 @@ export function PreferencesPage() {
                 : "Preferences for your selected child"}
             </span>
             <button className="primary">Save preferences</button>
+            <button type="submit" name="intent" value="find">
+              Save & find matches →
+            </button>
             <button
               type="button"
-              onClick={() =>
-                void preferences.save().then((saved) => {
-                  if (saved) navigate("/results");
-                })
-              }
+              onClick={() => {
+                preferences.discard();
+                navigate(-1);
+              }}
             >
-              Save & find matches →
+              Cancel
             </button>
           </div>
         </fieldset>

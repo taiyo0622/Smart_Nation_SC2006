@@ -687,3 +687,41 @@ th {
   color: #1d4ed8;
   text-decoration: underline;
 }
+
+.matching-summary {
+  margin-bottom: 20px;
+}
+.matching-card h3 {
+  font-size: 20px;
+}
+.matching-facts {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+}
+.matching-facts > div {
+  min-width: 0;
+}
+.matching-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.matching-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 700px) {
+  .matching-summary .matching-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.field-error {
+  color: #a72727;
+  font-size: 13px;
+  margin: 5px 0 10px;
+}
+[aria-invalid="true"] {
+  border-color: #a72727;
+}

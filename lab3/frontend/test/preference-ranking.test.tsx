@@ -16,7 +16,7 @@ import {
   type MatchingResponse,
 } from "../src/contexts/PreferenceContext";
 import { ResultsPage } from "../src/pages/ResultsPage";
-import type { MatchResult } from "../../src/domain/types";
+import type { MatchResult, Preferences } from "../../src/domain/types";
 
 const environment = vi.hoisted(() => ({
   account: { account_id: "parent-one", role: "PARENT", status: "ACTIVE" } as {
@@ -64,8 +64,10 @@ const address = {
   latitude: 1.33,
   longitude: 103.85,
 };
-function preferences() {
+function preferences(): Preferences {
   return {
+    preferences_id: "synthetic-preferences",
+    child_id: "child-one",
     subject: "MATHEMATICS",
     budget: 50,
     budget_unit: "HOURLY",
@@ -74,6 +76,8 @@ function preferences() {
     origin_address: null,
     origin_latitude: null,
     origin_longitude: null,
+    buffer_minutes: null,
+    max_travel_minutes: null,
     primary_transport_mode: "PUBLIC_TRANSPORT",
     comparison_modes: ["PUBLIC_TRANSPORT", "CAR", "BUS"],
     ranking_priorities: ["MONTHLY_FEE"],
@@ -95,7 +99,11 @@ const candidate = (id: string, matches: boolean): MatchResult =>
   }) as unknown as MatchResult;
 function results(): MatchingResponse {
   return {
+    candidateScope: "SINGAPORE_PUBLIC_CENTRES",
     resultSetId: "synthetic-set",
+    child: { ...environment.selected, parent_id: "synthetic-parent" },
+    preferences: preferences(),
+    suggestion: null,
     matches: [candidate("a", true), candidate("b", true)],
     nonMatches: [candidate("c", false)],
     counts: { matches: 2, nonMatches: 1 },
@@ -134,10 +142,15 @@ beforeEach(() => {
       }
       if (path.endsWith("/preferences") || path.endsWith("/priorities"))
         return {};
-      if (path.includes("/matches?")) return results();
+      if (path.endsWith("/matches")) return results();
       if (path.endsWith("/matches/rank")) {
         if (rankFailure) throw rankFailure;
-        const { providerState: _provider, ...ordered } = results();
+        const {
+          providerState: _provider,
+          child: _child,
+          preferences: _preferences,
+          ...ordered
+        } = results();
         return {
           ...ordered,
           matches: [...ordered.matches].reverse(),
@@ -155,7 +168,7 @@ async function loaded() {
   await waitFor(() => expect(state.loaded && !state.busy).toBe(true));
 }
 const calls = () => environment.api.request.mock.calls;
-const searches = () => calls().filter(([path]) => path.includes("/matches?"));
+const searches = () => calls().filter(([path]) => path.endsWith("/matches"));
 async function changePriorities() {
   act(() =>
     state.setDraft({
@@ -240,6 +253,9 @@ describe("T01 preference and cached ranking cycle (synthetic API)", () => {
     expect(state.result?.matches).toEqual([...original.matches].reverse());
     expect(state.result?.nonMatches).toEqual(original.nonMatches);
     expect(state.result?.providerState).toBe("UNAVAILABLE");
+    expect(state.result?.child).toEqual(original.child);
+    expect(state.result?.preferences).toEqual(original.preferences);
+    expect(screen.getByText("Rating → Fee")).toBeTruthy();
     view.rerender(<Tree />);
     view.rerender(<Tree results />);
     await screen.findByText("Centre b");
@@ -296,6 +312,25 @@ describe("T01 preference and cached ranking cycle (synthetic API)", () => {
       calls().filter(([path]) => path.endsWith("/priorities")),
     ).toHaveLength(1);
     expect(searches()).toHaveLength(1);
+  });
+
+  it("directs invalid preferences found during ranking to correction and resets on child switch", async () => {
+    const view = render(<Tree results />);
+    await screen.findByText("Centre a");
+    rankFailure = new ApiError(
+      409,
+      "PREFERENCES_INVALID",
+      "Update preferences for this child",
+    );
+    await changePriorities();
+    expect(
+      screen.getByRole("link", { name: "Review preferences" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Retry ranking" })).toBeNull();
+    environment.selected = { ...environment.selected, child_id: "child-two" };
+    view.rerender(<Tree results />);
+    await screen.findByText("Centre a");
+    expect(state.preferenceAction).toBeNull();
   });
 
   it("invalidates eligibility edits and rematches on Results, not while editing", async () => {
@@ -424,41 +459,20 @@ describe("T01 preference and cached ranking cycle (synthetic API)", () => {
     expect(searches()).toHaveLength(1);
   });
 
-  it("ranks the current area's cache when the map changes during a priority save", async () => {
+  it("preserves cached results and ranking when the public map point changes", async () => {
     const view = render(<Tree results />);
-    await loaded();
     await screen.findByText("Centre a");
-    view.rerender(<Tree />);
-    act(() =>
-      state.setDraft({
-        ...state.draft,
-        rankingPriorities: ["RATING", "MONTHLY_FEE"],
-      }),
-    );
-    const patch = deferred<object>();
-    environment.api.request.mockReturnValueOnce(patch.promise);
-    let pending!: Promise<boolean>;
-    act(() => {
-      pending = state.save();
-    });
     environment.point = { latitude: 1.4, longitude: 103.9 };
-    environment.api.request.mockResolvedValueOnce({
-      ...results(),
-      resultSetId: "new-area-set",
-    });
     view.rerender(<Tree results />);
-    await screen.findByText("Centre a");
-    await act(async () => {
-      patch.resolve({});
-      await pending;
-    });
+    await changePriorities();
+    expect(searches()).toHaveLength(1);
+    expect(searches()[0]?.[0]).toBe("/children/child-one/matches");
     expect(
       calls().find(([path]) => path.endsWith("/matches/rank"))?.[1].body,
-    ).toBe(JSON.stringify({ resultSetId: "new-area-set" }));
-    expect(searches()).toHaveLength(2); // only the initial and genuinely changed-area searches
+    ).toBe(JSON.stringify({ resultSetId: "synthetic-set" }));
   });
 
-  it("invalidates on map-point changes and ignores the previous area's late response", async () => {
+  it("does not supersede a nationwide matching request when the map changes", async () => {
     const view = render(<Tree />);
     await loaded();
     const late = deferred<MatchingResponse>();
@@ -469,13 +483,13 @@ describe("T01 preference and cached ranking cycle (synthetic API)", () => {
     });
     environment.point = { latitude: 1.4, longitude: 103.9 };
     view.rerender(<Tree results />);
-    await screen.findByText("Centre a");
     await act(async () => {
-      late.resolve({ ...results(), resultSetId: "old-area" });
+      late.resolve(results());
       await pending;
     });
-    expect(state.result?.resultSetId).toBe("synthetic-set");
-    expect(searches().at(-1)?.[0]).toContain("latitude=1.4&longitude=103.9");
+    await screen.findByText("Centre a");
+    expect(searches()).toHaveLength(1);
+    expect(searches()[0]?.[0]).not.toContain("latitude");
   });
 
   it("clears results on child switch and ignores a late previous-child rank", async () => {

@@ -11,19 +11,23 @@ import {
 import { ApiError } from "../api";
 import { useAuth } from "./AuthContext";
 import { useChildren } from "./ChildContext";
-import { useDiscovery } from "./DiscoveryContext";
-import type { MatchResult } from "../../../src/domain/types";
+import type { MatchResult, SearchContext } from "../../../src/domain/types";
 import { regions, type Preferences, type MapAddress } from "../types";
-import type { PreferenceData } from "../../../src/domain/validation";
+import {
+  preferenceData,
+  type PreferenceData,
+} from "../../../src/domain/validation";
 
 export type PreferenceDraft = PreferenceData;
-export interface MatchingResponse {
+export interface MatchingResponse extends SearchContext {
   resultSetId: string;
   matches: MatchResult[];
   nonMatches: MatchResult[];
   counts: { matches: number; nonMatches: number };
   rankingPriorities: string[];
   providerState: string;
+  suggestion: string | null;
+  candidateScope: "SINGAPORE_PUBLIC_CENTRES";
 }
 export interface PreferenceProviderProps {
   children: ReactNode;
@@ -36,6 +40,9 @@ interface PreferenceContextValue {
   message: string;
   loaded: boolean;
   dirty: boolean;
+  fieldErrors: Record<string, string>;
+  discard(): void;
+  useCurrentOrigin(): void;
   save(): Promise<boolean>;
   originQuery: string;
   setOriginQuery(query: string): void;
@@ -46,6 +53,7 @@ interface PreferenceContextValue {
   result: MatchingResponse | null;
   matchBusy: boolean;
   matchError: string;
+  preferenceAction: "required" | "invalid" | null;
   stale: boolean;
   rankingPending: boolean;
   ensureMatches(fresh?: boolean): Promise<void>;
@@ -76,17 +84,39 @@ const copy = (value: PreferenceDraft): PreferenceDraft =>
 /** Own the selected child's preference draft across Preferences/Results navigation. */
 export function PreferenceProvider({ children }: PreferenceProviderProps) {
   const { api, account } = useAuth(),
-    { selected } = useChildren(),
-    { point } = useDiscovery();
+    { selected } = useChildren();
   const [draft, updateDraft] = useState<PreferenceDraft>(defaults());
   const [busy, setBusy] = useState(false),
     [loaded, setLoaded] = useState(false),
     [dirty, setDirty] = useState(false);
   const [error, setError] = useState(""),
     [message, setMessage] = useState("");
-  const [originQuery, setOriginQuery] = useState(""),
+  const [originQuery, updateOriginQuery] = useState(""),
     [originResults, setOriginResults] = useState<MapAddress[]>([]);
   const version = useRef(0);
+  const originRequest = useRef(0);
+  const serverFieldErrors = useRef<Record<string, string>>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [validationActive, setValidationActive] = useState(false);
+  function issues(value: PreferenceDraft) {
+    const parsed = preferenceData.safeParse(value);
+    const fields: Record<string, string> = {};
+    if (!parsed.success)
+      for (const issue of parsed.error.issues)
+        fields[issue.path.join(".")] =
+          (
+            {
+              preferredRegions: "Choose at least one preferred region.",
+              availabilitySlots: "Add at least one weekly time slot.",
+              comparisonModes:
+                "Choose two to four distinct modes, including the primary mode.",
+              rankingPriorities: "Choose at least one ranking priority.",
+            } as Record<string, string>
+          )[issue.path.join(".")] ?? issue.message;
+    if (selected && !selected.subjects.includes(value.subject))
+      fields.subject = "Choose a subject from this child's profile";
+    return fields;
+  }
   const savedDraft = useRef<PreferenceDraft | null>(null);
   const explicitPriorities = useRef(false);
   const [result, setResult] = useState<MatchingResponse | null>(null);
@@ -94,6 +124,9 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
   const resultExpiresAt = useRef(0);
   const [matchBusy, setMatchBusy] = useState(false);
   const [matchError, setMatchError] = useState("");
+  const [preferenceAction, setPreferenceAction] = useState<
+    "required" | "invalid" | null
+  >(null);
   const [stale, setStale] = useState(false);
   const [rankingPending, setRankingPending] = useState(false);
   const matchVersion = useRef(0);
@@ -102,7 +135,7 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
   const [loadAttempt, setLoadAttempt] = useState(0);
   // Update the scope during render so a late response cannot commit before effects reset state.
   const preferenceScope = `${account?.account_id}:${account?.role}:${account?.status}:${selected?.child_id}:${selected?.subjects.join(",")}`;
-  const scope = `${preferenceScope}:${JSON.stringify(selected)}:${point.latitude}:${point.longitude}`;
+  const scope = `${preferenceScope}:${JSON.stringify(selected)}`;
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
   const preferenceScopeRef = useRef(preferenceScope);
@@ -146,14 +179,19 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
 
   useLayoutEffect(() => {
     const current = ++version.current;
+    ++originRequest.current;
+    setFieldErrors({});
+    serverFieldErrors.current = {};
+    setValidationActive(false);
     updateDraft(defaults(selected?.subjects[0]));
-    setOriginQuery("");
+    updateOriginQuery("");
     setOriginResults([]);
     setLoaded(false);
     setDirty(false);
     setError("");
     setMessage("");
     setBusy(false);
+    setPreferenceAction(null);
     savedDraft.current = null;
     loadedScope.current = null;
     explicitPriorities.current = false;
@@ -168,7 +206,9 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
       .then((saved) => {
         if (current !== version.current) return;
         const restored: PreferenceDraft = {
-          subject: saved.subject as PreferenceDraft["subject"],
+          subject: (selected.subjects.includes(saved.subject)
+            ? saved.subject
+            : selected.subjects[0]) as PreferenceDraft["subject"],
           budget: Number(saved.budget),
           budgetUnit: saved.budget_unit ?? "MONTHLY",
           preferredRegions:
@@ -198,15 +238,27 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
         savedDraft.current = copy(restored);
         loadedScope.current = preferenceScope;
         explicitPriorities.current = true;
-        setOriginQuery(saved.origin_address ?? "");
+        updateOriginQuery(saved.origin_address ?? "");
+        const invalid = issues(restored);
+        if (Object.keys(invalid).length || restored.subject !== saved.subject) {
+          savedDraft.current = null;
+          setPreferenceAction("invalid");
+          setMessage("Review and save these preferences before matching.");
+          setFieldErrors(invalid);
+          setValidationActive(true);
+          setDirty(true);
+        }
         setLoaded(true);
       })
       .catch((failure) => {
         if (current !== version.current) return;
         if (
           failure instanceof ApiError &&
-          failure.code === "PREFERENCES_REQUIRED"
+          ["PREFERENCES_REQUIRED", "PREFERENCES_INVALID"].includes(failure.code)
         ) {
+          setPreferenceAction(
+            failure.code === "PREFERENCES_REQUIRED" ? "required" : "invalid",
+          );
           setLoaded(true);
           loadedScope.current = preferenceScope;
           setMessage(
@@ -224,6 +276,7 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
       });
     return () => {
       ++version.current;
+      ++originRequest.current;
       ++matchVersion.current;
       flight.current = null;
     };
@@ -246,6 +299,28 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
     )
       explicitPriorities.current = true;
     updateDraft(value);
+    if (validationActive) {
+      for (const path of Object.keys(serverFieldErrors.current)) {
+        const at = (source: unknown) =>
+          path
+            .split(".")
+            .reduce<unknown>(
+              (item, key) =>
+                item && typeof item === "object"
+                  ? (item as Record<string, unknown>)[key]
+                  : undefined,
+              source,
+            );
+        if (JSON.stringify(at(value)) !== JSON.stringify(at(draft)))
+          delete serverFieldErrors.current[path];
+      }
+      const nextErrors = { ...serverFieldErrors.current, ...issues(value) };
+      setFieldErrors(nextErrors);
+      if (!Object.keys(nextErrors).length)
+        setError((current) =>
+          current === "Check the highlighted preference fields." ? "" : current,
+        );
+    }
     setDirty(true);
     setMessage("");
   }
@@ -261,7 +336,10 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
     setRankingPending(true);
     try {
       const ordered = await api.request<
-        Omit<MatchingResponse, "providerState">
+        Omit<
+          MatchingResponse,
+          "providerState" | "child" | "preferences" | "candidateScope"
+        >
       >(
         `/children/${selected.child_id}/matches/rank`,
         {
@@ -283,6 +361,13 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
         setStale(true);
         setRankingPending(false);
       }
+      if (
+        failure instanceof ApiError &&
+        ["PREFERENCES_REQUIRED", "PREFERENCES_INVALID"].includes(failure.code)
+      )
+        setPreferenceAction(
+          failure.code === "PREFERENCES_REQUIRED" ? "required" : "invalid",
+        );
       setMatchError(
         failure instanceof Error
           ? failure.message
@@ -306,6 +391,7 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
         !selected ||
         account?.role !== "PARENT" ||
         !loaded ||
+        preferenceAction !== null ||
         loadedScope.current !== preferenceScope ||
         flight.current !== null
       )
@@ -336,7 +422,7 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
       setRankingPending(false);
       try {
         const next = await api.request<MatchingResponse>(
-          `/children/${selected.child_id}/matches?latitude=${point.latitude}&longitude=${point.longitude}`,
+          `/children/${selected.child_id}/matches`,
           {},
           true,
         );
@@ -352,10 +438,20 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
         if (
           request === matchVersion.current &&
           requestScope === scopeRef.current
-        )
+        ) {
+          if (
+            failure instanceof ApiError &&
+            ["PREFERENCES_REQUIRED", "PREFERENCES_INVALID"].includes(
+              failure.code,
+            )
+          )
+            setPreferenceAction(
+              failure.code === "PREFERENCES_REQUIRED" ? "required" : "invalid",
+            );
           setMatchError(
             failure instanceof Error ? failure.message : "Matching failed",
           );
+        }
       } finally {
         if (
           request === matchVersion.current &&
@@ -370,6 +466,7 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
       api,
       scope,
       loaded,
+      preferenceAction,
       matchError,
       stale,
       rankingPending,
@@ -382,6 +479,13 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
   async function save(): Promise<boolean> {
     if (!selected || !loaded || loadedScope.current !== preferenceScope || busy)
       return false;
+    const errors = issues(draft);
+    setValidationActive(true);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) {
+      setError("Check the highlighted preference fields.");
+      return false;
+    }
     const current = version.current;
     const next = copy(draft);
     const previous = savedDraft.current;
@@ -410,9 +514,12 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
       )
         return false;
       savedDraft.current = next;
+      setPreferenceAction(null);
       setDirty(false);
+      serverFieldErrors.current = {};
+      setFieldErrors({});
       setMessage("Preferences saved.");
-      if (!orderingOnly) invalidateMatches();
+      if (!orderingOnly || preferenceAction !== null) invalidateMatches();
       else if (
         previous &&
         JSON.stringify(previous.rankingPriorities) !==
@@ -427,12 +534,21 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
       }
       return true;
     } catch (failure) {
-      if (current === version.current)
+      if (current === version.current) {
+        if (failure instanceof ApiError && failure.fields.length) {
+          serverFieldErrors.current = Object.fromEntries(
+            failure.fields.map((field) => [field.path, field.message]),
+          );
+          setFieldErrors(serverFieldErrors.current);
+        }
         setError(
-          failure instanceof Error
-            ? failure.message
-            : "Save failed; your draft is retained",
+          failure instanceof ApiError && failure.fields.length
+            ? "Check the highlighted preference fields."
+            : failure instanceof Error
+              ? failure.message
+              : "Save failed; your draft is retained",
         );
+      }
       return false;
     } finally {
       if (current === version.current) setBusy(false);
@@ -440,13 +556,14 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
   }
   async function lookupOrigin() {
     const current = version.current;
+    const request = ++originRequest.current;
     setBusy(true);
     setError("");
     try {
       const response = await api.request<{ results: MapAddress[] }>(
         `/maps/search?q=${encodeURIComponent(originQuery)}`,
       );
-      if (current === version.current) {
+      if (current === version.current && request === originRequest.current) {
         setOriginResults(response.results);
         if (!response.results.length)
           setError(
@@ -454,17 +571,20 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
           );
       }
     } catch (failure) {
-      if (current === version.current)
+      if (current === version.current && request === originRequest.current)
         setError(
           failure instanceof Error ? failure.message : "Address lookup failed",
         );
     } finally {
-      if (current === version.current) setBusy(false);
+      if (current === version.current && request === originRequest.current)
+        setBusy(false);
     }
   }
   function chooseOrigin(address: MapAddress) {
+    ++originRequest.current;
+    setBusy(false);
     setOriginResults([]);
-    setOriginQuery(address.address);
+    updateOriginQuery(address.address);
     setDraft(
       {
         ...draft,
@@ -484,9 +604,11 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
   }
   /** Origin removal is a draft edit, with the required non-empty priority fallback. */
   function removeOrigin() {
+    ++originRequest.current;
+    setBusy(false);
     const remaining =
       draft.rankingPriorities?.filter((value) => value !== "TRAVEL_TIME") ?? [];
-    setOriginQuery("");
+    updateOriginQuery("");
     setOriginResults([]);
     setDraft(
       {
@@ -497,6 +619,73 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
       false,
     );
   }
+  function setOriginQuery(query: string) {
+    ++originRequest.current;
+    setBusy(false);
+    updateOriginQuery(query);
+    setOriginResults([]);
+  }
+  function discard() {
+    ++originRequest.current;
+    setBusy(false);
+    const restored = copy(
+      savedDraft.current ?? defaults(selected?.subjects[0]),
+    );
+    updateDraft(restored);
+    updateOriginQuery(restored.origin?.address ?? "");
+    setOriginResults([]);
+    setDirty(false);
+    setFieldErrors({});
+    serverFieldErrors.current = {};
+    setValidationActive(false);
+    setError("");
+    setMessage("");
+    explicitPriorities.current = savedDraft.current !== null;
+  }
+  function useCurrentOrigin() {
+    const current = version.current;
+    const request = ++originRequest.current;
+    const isCurrent = () =>
+      current === version.current && request === originRequest.current;
+    setOriginResults([]);
+    setError("");
+    if (!navigator.geolocation) {
+      setError("Location is unavailable. Enter an origin address instead.");
+      return;
+    }
+    setBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        if (!isCurrent()) return;
+        const { latitude, longitude } = position.coords;
+        if (
+          !Number.isFinite(latitude) ||
+          !Number.isFinite(longitude) ||
+          latitude < 1.14 ||
+          latitude > 1.5 ||
+          longitude < 103.5 ||
+          longitude > 104.5
+        ) {
+          setError("Choose an origin in Singapore.");
+        } else
+          chooseOrigin({
+            address: `Current location (${latitude.toFixed(6)}, ${longitude.toFixed(6)})`,
+            latitude,
+            longitude,
+            postalCode: null,
+          });
+        setBusy(false);
+      },
+      () => {
+        if (!isCurrent()) return;
+        setBusy(false);
+        setError(
+          "Location unavailable or permission denied. Enter an origin address instead.",
+        );
+      },
+      { timeout: 10000 },
+    );
+  }
   return (
     <Context.Provider
       value={{
@@ -505,6 +694,9 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
         busy,
         loaded,
         dirty,
+        fieldErrors,
+        discard,
+        useCurrentOrigin,
         error,
         message,
         save,
@@ -517,6 +709,7 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
         result,
         matchBusy,
         matchError,
+        preferenceAction,
         stale,
         rankingPending,
         ensureMatches,

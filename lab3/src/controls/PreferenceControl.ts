@@ -23,6 +23,12 @@ export class PreferenceControl {
     private readonly parents: ParentRepository,
   ) {}
 
+  /** Load an owned aggregate for editing, including values needing correction. */
+  async loadPreferences(actor: ActorContext, childId: string) {
+    await this.parents.child(await this.accounts.parentId(actor), childId);
+    return this.parents.preferences(childId);
+  }
+
   /**
    * Build a consistent matching context for one owned child.
    *

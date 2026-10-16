@@ -27,17 +27,19 @@ Open `http://127.0.0.1:5173/app/`. Ctrl+C stops both processes started by `make 
 | 02 — centre details | Public offerings, timetable, effective approval, live rating availability, region                                                                                  |
 | 03 — account access | Supabase email/password signup/login, confirmation landing, explicit Parent/Centre onboarding, logout                                                              |
 | 04 — children       | Create/edit/delete with explicit confirmation, subject selection, shared selected-child context                                                                    |
-| 05 — preferences    | Official regions, budget, non-overlapping slots (server validation), optional OneMap origin, travel modes, ordered priorities, persisted aggregate                 |
-| 06 — matching       | Backend verdicts/reasons, saved priorities, journey/fee availability, retry                                                                                        |
+| 05 — preferences    | Official regions/budget/slots, validated saves, inline errors/retry/Cancel, optional address or explicit device origin, travel modes and priorities                |
+| 06 — matching       | Separate groups/counts, saved child/preferences, lesson/availability, fee/rating/approval, travel breakdown, server guidance and setup/retry recovery              |
 
 Screens 09/10 (centre registration/profile workspace) and 13 (administrator registration review) are implemented at `/app/workspace`, with role-specific views. See [centre registration and review](CENTRE_REGISTRATION.md) for the flow, privacy/publication rules and testing. Screens 07/08 (shortlist/comparison), 11 (messaging inbox) and 12 (administrator account management) remain outside the completed frontend scope; their existing backend permissions remain unchanged.
+
+Preferences/matching were accepted on 16 October 2026 with the evidence in [Preference and ranking](PREFERENCE_RANKING.md#verification). The full travel journey remains a separate future feature: optional origin input/settings and displayed backend outcomes do not implement transport comparison or establish live routing acceptance. T05/R01 stays open.
 
 ## Context and props policy
 
 - `AuthContext`: SDK session, current database account/role, API adapter, onboarding and logout. Refreshed sessions keep child/form state; identity changes clear private contexts.
 - `DiscoveryContext`: transient guest filters, address candidates, map centre and public results survive navigation.
 - `ChildContext`: owned child profiles and selected child; cleared on account changes.
-- `PreferenceContext`: selected-child draft/saved snapshot, origin candidates, dirty/save/error state and classified matching result set/ID with ranking/stale recovery; retained across screen navigation. See [T01 preference/ranking contract](PREFERENCE_RANKING.md) for defaults, ordering-only saves and invalidation.
+- `PreferenceContext`: selected-child draft/saved snapshot, origin candidates, dirty/save/error state and classified matching result set/ID with ranking/stale recovery; retained across screen navigation. See [preference/matching/ranking contract](PREFERENCE_RANKING.md) for nationwide candidates independent of the map, explicit optional origins, validation/recovery, ordering-only saves and invalidation.
 - `CentreContext`: owned workspace, private editor, submissions/history and administrator review; shared workflow state resets on account/role/status changes. No Google location verification is added.
 - Pages read their own providers directly. No Redux/Zustand, actor props or prop drilling.
 - Explicit typed props exist only for provider composition and reusable leaf components (`CentreMap`, `CentreCard`, `RoleGate`, notices/headings/empty states).

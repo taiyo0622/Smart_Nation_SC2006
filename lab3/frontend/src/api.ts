@@ -6,6 +6,7 @@ export class ApiError extends Error {
     public readonly status: number,
     public readonly code: string,
     message: string,
+    public readonly fields: { path: string; message: string }[] = [],
   ) {
     super(message);
   }
@@ -138,6 +139,7 @@ export class ApiClient {
         response.status,
         body.error?.code ?? "REQUEST_FAILED",
         message,
+        fields ?? [],
       );
     }
     return body as T;

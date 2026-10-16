@@ -1,6 +1,6 @@
 # Remaining task priorities
 
-Planning baseline: 15 October 2026. Based on the current-working-tree [feature audit](FEATURE_AUDIT.md) and [current feature guides](README.md). This document orders unfinished work; it does not change requirements or authorise implementation.
+Planning baseline: 15 October 2026; preference/matching acceptance updated 16 October 2026. Based on the current-working-tree [feature audit](FEATURE_AUDIT.md) and [current feature guides](README.md). This document orders unfinished work; it does not change requirements or authorise implementation.
 
 Follow [WORKFLOW.md](../../WORKFLOW.md) for every selected cycle: review together → identify and agree documentation differences → complete the documents → implement the agreed scope → verify and close. Preserve the Lab 2 originals. Recheck the implementation when starting a task because this backlog is a dated snapshot.
 
@@ -14,21 +14,21 @@ The order below considers dependencies as well as priority. A backend API existi
 
 ## Ordered implementation backlog
 
-Completed locally: T01 preference/ranking correctness, T12 details-only registration with approval before lessons, and T13 rejected-registration correction. Current contracts/evidence are in [Preference and ranking](PREFERENCE_RANKING.md), [Registration](CENTRE_REGISTRATION.md) and [Management](CENTRE_MANAGEMENT.md). **T02 is the recommended next feature cycle**, subject to WORKFLOW review; this plan does not authorise implementation.
+Completed locally: T01 preference/ranking correctness, T02 matching presentation, T12 details-only registration with approval before lessons, and T13 rejected-registration correction. Current contracts/evidence are in [Preference and ranking](PREFERENCE_RANKING.md), [Registration](CENTRE_REGISTRATION.md) and [Management](CENTRE_MANAGEMENT.md). **T02 was accepted by Shawn on 16 October 2026 and is closed.** T03 Shortlist is the next recommended feature cycle. Travel remains a separate future feature under T05/R01; neither is authorised by closing T02.
 
-| Order / ID | Priority | Task                                                 | Current gap                                                               | Dependency                                                                           |
-| ---------- | -------- | ---------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 1 / T01    | Done     | Correct preference defaults and ranking-only updates | Implemented; local automated verification passed                          | None                                                                                 |
-| 2 / T02    | P1       | Complete matching results and explanations           | Existing results screen omits required context and sections               | T01 for stable result-set handling                                                   |
-| 3 / T03    | P1       | Build Shortlist                                      | Backend exists; frontend workflow missing                                 | Reuse selected-child and matching context                                            |
-| 4 / T04    | P2       | Build centre comparison                              | Backend exists; selection and comparison UI missing                       | T03                                                                                  |
-| 5 / T05    | P2       | Build transport comparison                           | Backend exists; UI missing and live timing support partial                | T02; R01 capability review; T04 if entered through centre comparison                 |
-| 6 / T06    | P1       | Build Parent/centre messaging                        | Backend exists; inbox and conversation UI missing                         | Existing auth, ownership and approval rules; can move earlier than T04/T05 if agreed |
-| 7 / T07    | P1       | Build administrator account management               | Backend exists; Accounts UI and dedicated invitation onboarding missing   | Review invitation/password-setup contract first                                      |
-| 8 / T08    | P2       | Complete discovery interactions                      | Map-area search, marker summary and centre keyword missing                | Agree map-search interaction before code                                             |
-| 9 / T09    | P2       | Complete centre details                              | Supplied fields, provenance, external-map action and live retry omitted   | T03/T05/T06 for corresponding action entry points                                    |
-| 10 / T10   | P2       | Resume protected actions after login                 | Return destination and explicit public logout navigation missing          | Reuse existing auth/context cleanup                                                  |
-| 11 / T11   | P2       | Unify validation, cancellation and time display      | Partial field errors, no preference discard, inconsistent time formatting | Coordinate shared API error contract across affected screens                         |
+| Order / ID | Priority | Task                                                 | Current gap                                                                             | Dependency                                                                           |
+| ---------- | -------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1 / T01    | Done     | Correct preference defaults and ranking-only updates | Implemented; local automated verification passed                                        | None                                                                                 |
+| 2 / T02    | Done     | Complete matching results and explanations           | Implemented, locally tested and accepted 16 October 2026                                | T01 for stable result-set handling                                                   |
+| 3 / T03    | P1       | Build Shortlist                                      | Backend exists; frontend workflow missing                                               | Reuse selected-child and matching context                                            |
+| 4 / T04    | P2       | Build centre comparison                              | Backend exists; selection and comparison UI missing                                     | T03                                                                                  |
+| 5 / T05    | P2       | Build transport comparison                           | Backend exists; UI missing and live timing support partial                              | T02; R01 capability review; T04 if entered through centre comparison                 |
+| 6 / T06    | P1       | Build Parent/centre messaging                        | Backend exists; inbox and conversation UI missing                                       | Existing auth, ownership and approval rules; can move earlier than T04/T05 if agreed |
+| 7 / T07    | P1       | Build administrator account management               | Backend exists; Accounts UI and dedicated invitation onboarding missing                 | Review invitation/password-setup contract first                                      |
+| 8 / T08    | P2       | Complete discovery interactions                      | Map-area search, marker summary and centre keyword missing                              | Agree map-search interaction before code                                             |
+| 9 / T09    | P2       | Complete centre details                              | Supplied fields, provenance, external-map action and live retry omitted                 | T03/T05/T06 for corresponding action entry points                                    |
+| 10 / T10   | P2       | Resume protected actions after login                 | Return destination and explicit public logout navigation missing                        | Reuse existing auth/context cleanup                                                  |
+| 11 / T11   | P2       | Unify validation, cancellation and time display      | Child-field errors and inconsistent time formatting; preference validation/Cancel fixed | Coordinate shared API error contract across affected screens                         |
 
 T04/T05 follow Shortlist to complete the discovery → save → compare journey. Messaging and account administration remain P1 because whole required actor workflows are absent; provider uncertainty must not leave them waiting indefinitely. The ordering is a proposal for review, not a requirement change.
 
@@ -43,6 +43,8 @@ References: audit G01/G02; UC-06/14; SRS 19.5, 19.7–19.8.
 - Accept when a ranking-only change preserves verdicts/reasons and makes no new routing/classification requests. Eligibility changes must rematch; expired/stale results must have an explicit recovery path. Test child switching and origin removal.
 
 ### T02 — Matching results presentation
+
+Status: **implemented, locally tested and accepted by Shawn on 16 October 2026; cycle closed**. Contract and evidence: [Preference and ranking](PREFERENCE_RANKING.md#matching-results-presentation). The reviewed follow-up fixes passed 150 frontend tests and 75 backend non-database tests, type checks and production builds. Personalised matching is nationwide and independent of current/map location, with optional explicit origin only; cache, save/navigation, validation/recovery and lesson/travel explanations were corrected. Synthetic desktop/narrow browser checks covered presentation and validation recovery. Live-account/provider acceptance and D01/V01–V04 remain separate. Travel implementation remains a separate T05/R01 cycle. No other backlog task is authorised.
 
 References: audit G03; UC-07/07a/07b/14; SRS 7.7–7.9, 7.13–7.15, 7.17, 19.6.
 
@@ -65,6 +67,8 @@ References: UC-09.
 - Accept when selection limits, refreshed current context, known-value highlights and unavailable fields are clear. Keep hourly/monthly units explicit; do not compare incompatible prices as equivalent or borrow another lesson's price.
 
 ### T05 — Transport comparison
+
+Status: **open; separate future travel feature**, confirmed by Shawn on 16 October 2026. Accepted origin/settings controls and matching outcome presentation are prerequisites, not completion of the travel journey. Existing backend APIs/partial routing remain implementation scaffolding; review the complete UI, entry points, capability policy and live-service acceptance together before coding.
 
 References: UC-13; routing limitation in the audit; SRS 18.9–18.10.
 
@@ -116,7 +120,7 @@ References: audit G07; UC-02; SRS 2.6.
 References: audit G08; UC-06; SRS 13.2/13.4.
 
 - Preserve typed server field errors and show adjacent accessible messages on child/preferences forms with a general-error fallback.
-- Add preference Cancel/discard that restores persisted state without a write. Format displayed lesson times consistently in 12-hour AM/PM while retaining the API's time representation.
+- Preference Cancel/discard now restores persisted state without a write. Remaining scope: format displayed lesson times consistently in 12-hour AM/PM while retaining the API's time representation.
 - Accept when invalid fields are identifiable, cancel does not save, and summaries/details agree. Native time-input locale alone is not proof of display compliance.
 
 ## Early integration decision — R01
@@ -157,6 +161,6 @@ Run proportional automated and browser checks within every cycle; V01–V04 do n
 
 ## Recommended next cycle
 
-T01, T12 and T13 are implemented locally with their documented verification limits. Recommend **T02 next**: review the matching presentation and required explanations together, reconcile its documents, then implement and test only that agreed scope. Follow with T03. Keep R01 and D01/D02 visible early so integration or submission questions are discovered before the end.
+T01, T02, T12 and T13 are implemented locally with their documented verification limits. **T02 is accepted and closed (16 October 2026).** After Shawn pushes the current changes, review T03 Shortlist under WORKFLOW as the next recommended feature. Travel remains open as its own T05/R01 cycle. Do not begin either feature from this documentation-only closeout. Keep R01 and D01/D02 visible early so integration or submission questions are discovered before the end.
 
-No implementation starts merely because this document exists. When a cycle closes, update its task with the date, evidence and remaining gaps, then ask which cycle to take next.
+No implementation starts merely because this document exists. When a cycle closes, update its task with the date, evidence and remaining gaps, then stop until Shawn starts the next agreed feature cycle.
