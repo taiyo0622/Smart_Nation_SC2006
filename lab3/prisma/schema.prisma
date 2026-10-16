@@ -350,9 +350,10 @@ model Shortlist {
 }
 
 model ShortlistEntry {
-  shortlistId String   @map("shortlist_id") @db.Uuid
-  centreId    String   @map("centre_id") @db.Uuid
-  addedAt     DateTime @default(now()) @map("added_at") @db.Timestamptz(6)
+  shortlistId   String   @map("shortlist_id") @db.Uuid
+  centreId      String   @map("centre_id") @db.Uuid
+  addedAt       DateTime @default(now()) @map("added_at") @db.Timestamptz(6)
+  foundContexts Json     @default("[]") @map("found_contexts") @db.JsonB
 
   shortlist Shortlist     @relation(fields: [shortlistId], references: [shortlistId], onDelete: Cascade)
   centre    TuitionCentre @relation(fields: [centreId], references: [centreId], onDelete: Restrict)

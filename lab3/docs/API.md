@@ -105,14 +105,20 @@ The optional-origin/settings endpoints and conditional journey fields above are 
 
 ## Shortlist and comparison (UC-08/09/13)
 
+Found using: both save PUTs accept optional `{foundUsing: snapshot}` (strict `MATCHING`, `DISCOVERY` or `DETAILS` union); replies include `contextAdded` and `foundContexts`, and GET entries include `foundContexts`. Contexts are private historical annotations, not live verdicts. Identical snapshots deduplicate under the Parent-shortlist lock, and extra contexts on existing entries remain allowed at the twenty-centre limit. Bodyless saves stay compatible. Schema, sources, optional direct-detail notes and migration contract: [Shortlist tags](SHORTLIST.md#found-using-tags).
+
 | Method | Path                         | Request / behaviour                                                                                                                |
 | ------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/shortlist?childId=...`     | Own saved references; current matching when child context supplied                                                                 |
-| PUT    | `/shortlist/:centreId`       | Idempotent add; maximum ten                                                                                                        |
+| PUT    | `/shortlist/:centreId`       | Idempotent add; maximum twenty                                                                                                     |
 | PUT    | `/shortlist/places/:placeId` | Retrieve live details, save a local reference and shortlist it atomically                                                          |
 | DELETE | `/shortlist/:centreId`       | Idempotent remove                                                                                                                  |
 | POST   | `/shortlist/compare`         | `{ "childId": "uuid", "centreIds": ["uuid", "uuid"] }`; 2–4 owned entries                                                          |
 | POST   | `/shortlist/compare-modes`   | `{ "childId": "uuid", "centreIds": ["uuid"], "modes": ["PUBLIC_TRANSPORT", "BUS"] }`; one public centre or 2–4 shortlisted centres |
+
+The Shortlist frontend always requests membership without childId and performs no matching, preference or provider lookup. Optional childId remains an explicit backwards-compatible API operation; comparison contracts are unchanged.
+
+The [Shortlist contract](SHORTLIST.md) keeps twenty references per Parent account. GET returns `entries` with `{ centreId, centre, addedAt, matching, foundContexts }`, `needsMatchingContext`, `matchingContextState` (`NO_CHILD`, `PREFERENCES_REQUIRED`, `PREFERENCES_INVALID`, `AVAILABLE` or `UNAVAILABLE`), `context` (saved child/preferences snapshot or null) and `matchingError` (safe message or null). Hidden/missing centres retain centreId/addedAt with null centre/matching. No-child GET performs no matching/provider calls. A valid owned child with missing/invalid preferences still returns entries; wrong-child ownership remains forbidden. Optional evaluation failures retain entries with an explicit unavailable state. Add/remove endpoints and comparison contracts remain unchanged.
 
 A saved provider reference requires a name, address, six-digit postal code and coordinates; missing identity/location fields return `PLACE_INCOMPLETE`. Missing offerings stay missing. Centre comparison returns columns and IDs with the lowest available fee, highest available rating and shortest available primary-mode time. Mode comparison uses the same representative Session/origin/arrival time for each mode, reports buffer/effective times, and never changes the saved primary mode. Without an origin it returns Add origin/no routing.
 

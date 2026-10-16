@@ -1,3 +1,4 @@
+import { shortlistSaveData } from "../domain/shortlistContext.js";
 import { Router } from "express";
 import { z } from "zod";
 import type { AccountControl } from "../controls/AccountControl.js";
@@ -44,7 +45,12 @@ export class ShortlistComparisonBoundary extends HttpBoundary {
     router.put(
       "/:id",
       this.protectedAction(
-        async (actor, req) => this.shortlist.addCentre(actor, this.id(req)),
+        async (actor, req) =>
+          this.shortlist.addCentre(
+            actor,
+            this.id(req),
+            shortlistSaveData.parse(req.body ?? {}).foundUsing,
+          ),
         "PARENT",
       ),
     );
@@ -56,6 +62,7 @@ export class ShortlistComparisonBoundary extends HttpBoundary {
           this.shortlist.addPlace(
             actor,
             z.string().min(1).max(255).parse(req.params.placeId),
+            shortlistSaveData.parse(req.body ?? {}).foundUsing,
           ),
         "PARENT",
       ),

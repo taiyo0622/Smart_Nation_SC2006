@@ -1,6 +1,11 @@
 import { useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight, LocateFixed } from "lucide-react";
+import { useAuth } from "../contexts/AuthContext";
+import {
+  ShortlistStatus,
+  ShortlistToggle,
+} from "../components/ShortlistToggle";
 import { useDiscovery } from "../contexts/DiscoveryContext";
 import { CentreMap } from "../components/CentreMap";
 import { EmptyState, Notice } from "../components/ui";
@@ -18,48 +23,58 @@ export function CentreCard({
   result: { centre, snapshot, distanceKm },
   number,
 }: CentreCardProps) {
-  const { filters, hasSearchLocation } = useDiscovery();
+  const { filters, hasSearchLocation, resultContext } = useDiscovery();
+  const { account } = useAuth();
   const hourlyRate = lowestHourlyRate(centre, filters);
   return (
-    <Link to={`/centres/${centre.centre_id}`} className="centre-card">
-      <span className="result-number">{number}</span>
-      <div>
-        <div className="card-heading">
-          <h3>{centre.name ?? "Tuition centre"}</h3>
-          <ArrowUpRight size={19} />
+    <article className="discovery-saved-card">
+      <Link to={`/centres/${centre.centre_id}`} className="centre-card">
+        <span className="result-number">{number}</span>
+        <div>
+          <div className="card-heading">
+            <h3>{centre.name ?? "Tuition centre"}</h3>
+            <ArrowUpRight size={19} />
+          </div>
+          <p>{centre.address ?? "Address unavailable"}</p>
+          <div className="card-meta">
+            <span>
+              {distanceKm} km from{" "}
+              {hasSearchLocation ? "search point" : "Singapore reference"}
+            </span>
+            <span>
+              {hourlyRate !== null
+                ? `From S$${hourlyRate}/hour`
+                : centre.fee_per_month === null
+                  ? "Fee unavailable"
+                  : `Legacy S$${centre.fee_per_month}/month`}
+            </span>
+            <span>
+              {snapshot?.rating != null
+                ? `★ ${snapshot.rating}`
+                : "Rating unavailable"}
+            </span>
+          </div>
+          <span className={`badge ${centre.approved ? "approved" : "neutral"}`}>
+            {centre.approved ? "✓ Approved centre" : "Not platform-approved"}
+          </span>
+          {centre.region && (
+            <span className="region-label">{label(centre.region)}</span>
+          )}
         </div>
-        <p>{centre.address ?? "Address unavailable"}</p>
-        <div className="card-meta">
-          <span>
-            {distanceKm} km from{" "}
-            {hasSearchLocation ? "search point" : "Singapore reference"}
-          </span>
-          <span>
-            {hourlyRate !== null
-              ? `From S$${hourlyRate}/hour`
-              : centre.fee_per_month === null
-                ? "Fee unavailable"
-                : `Legacy S$${centre.fee_per_month}/month`}
-          </span>
-          <span>
-            {snapshot?.rating != null
-              ? `★ ${snapshot.rating}`
-              : "Rating unavailable"}
-          </span>
-        </div>
-        <span className={`badge ${centre.approved ? "approved" : "neutral"}`}>
-          {centre.approved ? "✓ Approved centre" : "Not platform-approved"}
-        </span>
-        {centre.region && (
-          <span className="region-label">{label(centre.region)}</span>
-        )}
-      </div>
-    </Link>
+      </Link>
+      {account?.role === "PARENT" && (
+        <ShortlistToggle
+          centreId={centre.centre_id}
+          {...(resultContext ? { context: resultContext } : {})}
+        />
+      )}
+    </article>
   );
 }
 
 /** Lab 1 screen 01: explicit search, selectable addresses, map/list and recovery states. */
 export function BrowsePage() {
+  const { account } = useAuth();
   const discovery = useDiscovery(),
     navigate = useNavigate();
   const selectCentre = useCallback(
@@ -70,11 +85,12 @@ export function BrowsePage() {
     (id: string) => navigate(`/places/${encodeURIComponent(id)}`),
     [navigate],
   );
-  const { filters, result } = discovery;
+  const { filters, result, resultContext } = discovery;
   const count = result ? result.centres.length + result.livePlaces.length : 0;
   const countLabel = `${count} ${count === 1 ? "centre" : "centres"}`;
   return (
     <>
+      <ShortlistStatus />
       <header className="explorer-heading">
         <div>
           <span className="eyebrow">SINGAPORE / DISCOVERY</span>
@@ -214,22 +230,29 @@ export function BrowsePage() {
               />
             ))}
             {result?.livePlaces.map((place, index) => (
-              <Link
-                className="centre-card"
-                key={place.placeId}
-                to={`/places/${encodeURIComponent(place.placeId)}`}
-              >
-                <span className="result-number">
-                  {result.centres.length + index + 1}
-                </span>
-                <div>
-                  <h3>{place.name}</h3>
-                  <p>{place.address}</p>
-                  <span className="badge neutral">
-                    Provider listing · offerings unavailable
+              <article className="discovery-saved-card" key={place.placeId}>
+                <Link
+                  className="centre-card"
+                  to={`/places/${encodeURIComponent(place.placeId)}`}
+                >
+                  <span className="result-number">
+                    {result.centres.length + index + 1}
                   </span>
-                </div>
-              </Link>
+                  <div>
+                    <h3>{place.name}</h3>
+                    <p>{place.address}</p>
+                    <span className="badge neutral">
+                      Provider listing · offerings unavailable
+                    </span>
+                  </div>
+                </Link>
+                {account?.role === "PARENT" && (
+                  <ShortlistToggle
+                    placeId={place.placeId}
+                    {...(resultContext ? { context: resultContext } : {})}
+                  />
+                )}
+              </article>
             ))}
           </div>
         </section>

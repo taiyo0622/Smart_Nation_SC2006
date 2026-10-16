@@ -295,6 +295,15 @@ export function PreferencesPage() {
                   }
                 />
               </label>
+              {(draft.origin || preferences.originQuery) && (
+                <button
+                  type="button"
+                  className="button"
+                  onClick={preferences.removeOrigin}
+                >
+                  Clear origin
+                </button>
+              )}
               <button
                 type="button"
                 disabled={preferences.originQuery.trim().length < 2}
@@ -310,7 +319,9 @@ export function PreferencesPage() {
               <p className="fine-print">
                 Optional. Your location is used only for travel after you choose
                 an origin and save. Matching searches published centres across
-                Singapore.
+                Singapore. A saved origin enables travel filtering even when
+                Travel time is removed from ranking priorities. To turn travel
+                checks off, clear the origin and save your preferences.
               </p>
               <FieldError path="origin" />
               <FieldError path="origin.address" />
@@ -374,13 +385,6 @@ export function PreferencesPage() {
                     </label>
                     <FieldError path="origin.maxTravelMinutes" />
                   </div>
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={preferences.removeOrigin}
-                  >
-                    Remove origin
-                  </button>
                 </>
               ) : (
                 <p className="fine-print">

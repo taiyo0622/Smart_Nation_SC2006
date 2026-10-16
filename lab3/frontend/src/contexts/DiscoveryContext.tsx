@@ -1,4 +1,8 @@
 import {
+  foundUsingData,
+  type FoundUsingSnapshot,
+} from "../../../src/domain/shortlistContext";
+import {
   createContext,
   useEffect,
   useContext,
@@ -19,6 +23,7 @@ interface DiscoveryContextValue {
   filters: SearchFilters;
   setFilters(filters: SearchFilters): void;
   result: DiscoveryResult | null;
+  resultContext: FoundUsingSnapshot | null;
   point: Coordinate;
   hasSearchLocation: boolean;
   radiusKm: number;
@@ -59,6 +64,9 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
   const [radiusKm, updateRadius] = useState(5);
   const radiusRef = useRef(5);
   const [resetVersion, setResetVersion] = useState(0);
+  const [resultContext, setResultContext] = useState<FoundUsingSnapshot | null>(
+    null,
+  );
   const [result, setResult] = useState<DiscoveryResult | null>(null);
   const [point, setPoint] = useState(origin);
   const [hasSearchLocation, setHasSearchLocation] = useState(false);
@@ -180,7 +188,12 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
       searchTimer.current = null;
     }
     const nextPoint = requestedPoint ?? pointRef.current;
-    const currentFilters = filterRef.current;
+    const currentFilters = structuredClone(filterRef.current);
+    const requestedRadius = radiusRef.current;
+    const locationLabel =
+      currentFilters.location === selectedAddress.current
+        ? currentFilters.location || null
+        : null;
     if (requestedPoint) {
       pointRef.current = requestedPoint;
       setPoint(requestedPoint);
@@ -195,12 +208,30 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
       const query = new URLSearchParams({
         latitude: String(nextPoint.latitude),
         longitude: String(nextPoint.longitude),
-        radiusKm: String(radiusRef.current),
+        radiusKm: String(requestedRadius),
       });
       for (const key of ["level", "subject", "region", "maxFee"] as const)
         if (currentFilters[key]) query.set(key, currentFilters[key]);
       const response = await api.request<DiscoveryResult>(`/centres?${query}`);
       if (requestVersion.current === version) {
+        const applied = foundUsingData.safeParse({
+          source: "DISCOVERY",
+          level: currentFilters.level || null,
+          subject: currentFilters.subject || null,
+          region: currentFilters.region || null,
+          maxHourlyFee: currentFilters.maxFee
+            ? Number(currentFilters.maxFee)
+            : null,
+          scope: currentFilters.region
+            ? { kind: "REGION", region: currentFilters.region }
+            : {
+                kind: "RADIUS",
+                ...(response.mapCentre ?? nextPoint),
+                radiusKm: response.radiusKm ?? requestedRadius,
+              },
+          locationLabel: currentFilters.region ? null : locationLabel,
+        });
+        setResultContext(applied.success ? applied.data : null);
         setResult(response);
       }
     } catch (failure) {
@@ -321,6 +352,7 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
         filters,
         setFilters,
         result,
+        resultContext,
         point,
         hasSearchLocation,
         radiusKm,

@@ -1,3 +1,4 @@
+// These tests exercise preference/matching state; shortlist actions have their own integration suite.
 import {
   act,
   cleanup,
@@ -27,6 +28,10 @@ const environment = vi.hoisted(() => ({
     subjects: ["MATHEMATICS"],
   },
   api: { request: vi.fn() },
+}));
+vi.mock("../src/components/ShortlistToggle", () => ({
+  ShortlistToggle: () => null,
+  ShortlistStatus: () => null,
 }));
 vi.mock("../src/contexts/AuthContext", () => ({ useAuth: () => environment }));
 vi.mock("../src/contexts/ChildContext", () => ({
@@ -114,6 +119,22 @@ async function loaded() {
 }
 
 describe("Reviewed preference correctness and optional origins", () => {
+  it("clears origin through the visible control and persists only on Save", async () => {
+    render(<Tree />);
+    await loaded();
+    fireEvent.click(screen.getByRole("button", { name: "Clear origin" }));
+    expect(state.draft.origin).toBeNull();
+    expect(state.originQuery).toBe("");
+    expect(state.draft.rankingPriorities).not.toContain("TRAVEL_TIME");
+    expect(writes()).toHaveLength(0);
+    expect(screen.queryByText(/Selected origin:/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(JSON.parse(writes()[0]![1].body as string)).toMatchObject({
+      origin: null,
+      rankingPriorities: ["MONTHLY_FEE"],
+    });
+  });
   it("warns about unsaved availability when viewing saved results", async () => {
     render(<Tree route="/results" />);
     await screen.findByText("Synthetic learning studio");

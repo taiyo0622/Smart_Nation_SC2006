@@ -4,13 +4,30 @@ These are the Lab 3 working copies of every Lab 2 document/supporting asset. Lab
 
 ## Export status and diagrams
 
-Word/PDF text copies include hourly prices/explicit units, OneMap/five regions, JC years without exam pathways, Supabase password authentication and details-only registration followed by approval and later lessons. Their older implementation-status remarks are not current code status.
+Word/PDF text copies include hourly prices/explicit units, OneMap/five regions, JC years without exam pathways, Supabase password authentication and details-only registration followed by approval and later lessons. Revision 3.3 also includes the accepted Parent preference/matching and Shortlist contracts below.
 
-Exported centre navigation still needs My centres, separate lesson/import pages, log-only status and rejected corrections. The current [Registration](../docs/CENTRE_REGISTRATION.md) and [Management](../docs/CENTRE_MANAGEMENT.md) guides govern those flows. The copied SRS/use cases/dialog exports also need the accepted nationwide UC-07 candidate scope, map-independent preference/result state, explicit optional device-origin action and preference recovery/Cancel refinements. The [Preferences and ranking guide](../docs/PREFERENCE_RANKING.md) governs this accepted behaviour; complete travel remains a separate T05/R01 feature. Full runtime class/dialog/architecture reconciliation remains D01, not a completed deliverable.
+Exported centre navigation still needs My centres, separate lesson/import pages, log-only status and rejected corrections. The current [Registration](../docs/CENTRE_REGISTRATION.md) and [Management](../docs/CENTRE_MANAGEMENT.md) guides govern those flows. The SRS/use cases/dialog exports include nationwide UC-07 candidate scope, map-independent preference/result state, explicit optional device-origin action and preference recovery/Cancel refinements. The [Preferences and ranking guide](../docs/PREFERENCE_RANKING.md) governs this accepted behaviour; complete travel remains a separate T05/R01 feature. Full runtime class/dialog/architecture reconciliation remains D01, not a completed deliverable.
 
 - [Centre dialog map](diagrams/Centre_Registration_Dialog_Map.excalidraw) — [preview](diagram-renders-v3/Centre_Registration_Dialog_Map.png); retains earlier status-to-management navigation.
 - [Approval/publication model](diagrams/Centre_Approval_Publication_Model.excalidraw) — [preview](diagram-renders-v3/Centre_Approval_Publication_Model.png); approval and visibility are separate, with zero lessons valid before first publication.
 - [Complete use-case diagram](diagrams/Complete_Use_Case_Diagram.excalidraw) — [preview](diagram-renders-v3/Complete_Use_Case_Diagram.png), [PDF](Complete_Use_Case_Diagram.pdf); UC-11 includes offered lessons, with details-only registration and approved-owner notes. Actors/relationships are retained.
+
+## Parent journey Word document review
+
+The six Word documents and matching PDFs were aligned with the accepted Parent Preferences/Matching and Shortlist contracts on 16 October 2026 (revision 3.3). Stable requirement/use-case IDs are retained; new requirements use 6.13–6.14 and 8.10–8.15, and new dialog actions use T65–T67.
+
+| Document | Final alignment |
+| --- | --- |
+| [Software Requirements Specification](Software_Requirements_Specification.docx) | Nationwide published matching candidates; explicit device-origin selection and Clear origin Save/Cancel; ranking independent of travel eligibility; shared 20-centre list, same-Session subject/day filters, private historical contexts, notes, deduplication, unavailable/legacy recovery and no Context saved feedback. |
+| [Use Case Descriptions](Use_Case_Descriptions.docx) | UC-04/07 capture the actual source; UC-06 covers optional origin and ranking-only recovery; UC-08 is independent of children/preferences. UC-09/13 retain their separate comparison prerequisites. |
+| [Data Dictionary](Data_Dictionary.docx) | Capacity `0..20`; `foundContexts` JSONB/default empty; server IDs/times, MATCHING/DISCOVERY/DETAILS values, optional note up to 200 characters, privacy, immutable history and deletion/deduplication rules; independent transient filters/note drafts. |
+| [Class Diagram of Entity Classes](Class_Diagram_of_Entity_Classes.docx) | Shared ownership, `0..20`, context collection and immutable value type, append/deduplicate responsibility; updated master and embedded model. |
+| [Key Boundary and Control Classes](Key_Boundary_and_Control_Classes.docx) | List/filter state is independent of comparison context; owner-scoped list, snapshot validation, atomic append/deduplication and capacity enforcement; request-scoped actors and provider-owned workflow state; updated Parent analysis band. |
+| [Initial Dialog Map](Initial_Dialog_Map.docx) | UI-07 independence, 20-centre guard, distinct-context saves at capacity, filters/history, note/retry states and origin draft actions; updated connected master and embedded map. |
+
+The three affected editable Excalidraw masters and their current PNG exports under `diagram-renders-v3/` accompany these documents. Corresponding PDFs were regenerated from the edited Word files and visually checked. The complete use-case graph retains its actors, IDs and relationships. Technology Stack and historical AI exchanges require no change for this cycle; Lab 2 originals and `diagram-renders-v2/` remain historical.
+
+This scoped alignment does not close D01's remaining centre-navigation, runtime design-class or architecture reconciliation, D02's fresh AI evaluation, comparison UI, or travel/provider acceptance. Current feature guides and the audit retain those gaps.
 
 ## Copied and revised documents
 
@@ -33,7 +50,7 @@ Exported centre navigation still needs My centres, separate lesson/import pages,
   - `diagrams/Class_Diagram_of_Entity_Classes.excalidraw`
   - `diagrams/Key_Boundary_and_Control_Classes.excalidraw`
   - `diagrams/Initial_Dialog_Map.excalidraw`
-- All seven existing PNG renders are retained as historical copies under `diagram-renders-v2/`. The complete use-case master and its `diagram-renders-v3/` export now contain the agreed Lab 3 wording/annotations; its SRS and use-case-description figures are updated too. Other copied full-system figures remain historical Lab 2 analysis references, not completed Lab 3 runtime design diagrams. Current text and focused Lab 3 revision figures supersede conflicting shorthand. Full runtime design-model reconciliation remains separate; historical diagrams must not override current fee, region or registration-route requirements.
+- All seven existing PNG renders are retained as historical copies under `diagram-renders-v2/`. The complete use-case master and its `diagram-renders-v3/` export contain agreed Lab 3 wording/annotations. Current v3 entity, Parent boundary/control and dialog exports include the scoped Parent refinements; embedded figures in the six aligned documents use those exports. The remaining full-system analysis content is not a completed Lab 3 runtime design model. Current text and focused Lab 3 revision figures supersede conflicting shorthand. Full runtime design-model reconciliation remains separate; historical diagrams must not override current fee, region or registration-route requirements.
 - The conceptual model is one unified class diagram: each entity appears once and the model is not divided into contextual panels. The dialog map is a separate, connected state-machine diagram inside one TuitionFinder SG system boundary; role guards connect account access to the Parent, Centre Representative and Administrator paths. Both diagrams use straight or right-angle connectors only.
 
 The dialog map is the required dynamic model. It is therefore delivered as one coherent document, rather than as separate competing “dynamic models” and “dialog map” reports.

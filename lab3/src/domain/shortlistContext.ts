@@ -1,0 +1,90 @@
+import { z } from "zod";
+import { levels, subjects, regions, modes, priorities } from "./types.js";
+import { slot, coordinate } from "./validation.js";
+
+const nullableLevel = z.enum(levels).nullable();
+const scope = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("REGION"), region: z.enum(regions) }),
+  z.strictObject({
+    kind: z.literal("RADIUS"),
+    ...coordinate.shape,
+    radiusKm: z.number().int().min(1).max(20),
+  }),
+]);
+/** Descriptive, private snapshots only: never evidence of permission or a current match. */
+export const foundUsingData = z.discriminatedUnion("source", [
+  z.strictObject({
+    source: z.literal("MATCHING"),
+    child: z.strictObject({
+      name: z.string().trim().min(1).max(64),
+      level: z.enum(levels),
+    }),
+    subject: z.enum(subjects),
+    budget: z.strictObject({
+      amount: z.number().nonnegative().max(2000),
+      unit: z.enum(["HOURLY", "MONTHLY"]),
+    }),
+    regions: z.array(z.enum(regions)).min(1).max(5),
+    availability: z.array(slot).min(1).max(50),
+    travel: z
+      .strictObject({
+        address: z.string().min(1).max(500),
+        ...coordinate.shape,
+        mode: z.enum(modes),
+        bufferMinutes: z.number().int().min(0).max(60),
+        maxMinutes: z.number().int().min(5).max(120),
+      })
+      .nullable(),
+    ranking: z.array(z.enum(priorities)).min(1).max(3),
+    wasMatch: z.boolean(),
+    reason: z.string().max(500).nullable(),
+  }),
+  z.strictObject({
+    source: z.literal("DISCOVERY"),
+    level: nullableLevel,
+    subject: z.enum(subjects).nullable(),
+    region: z.enum(regions).nullable(),
+    maxHourlyFee: z.number().int().nonnegative().nullable(),
+    scope,
+    locationLabel: z.string().max(500).nullable(),
+  }),
+  z.strictObject({
+    source: z.literal("DETAILS"),
+    note: z.string().trim().min(1).max(200).optional(),
+  }),
+]);
+export const shortlistSaveData = z.strictObject({
+  foundUsing: foundUsingData.optional(),
+});
+export type FoundUsingSnapshot = z.infer<typeof foundUsingData>;
+export interface FoundUsingContext {
+  id: string;
+  capturedAt: string;
+  snapshot: FoundUsingSnapshot;
+}
+
+/** Stable content identity excludes tag IDs/timestamps and ignores set/slot ordering. */
+export function foundUsingKey(snapshot: FoundUsingSnapshot): string {
+  const value =
+    snapshot.source === "MATCHING"
+      ? {
+          ...snapshot,
+          regions: [...new Set(snapshot.regions)].sort(),
+          availability: [...snapshot.availability].sort((a, b) =>
+            JSON.stringify(a).localeCompare(JSON.stringify(b)),
+          ),
+        }
+      : snapshot;
+  const sorted = (item: unknown): unknown =>
+    Array.isArray(item)
+      ? item.map(sorted)
+      : item && typeof item === "object"
+        ? Object.fromEntries(
+            Object.entries(item)
+              .filter(([, value]) => value !== undefined)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([key, value]) => [key, sorted(value)]),
+          )
+        : item;
+  return JSON.stringify(sorted(value));
+}

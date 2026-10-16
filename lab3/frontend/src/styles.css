@@ -725,3 +725,48 @@ th {
 [aria-invalid="true"] {
   border-color: #a72727;
 }
+
+/* Shortlist actions remain readable alongside centre links on narrow screens. */
+.shortlist-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+.shortlist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 1rem;
+}
+.shortlist-count {
+  font-weight: 600;
+}
+
+.discovery-saved-card .shortlist-actions {
+  margin: 0.25rem 1rem 1rem;
+}
+
+.found-using {
+  margin: 0.75rem 0 1rem;
+}
+.found-using h4 {
+  margin: 0 0 0.4rem;
+}
+.found-using details {
+  border-left: 3px solid var(--blue);
+  padding: 0.6rem 0.8rem;
+  margin: 0.5rem 0;
+  background: #f5f7fc;
+  border-radius: 0.4rem;
+  overflow-wrap: anywhere;
+}
+.found-using summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.shortlist-note {
+  flex-basis: 100%;
+  min-width: 0;
+}

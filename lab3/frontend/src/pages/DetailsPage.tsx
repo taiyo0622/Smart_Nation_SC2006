@@ -5,6 +5,10 @@ import { useAuth } from "../contexts/AuthContext";
 import { Notice, PageHeading } from "../components/ui";
 import { label } from "../api";
 import type { CentreDetails, PlacesSnapshot } from "../types";
+import {
+  ShortlistStatus,
+  ShortlistToggle,
+} from "../components/ShortlistToggle";
 import { lowestHourlyRate } from "../../../src/domain/pricing";
 
 /** Screen 02 public details; do not invent fee/curriculum/approval for provider-only places. */
@@ -46,6 +50,7 @@ export function DetailsPage() {
     snapshot = details?.snapshot ?? place;
   return (
     <>
+      <ShortlistStatus />
       <Link className="back-link" to="/">
         <ArrowLeft size={16} />
         Back to the map
@@ -163,6 +168,17 @@ export function DetailsPage() {
             <aside className="panel">
               <MapPin size={26} />
               <h2>Plan your next step</h2>
+              {centre ? (
+                <ShortlistToggle
+                  centreId={centre.centre_id}
+                  context={{ source: "DETAILS" }}
+                />
+              ) : placeId ? (
+                <ShortlistToggle
+                  placeId={placeId}
+                  context={{ source: "DETAILS" }}
+                />
+              ) : null}
               {centre &&
                 !centre.approved &&
                 account?.role === "TUITION_CENTRE" && (

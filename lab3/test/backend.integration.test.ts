@@ -720,7 +720,7 @@ describe(
       );
       await app.profiles.updatePublishedProfile(owner, centreId, profile);
     });
-    it("UC-08 idempotently saves references and refuses an eleventh shortlist centre", async () => {
+    it("UC-08 idempotently saves references and refuses a twenty-first shortlist centre", async () => {
       assert.equal(
         (await app.shortlist.addCentre(parent, centreId)).added,
         true,
@@ -729,35 +729,70 @@ describe(
         (await app.shortlist.addCentre(parent, centreId)).alreadySaved,
         true,
       );
-      for (let i = 0; i < 10; i++) {
+      let overflowCentreId = "";
+      for (let i = 0; i < 20; i++) {
         const [centre] = await db.rows<{ centre_id: string }>(
           "INSERT INTO tuition_centres(name,address,postal_code,latitude,longitude,levels_offered,subjects_offered,offering_source,is_public,published_at) VALUES($1,'Test address','238801',1.3521,103.8198,'{}','{}','SYNTHETIC',true,now()) RETURNING centre_id",
           [`Fixture ${randomUUID()}`],
         );
-        if (i < 9) await app.shortlist.addCentre(parent, centre!.centre_id);
-        else
+        if (i < 19) await app.shortlist.addCentre(parent, centre!.centre_id);
+        else {
+          overflowCentreId = centre!.centre_id;
           await assert.rejects(
             app.shortlist.addCentre(parent, centre!.centre_id),
             (error: unknown) =>
               error instanceof AppError && error.code === "SHORTLIST_FULL",
           );
+        }
       }
-      const listed = await app.shortlist.list(parent);
-      assert.equal(listed.entries.length, 10);
-      assert.equal((await app.shortlist.list(otherParent)).entries.length, 0);
-      const entries = await db.rows<{ centre_id: string }>(
-        "SELECT centre_id FROM shortlist_entries WHERE centre_id<>$1 LIMIT 1",
-        [centreId],
+      await assert.rejects(
+        db.transaction(async (tx) =>
+          tx.rows(
+            "INSERT INTO shortlist_entries(shortlist_id,centre_id) SELECT s.shortlist_id,$1 FROM shortlists s JOIN parents p ON p.parent_id=s.parent_id WHERE p.account_id=$2",
+            [overflowCentreId, parent.account.account_id],
+          ),
+        ),
+        (error: unknown) => (error as { code?: string }).code === "23514",
       );
+      const listed = await app.shortlist.list(parent);
+      assert.equal(listed.entries.length, 20);
+      const tagged = await app.shortlist.addCentre(parent, centreId, {
+        source: "DETAILS",
+        note: "Maths for Emma",
+      });
+      assert.equal(tagged.contextAdded, true);
+      assert.equal(tagged.foundContexts.length, 1);
+      const repeatedTag = await app.shortlist.addCentre(parent, centreId, {
+        source: "DETAILS",
+        note: "Maths for Emma",
+      });
+      assert.equal(repeatedTag.contextAdded, false);
+      const anotherTag = await app.shortlist.addCentre(parent, centreId, {
+        source: "DETAILS",
+        note: "English for Ben",
+      });
+      assert.equal(anotherTag.foundContexts.length, 2);
+      assert.equal((await app.shortlist.list(parent)).entries.length, 20);
+      assert.deepEqual(
+        (await app.shortlist.list(parent)).entries.find(
+          (entry) => entry.centreId === centreId,
+        )!.foundContexts,
+        anotherTag.foundContexts,
+      );
+      assert.equal((await app.shortlist.list(otherParent)).entries.length, 0);
+      // Use the fixture Parent's entries; other real Parents may also have saved centres.
+      const otherSavedId = listed.entries.find(
+        (entry) => entry.centreId !== centreId,
+      )!.centreId;
       const comparison = await app.shortlist.compareCentres(parent, childId, [
         centreId,
-        entries[0]!.centre_id,
+        otherSavedId,
       ]);
       assert.equal(comparison.columns.length, 2);
       await assert.rejects(
         app.shortlist.compareCentres(otherParent, childId, [
           centreId,
-          entries[0]!.centre_id,
+          otherSavedId,
         ]),
         (error: unknown) =>
           error instanceof AppError && error.code === "NOT_SHORTLISTED",

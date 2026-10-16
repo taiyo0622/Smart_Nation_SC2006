@@ -519,8 +519,9 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
       serverFieldErrors.current = {};
       setFieldErrors({});
       setMessage("Preferences saved.");
-      if (!orderingOnly || preferenceAction !== null) invalidateMatches();
-      else if (
+      if (!orderingOnly || preferenceAction !== null) {
+        invalidateMatches();
+      } else if (
         previous &&
         JSON.stringify(previous.rankingPriorities) !==
           JSON.stringify(next.rankingPriorities)

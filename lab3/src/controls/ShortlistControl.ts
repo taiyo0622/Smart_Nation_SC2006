@@ -1,5 +1,18 @@
-import { requireCondition } from "../domain/errors.js";
-import type { ActorContext, Mode } from "../domain/types.js";
+import { randomUUID } from "node:crypto";
+import {
+  foundUsingData,
+  foundUsingKey,
+  type FoundUsingSnapshot,
+  type FoundUsingContext,
+} from "../domain/shortlistContext.js";
+import { AppError, requireCondition } from "../domain/errors.js";
+import type {
+  ActorContext,
+  Mode,
+  SearchContext,
+  MatchResult,
+} from "../domain/types.js";
+import { SHORTLIST_LIMIT } from "../domain/shortlist.js";
 import { AccountRepository } from "../repositories/AccountRepository.js";
 import { CentreRepository } from "../repositories/CentreRepository.js";
 import type { Database } from "../repositories/Database.js";
@@ -35,8 +48,12 @@ export class ShortlistControl {
    * No provider ratings or private child data are stored in these references.
    */
   private async entries(parentId: string) {
-    return this.db.rows<{ centre_id: string; added_at: Date }>(
-      "SELECT e.centre_id,e.added_at FROM shortlist_entries e JOIN shortlists s ON s.shortlist_id=e.shortlist_id WHERE s.parent_id=$1 ORDER BY e.added_at,e.centre_id",
+    return this.db.rows<{
+      centre_id: string;
+      added_at: Date;
+      found_contexts: FoundUsingContext[];
+    }>(
+      "SELECT e.centre_id,e.added_at,e.found_contexts FROM shortlist_entries e JOIN shortlists s ON s.shortlist_id=e.shortlist_id WHERE s.parent_id=$1 ORDER BY e.added_at,e.centre_id",
       [parentId],
     );
   }
@@ -51,32 +68,126 @@ export class ShortlistControl {
   async list(actor: ActorContext, childId?: string) {
     const saved = await this.entries(await this.accounts.parentId(actor));
     const centres = await Promise.all(
-      saved.map((e) => this.centres.byId(e.centre_id, false)),
+      saved.map(async (entry) => {
+        try {
+          return await this.centres.byId(entry.centre_id);
+        } catch (failure) {
+          if (
+            failure instanceof AppError &&
+            failure.code === "CENTRE_NOT_FOUND"
+          )
+            return null;
+          throw failure;
+        }
+      }),
     );
-    const context = childId
-      ? await this.preferences.context(actor, childId)
-      : null;
-    const results = context
-      ? await this.matching.evaluateCentres(context, centres)
-      : null;
+    let context: SearchContext | null = null;
+    let matchingContextState:
+      | "NO_CHILD"
+      | "PREFERENCES_REQUIRED"
+      | "PREFERENCES_INVALID"
+      | "AVAILABLE"
+      | "UNAVAILABLE" = "NO_CHILD";
+    let matchingError: string | null = null;
+    if (childId) {
+      try {
+        context = await this.preferences.context(actor, childId);
+        matchingContextState = "AVAILABLE";
+      } catch (failure) {
+        // Ownership/auth/database failures must not masquerade as missing setup.
+        if (
+          !(failure instanceof AppError) ||
+          !["PREFERENCES_REQUIRED", "PREFERENCES_INVALID"].includes(
+            failure.code,
+          )
+        )
+          throw failure;
+        matchingContextState = failure.code as
+          "PREFERENCES_REQUIRED" | "PREFERENCES_INVALID";
+      }
+    }
+    let results: MatchResult[] = [];
+    if (context) {
+      try {
+        results = await this.matching.evaluateCentres(
+          context,
+          centres.filter((centre) => centre !== null),
+        );
+      } catch (failure) {
+        if (failure instanceof AppError && [401, 403].includes(failure.status))
+          throw failure;
+        matchingContextState = "UNAVAILABLE";
+        matchingError =
+          "Matching is unavailable. Saved centres are still available; retry matching.";
+      }
+    }
+    const byId = new Map(
+      results.map((result) => [result.centre.centre_id, result]),
+    );
     return {
-      entries: centres.map((centre, i) => ({
-        centre: this.discovery.publicProjection(centre),
-        addedAt: saved[i]!.added_at,
-        matching: results?.[i] ?? null,
+      entries: saved.map((entry, i) => ({
+        centreId: entry.centre_id,
+        foundContexts: entry.found_contexts ?? [],
+        centre: centres[i]
+          ? this.discovery.publicProjection(centres[i]!)
+          : null,
+        addedAt: entry.added_at,
+        matching: byId.get(entry.centre_id) ?? null,
       })),
-      needsMatchingContext: !context,
+      needsMatchingContext: matchingContextState !== "AVAILABLE",
+      matchingContextState,
+      context,
+      matchingError,
     };
   }
 
+  /** Caller holds the Parent shortlist lock; compare and append atomically. */
+  private async recordContext(
+    db: Database,
+    shortlistId: string,
+    centreId: string,
+    snapshot?: FoundUsingSnapshot,
+  ) {
+    const [entry] = await db.rows<{ found_contexts: FoundUsingContext[] }>(
+      "SELECT found_contexts FROM shortlist_entries WHERE shortlist_id=$1 AND centre_id=$2",
+      [shortlistId, centreId],
+    );
+    const foundContexts = entry?.found_contexts ?? [];
+    if (
+      !snapshot ||
+      foundContexts.some(
+        (context) =>
+          foundUsingKey(context.snapshot) === foundUsingKey(snapshot),
+      )
+    )
+      return { contextAdded: false, foundContexts };
+    const context: FoundUsingContext = {
+      id: randomUUID(),
+      capturedAt: new Date().toISOString(),
+      snapshot,
+    };
+    const next = [...foundContexts, context];
+    await db.rows(
+      "UPDATE shortlist_entries SET found_contexts=$3::jsonb WHERE shortlist_id=$1 AND centre_id=$2",
+      [shortlistId, centreId, JSON.stringify(next)],
+    );
+    return { contextAdded: true, foundContexts: next };
+  }
+
   /**
-   * Save a public centre reference idempotently with a ten-entry limit.
+   * Save a public centre reference idempotently with a twenty-entry limit.
    *
    * Lock the parent’s shortlist in a Parent transaction. Existing references are
    * successful no-ops; check capacity before inserting to prevent concurrent requests
    * exceeding the limit.
    */
-  async addCentre(actor: ActorContext, centreId: string) {
+  async addCentre(
+    actor: ActorContext,
+    centreId: string,
+    foundUsing?: FoundUsingSnapshot,
+  ) {
+    const snapshot =
+      foundUsing === undefined ? undefined : foundUsingData.parse(foundUsing);
     await this.centres.byId(centreId);
     return this.accounts.transaction(actor, "PARENT", async (db) => {
       const parentId = await new AccountRepository(db).parentId(
@@ -97,9 +208,18 @@ export class ShortlistControl {
         [shortlist.shortlist_id],
       );
       if (entries.some((e) => e.centre_id === centreId))
-        return { added: false, alreadySaved: true };
+        return {
+          added: false,
+          alreadySaved: true,
+          ...(await this.recordContext(
+            db,
+            shortlist.shortlist_id,
+            centreId,
+            snapshot,
+          )),
+        };
       requireCondition(
-        entries.length < 10,
+        entries.length < SHORTLIST_LIMIT,
         409,
         "SHORTLIST_FULL",
         "Remove a saved centre before adding another",
@@ -108,7 +228,16 @@ export class ShortlistControl {
         "INSERT INTO shortlist_entries(shortlist_id,centre_id) VALUES($1,$2)",
         [shortlist.shortlist_id, centreId],
       );
-      return { added: true, alreadySaved: false };
+      return {
+        added: true,
+        alreadySaved: false,
+        ...(await this.recordContext(
+          db,
+          shortlist.shortlist_id,
+          centreId,
+          snapshot,
+        )),
+      };
     });
   }
 
@@ -119,7 +248,13 @@ export class ShortlistControl {
    * duplicate references and enforce capacity before importing the stable place
    * reference. Import and shortlist insertion share the transaction.
    */
-  async addPlace(actor: ActorContext, placeId: string) {
+  async addPlace(
+    actor: ActorContext,
+    placeId: string,
+    foundUsing?: FoundUsingSnapshot,
+  ) {
+    const contextSnapshot =
+      foundUsing === undefined ? undefined : foundUsingData.parse(foundUsing);
     this.accounts.authorise(actor.account, "PARENT");
     const snapshot = await this.discovery.loadPlaceDetails(placeId);
     return this.accounts.transaction(actor, "PARENT", async (db) => {
@@ -130,22 +265,34 @@ export class ShortlistControl {
         "SELECT shortlist_id FROM shortlists WHERE parent_id=$1 FOR UPDATE",
         [parentId],
       );
+      requireCondition(
+        shortlist,
+        409,
+        "SHORTLIST_MISSING",
+        "Parent shortlist is missing",
+      );
       const [existing] = await db.rows<{ centre_id: string }>(
         "SELECT e.centre_id FROM shortlist_entries e JOIN tuition_centres c ON c.centre_id=e.centre_id WHERE e.shortlist_id=$1 AND c.place_id=$2",
-        [shortlist!.shortlist_id, placeId],
+        [shortlist.shortlist_id, placeId],
       );
       if (existing)
         return {
           centreId: existing.centre_id,
           added: false,
           alreadySaved: true,
+          ...(await this.recordContext(
+            db,
+            shortlist.shortlist_id,
+            existing.centre_id,
+            contextSnapshot,
+          )),
         };
       const [count] = await db.rows<{ count: number }>(
         "SELECT count(*)::int AS count FROM shortlist_entries WHERE shortlist_id=$1",
-        [shortlist!.shortlist_id],
+        [shortlist.shortlist_id],
       );
       requireCondition(
-        count!.count < 10,
+        count!.count < SHORTLIST_LIMIT,
         409,
         "SHORTLIST_FULL",
         "Remove a saved centre before adding another",
@@ -153,9 +300,19 @@ export class ShortlistControl {
       const centre = await new CentreRepository(db).importPlace(snapshot);
       await db.rows(
         "INSERT INTO shortlist_entries(shortlist_id,centre_id) VALUES($1,$2)",
-        [shortlist!.shortlist_id, centre.centre_id],
+        [shortlist.shortlist_id, centre.centre_id],
       );
-      return { centreId: centre.centre_id, added: true, alreadySaved: false };
+      return {
+        centreId: centre.centre_id,
+        added: true,
+        alreadySaved: false,
+        ...(await this.recordContext(
+          db,
+          shortlist.shortlist_id,
+          centre.centre_id,
+          contextSnapshot,
+        )),
+      };
     });
   }
 

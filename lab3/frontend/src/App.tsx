@@ -37,6 +37,12 @@ const ResultsPage = lazy(() =>
   })),
 );
 
+const ShortlistPage = lazy(() =>
+  import("./pages/ShortlistPage").then((module) => ({
+    default: module.ShortlistPage,
+  })),
+);
+
 /** Shared shell/navigation reads providers directly; no actor/child prop drilling. */
 const CentreWorkspacePage = lazy(() =>
   import("./pages/CentreWorkspacePage").then((module) => ({
@@ -78,6 +84,7 @@ export function App() {
                 <NavLink to="/children">Children</NavLink>
                 <NavLink to="/preferences">Preferences</NavLink>
                 <NavLink to="/results">Results</NavLink>
+                <NavLink to="/shortlist">Shortlist</NavLink>
               </>
             )}
             {account && account.role !== "PARENT" && (
@@ -117,26 +124,28 @@ export function App() {
           </div>
         </div>
       </header>
-      {account?.role === "PARENT" && selected && (
-        <div className="child-strip">
-          <div>
-            <span>Searching for</span>
-            <select
-              aria-label="Selected child"
-              value={selected.child_id}
-              onChange={(event) => select(event.target.value)}
-            >
-              {children.map((child) => (
-                <option key={child.child_id} value={child.child_id}>
-                  {child.name} · {child.level}
-                </option>
-              ))}
-            </select>
-            <span>{selected.subjects.map(label).join(" · ")}</span>
-            <Link to="/preferences">Change preferences →</Link>
+      {account?.role === "PARENT" &&
+        selected &&
+        !/^\/shortlist\/?$/.test(pathname) && (
+          <div className="child-strip">
+            <div>
+              <span>Searching for</span>
+              <select
+                aria-label="Selected child"
+                value={selected.child_id}
+                onChange={(event) => select(event.target.value)}
+              >
+                {children.map((child) => (
+                  <option key={child.child_id} value={child.child_id}>
+                    {child.name} · {child.level}
+                  </option>
+                ))}
+              </select>
+              <span>{selected.subjects.map(label).join(" · ")}</span>
+              <Link to="/preferences">Change preferences →</Link>
+            </div>
           </div>
-        </div>
-      )}
+        )}
       <main
         id="main-content"
         className={`main-container${pathname === "/" ? " explorer-container" : ""}`}
@@ -169,6 +178,14 @@ export function App() {
               element={
                 <RoleGate roles={["PARENT"]}>
                   <ResultsPage />
+                </RoleGate>
+              }
+            />
+            <Route
+              path="/shortlist"
+              element={
+                <RoleGate roles={["PARENT"]}>
+                  <ShortlistPage />
                 </RoleGate>
               }
             />

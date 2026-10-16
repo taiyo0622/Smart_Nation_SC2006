@@ -14,13 +14,13 @@ The order below considers dependencies as well as priority. A backend API existi
 
 ## Ordered implementation backlog
 
-Completed locally: T01 preference/ranking correctness, T02 matching presentation, T12 details-only registration with approval before lessons, and T13 rejected-registration correction. Current contracts/evidence are in [Preference and ranking](PREFERENCE_RANKING.md), [Registration](CENTRE_REGISTRATION.md) and [Management](CENTRE_MANAGEMENT.md). **T02 was accepted by Shawn on 16 October 2026 and is closed.** T03 Shortlist is the next recommended feature cycle. Travel remains a separate future feature under T05/R01; neither is authorised by closing T02.
+Completed locally: T01 preference/ranking correctness, T02 matching presentation, T12 details-only registration with approval before lessons, and T13 rejected-registration correction. Current contracts/evidence are in [Preference and ranking](PREFERENCE_RANKING.md), [Registration](CENTRE_REGISTRATION.md) and [Management](CENTRE_MANAGEMENT.md). **T02 was accepted by Shawn on 16 October 2026 and is closed.** T03 Shortlist was accepted by Shawn on 16 October 2026 and is closed; T04 centre comparison is next for review. Travel remains a separate future feature under T05/R01; neither is authorised by closing T02.
 
 | Order / ID | Priority | Task                                                 | Current gap                                                                             | Dependency                                                                           |
 | ---------- | -------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | 1 / T01    | Done     | Correct preference defaults and ranking-only updates | Implemented; local automated verification passed                                        | None                                                                                 |
 | 2 / T02    | Done     | Complete matching results and explanations           | Implemented, locally tested and accepted 16 October 2026                                | T01 for stable result-set handling                                                   |
-| 3 / T03    | P1       | Build Shortlist                                      | Backend exists; frontend workflow missing                                               | Reuse selected-child and matching context                                            |
+| 3 / T03    | Done     | Build Shortlist                                      | Implemented, tested and accepted 16 October 2026                                        | Shared Parent list; independent subject/day filters                                  |
 | 4 / T04    | P2       | Build centre comparison                              | Backend exists; selection and comparison UI missing                                     | T03                                                                                  |
 | 5 / T05    | P2       | Build transport comparison                           | Backend exists; UI missing and live timing support partial                              | T02; R01 capability review; T04 if entered through centre comparison                 |
 | 6 / T06    | P1       | Build Parent/centre messaging                        | Backend exists; inbox and conversation UI missing                                       | Existing auth, ownership and approval rules; can move earlier than T04/T05 if agreed |
@@ -54,10 +54,12 @@ References: audit G03; UC-07/07a/07b/14; SRS 7.7–7.9, 7.13–7.15, 7.17, 19.6.
 
 ### T03 — Shortlist
 
+Status: **implemented, tested and accepted by Shawn on 16 October 2026; cycle closed**. Contract and verification: [Shortlist](SHORTLIST.md). Shared capacity is twenty, subject/day filters are independent of child/preferences, and private historical tags explain saves. Final checks: 185 frontend / 91 backend non-database / 20 rollback-only PostgreSQL tests, type checks, Prisma validation, builds and synthetic desktop/narrow browser checks passed. The development context-column and twenty-entry trigger migrations were applied. Human-account browser/live-provider/production acceptance remains separate.
+
 References: UC-08 and UC-04 extensions.
 
-- Add a context-backed selected-child shortlist, results/details add-remove controls and saved-list screen over the existing APIs.
-- Accept when duplicate protection, the ten-entry limit, capacity messaging, empty/loading/retry states and removal work. Switching child/account or logging out must not expose stale private entries; server ownership remains authoritative.
+- Add a context-backed Parent-account shortlist, results/details add-remove controls and saved-list screen over the existing APIs. The approved twenty-entry limit is account-wide; Shortlist ignores child/preferences and offers independent subject/day filters.
+- Accept when duplicate protection, the twenty-entry limit, subject/day filtering, historical source tags/deduplication, capacity messaging, empty/loading/retry states and removal work. Switching child/account or logging out must not expose stale private entries; server ownership remains authoritative.
 
 ### T04 — Centre comparison
 
@@ -161,6 +163,4 @@ Run proportional automated and browser checks within every cycle; V01–V04 do n
 
 ## Recommended next cycle
 
-T01, T02, T12 and T13 are implemented locally with their documented verification limits. **T02 is accepted and closed (16 October 2026).** After Shawn pushes the current changes, review T03 Shortlist under WORKFLOW as the next recommended feature. Travel remains open as its own T05/R01 cycle. Do not begin either feature from this documentation-only closeout. Keep R01 and D01/D02 visible early so integration or submission questions are discovered before the end.
-
-No implementation starts merely because this document exists. When a cycle closes, update its task with the date, evidence and remaining gaps, then stop until Shawn starts the next agreed feature cycle.
+T01, T02, T12 and T13 retain their documented verification limits. **T02 is accepted and closed (16 October 2026).** T03 Shortlist is accepted and closed with its final contract and documented verification limits. T04 centre comparison is the next feature to review under WORKFLOW; review its requirements and proposed behaviour before coding. Travel remains open as its own T05/R01 feature. Keep R01 and D01/D02 visible early; no later feature is authorised by this implementation.
