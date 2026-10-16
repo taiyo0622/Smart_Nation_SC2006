@@ -1,0 +1,67 @@
+# Lab 3 Design Model — TuitionFinder SG
+
+This folder holds the Lab 3 **Design Model** deliverable: the design class diagram and the dialog map (Lab 3 manual §4).
+Each `.excalidraw` file is the editable master, and the `.png` beside it is its export.
+The Lab 2 analysis diagrams in `../completed-documents-ver-2/` are kept unchanged as history.
+
+## Contents
+
+| File | What it shows |
+|---|---|
+| [CD0 Overview](class-diagram/CD0_Overview.png) | The start-up class `Application` and every class in the design model, grouped by layer. Also shows the layer dependencies and the table of design patterns. |
+| [CD1 Accounts & Access Control](class-diagram/CD1_Accounts_and_Access_Control.png) | Sign-up, sign-in and sign-out, and administrator account management. Includes the `IdentityGateway` Strategy, the `createIdentityGateway()` factory function, and the **access-control matrix**. |
+| [CD2 Parent Discovery & Matching](class-diagram/CD2_Parent_Discovery_and_Matching.png) | Browsing and the map, child profiles, preferences, matching and travel. Covers the Google and OneMap adapters. |
+| [CD3 Shortlist & Comparison](class-diagram/CD3_Shortlist_and_Comparison.png) | The shortlist (0..20 centres, each tagged with `FoundUsingContext` records of how it was found) and side-by-side and travel-mode comparison. |
+| [CD4 Centre Onboarding & Review](class-diagram/CD4_Centre_Onboarding_and_Review.png) | Draft, then submit, then admin approve or deny (identity only). Publishing lessons is a later step the centre owner takes. Also covers editing the profile and lessons. |
+| [CD5 Conversation](class-diagram/CD5_Conversation.png) | Parent–centre messaging. |
+| [CD6 Entity Classes & Persistence](class-diagram/CD6_Entity_Classes_and_Persistence.png) | Every `«entity»` with typed attributes and multiplicities, the enumerations, `Database` / `PostgresDatabase` / pool, and the **persistent-data** decisions. |
+| [Dialog Map](dialog-map/Dialog_Map.png) | UI navigation as a UML state machine. States are React pages; transitions are written `event(args) [guard] / Boundary.operation()`. |
+
+## How the Lab 3 procedure is covered
+
+| Manual step | Where |
+|---|---|
+| 3.1.1 Analysis → draft design model | Every Lab 2 analysis class maps to a design class. Lab 2 names were replaced with the implemented names: `AccountCreationControl` and `SessionControl` became `AccountControl`; `RegistrationReviewControl` became `CentreRegistrationControl`; `*View` became `*Boundary`. |
+| 3.1.2 System architecture | CD0 shows a strict three-layer architecture (boundary → control → entity, Lec 12 §6), with a DAO layer and gateway adapters added. |
+| 3.1.3 Fox heuristics | Start-up class: `Application` (CD0). Controls: one or more per use-case group. Containers: `Shortlist` holds 0..20 `ShortlistEntry`, and each entry holds 0..* `FoundUsingContext` values, and multiplicities on each `*` end. Data types: the enumerations (CD6). Patterns: the CD0 table. |
+| 3.1.4 Use the dialog map to add attributes and operations | Every dialog-map transition and `entry/do` names a boundary operation. Every boundary operation lists its HTTP route and the control it calls. |
+| 3.2.1 Persistent data and access control | Persistent data: the CD6 note (Supabase PostgreSQL, Prisma migrations, DAO, Unit of Work, delete policy). Access control: the CD1 matrix plus the shared `HttpBoundary.protectedAction` wrapper. The dialog map's `Signed in` composite adds `sessionExpired / accessRevoked`. |
+| 3.2.2 Design patterns | Strategy, Adapter, Facade, Singleton (module form), DAO with Unit of Work, and Dependency Injection, plus two idioms: a simple factory function and a protected-action wrapper. Observer was considered and rejected (CD0, CD5). |
+| 3.2.3 Detail | Visibility (`+ - #`), typed signatures, `[0..1]`, `{id}`, `{unique}`, `{readOnly}`, defaults and constraints. |
+
+## Revision history
+
+- **16 Oct 2026:** synced with Shawn's shortlist commit `feb9a29` (T03, Lab 2 rev 3.3). CD3 and CD6: the shortlist limit is now 20, and `ShortlistEntry.foundContexts` holds `FoundUsingContext` values. CD3 also gives `addCentre` / `addPlace` an optional `foundUsing` argument, adds `recordContext()`, and adds the matching planned repository methods. Dialog map: UI-07 Shortlist is now a built screen; saving stays on the same screen and records a context; the Shortlist screen gains filters and View centre.
+
+- **16 Oct 2026, review fixes:** an independent Codex review found the following, and they were fixed:
+  - CD5: `readHistory` returns `HistoryPage` and `sendMessage` returns `SendResult`.
+  - CD4: approval calls `approveIdentity`; publishing is a separate owner action.
+  - CD2–CD6: composition is used only where the database cascades (or the part is embedded). Links with `ON DELETE RESTRICT` are now plain associations.
+  - CD6: new `BudgetUnit` enumeration; the pool is shown as module `db/pool.ts`.
+  - CD0 and CD1: "Factory Method" is renamed to a simple factory function, and "Template Method" to a protected-action wrapper. The "only DAOs contain SQL" claim is now worded as the target design.
+  - Dialog map:
+    - UI-02 has separate entry actions for a centre (`centreDetails`) and a provider place (`placeDetails`).
+    - UI-03 signs in through Supabase Auth, then calls `me()`, and calls `registerAccount` only when there is no local account.
+    - UI-14 is now Centre Details (manage). Edit centre details, Add lessons and Import lessons all leave from it, and import returns to it.
+    - UI-12 no longer shows a server call as a `do` activity.
+    - UI-11 `viewRegistration` is marked `{planned}`.
+  - Not changed: the boundary operations are named after their route handlers. This is a deliberate convention.
+
+## Conventions
+
+- **Stereotypes and colours:** `«boundary»` is blue, `«control»` is yellow, `«DAO»` and `«gateway»` are lavender, and `«entity»` is green. `«interface»` boxes have a white fill. Colour is always backed by a written stereotype.
+- **Dependencies** are dashed open arrows labelled `«call»`, `«read»`, `«write»`, `«use»` or `«create»`, pointing from client to supplier. Realization uses a dashed hollow triangle, generalization a solid hollow triangle, and composition a filled diamond at the whole.
+- **Entities** are data records: attributes only. Behaviour is in controls, and the target is that SQL lives only in repositories (DAO). Today some controls still contain inline SQL; see the Lab 4 follow-ups. This is a deliberate *Restructuring* step (Lec 13 §2) away from Lec 5's "entity = data + logic". It keeps business rules out of persistence code.
+- **Planned elements:** `{planned}` marks a class and `†` marks an operation that belongs to the design model but is not yet in the code. Dashed screens in the dialog map are pages whose backend boundary already exists but whose UI does not.
+
+## Lab 4 follow-ups (design leads code)
+
+1. Add `ShortlistRepository`, `RegistrationRepository` and `ConversationRepository`, and move the inline SQL out of `ShortlistControl`, `CentreRegistrationControl`, `ConversationControl` and `CentreProfileControl`.
+2. Move the remaining inline SQL in `AccountControl` (token revocation, account list and update), `ChildProfileControl` and `PreferenceControl` into the existing repositories (the `†` operations).
+3. Add `MapControl` so that `MapBoundary` stops calling `MapsGateway` directly.
+4. Route OIDC `beginLogin` / `completeLogin` through `AccountControl`.
+5. Build the planned pages: Compare Centres, Messages Inbox / Thread, Manage Accounts. (Shortlist was built in commit `feb9a29`.)
+
+## Regenerating PNGs
+
+Open the `.excalidraw` file in Excalidraw (or the VS Code Excalidraw extension) and export it. To render from the command line, use `excalidraw-diagram-skill/references/render_excalidraw.py` with `--width 9000 --scale 1`. Larger scales exceed the browser's canvas limit on the widest sheets.
