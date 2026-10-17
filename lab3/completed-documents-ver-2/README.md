@@ -10,11 +10,12 @@ Exported centre navigation still needs My centres, separate lesson/import pages,
 
 - [Centre dialog map](diagrams/Centre_Registration_Dialog_Map.excalidraw) — [preview](diagram-renders-v3/Centre_Registration_Dialog_Map.png); retains earlier status-to-management navigation.
 - [Approval/publication model](diagrams/Centre_Approval_Publication_Model.excalidraw) — [preview](diagram-renders-v3/Centre_Approval_Publication_Model.png); approval and visibility are separate, with zero lessons valid before first publication.
-- [Complete use-case diagram](../use-case-model/Complete_Use_Case_Diagram.excalidraw) — [preview](../use-case-model/Complete_Use_Case_Diagram.png), [PDF](../use-case-model/Complete_Use_Case_Diagram.pdf); now in [`../use-case-model/`](../use-case-model/README.md). UC-11 includes offered lessons, with details-only registration and approved-owner notes. Actors/relationships are retained.
+- [Complete use-case diagram](../use-case-model/Complete_Use_Case_Diagram.excalidraw) — [preview](../use-case-model/Complete_Use_Case_Diagram.png), [PDF](../use-case-model/Complete_Use_Case_Diagram.pdf); now in [`../use-case-model/`](../use-case-model/README.md). Revision 3.4 adds the abstract User actor, every include/extend relationship from the descriptions, named extension points and the missing provider associations.
 
 ## Parent journey Word document review
 
 The six Word documents and matching PDFs were aligned with the accepted Parent Preferences/Matching and Shortlist contracts on 16 October 2026 (revision 3.3). Stable requirement/use-case IDs are retained; new requirements use 6.13–6.14 and 8.10–8.15, and new dialog actions use T65–T67.
+On 17 October 2026 the SRS moved to revision 3.4 alongside the use case model: 15.1 now names the Tuition Centre Representative (who may not yet be signed in), and 16.6 and the scope no longer mention user-facing private drafts.
 
 | Document | Final alignment |
 | --- | --- |

@@ -8,7 +8,7 @@ The descriptions' Appendix A embeds the same diagram.
 
 | File | What it is |
 |---|---|
-| [Complete_Use_Case_Diagram.pdf](Complete_Use_Case_Diagram.pdf) | The complete use case diagram (UC-01 – UC-16, UC-07a, UC-07b), revision 3.3. |
+| [Complete_Use_Case_Diagram.pdf](Complete_Use_Case_Diagram.pdf) | The complete use case diagram (UC-01 – UC-16, UC-07a, UC-07b), revision 3.4. |
 | [Complete_Use_Case_Diagram.png](Complete_Use_Case_Diagram.png) | PNG export of the same diagram. |
 | [Complete_Use_Case_Diagram.excalidraw](Complete_Use_Case_Diagram.excalidraw) | Editable master. |
 | [Use_Case_Descriptions.pdf](Use_Case_Descriptions.pdf) | One description per use case, in the course template (Lec 4 slide 17). |
@@ -24,7 +24,8 @@ To render from the command line, starting at the repository root:
 
 ```bash
 cd excalidraw-diagram-skill/references
-uv run python render_excalidraw.py ../../lab3/use-case-model/Complete_Use_Case_Diagram.excalidraw --width 6960 --scale 1
+uv run python render_excalidraw.py ../../lab3/use-case-model/Complete_Use_Case_Diagram.excalidraw --width 1820 --scale 4
 ```
 
 After changing the diagram, replace the Appendix A figure in `Use_Case_Descriptions.docx` and regenerate its PDF.
+Every «include» and «extend» drawn on the diagram must also appear in the Includes field of the matching description, and the other way round.
