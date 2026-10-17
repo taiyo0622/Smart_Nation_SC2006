@@ -1,6 +1,6 @@
 # Lab 3 Design Model — TuitionFinder SG
 
-This folder holds the Lab 3 **Design Model** deliverable: the design class diagram and the dialog map (Lab 3 manual §4).
+This folder holds the Lab 3 **Design Model** deliverable (the design class diagram and the dialog map) and the **System architecture** deliverable (Lab 3 manual §4).
 Each `.excalidraw` file is the editable master, and the `.png` beside it is its export.
 The Lab 2 analysis diagrams in `../completed-documents-ver-2/` are kept unchanged as history.
 
@@ -16,13 +16,14 @@ The Lab 2 analysis diagrams in `../completed-documents-ver-2/` are kept unchange
 | [CD5 Conversation](class-diagram/CD5_Conversation.png) | Parent–centre messaging. |
 | [CD6 Entity Classes & Persistence](class-diagram/CD6_Entity_Classes_and_Persistence.png) | Every `«entity»` with typed attributes and multiplicities, the enumerations, `Database` / `PostgresDatabase` / pool, and the **persistent-data** decisions. |
 | [Dialog Map](dialog-map/Dialog_Map.png) | UI navigation as a UML state machine. States are React pages; transitions are written `event(args) [guard] / Boundary.operation()`. |
+| [System Architecture](architecture/README.md) | Components and connectors: deployment nodes (browser, Node server, Supabase, Google, OneMap), the five subsystems × three layers, protocol-labelled connectors, and the five deviations from strict layering with their justification. |
 
 ## How the Lab 3 procedure is covered
 
 | Manual step | Where |
 |---|---|
 | 3.1.1 Analysis → draft design model | Every Lab 2 analysis class maps to a design class. Lab 2 names were replaced with the implemented names: `AccountCreationControl` and `SessionControl` became `AccountControl`; `RegistrationReviewControl` became `CentreRegistrationControl`; `*View` became `*Boundary`. |
-| 3.1.2 System architecture | CD0 shows a strict three-layer architecture (boundary → control → entity, Lec 12 §6), with a DAO layer and gateway adapters added. |
+| 3.1.2 System architecture | [System Architecture](architecture/README.md): a client–server style with a strict three-layer server (Lec 12 §5–6), derived in the order FR → NFR → principles → patterns → constraints. CD0 shows the same server at class level, but splits it into four bands: presentation, application logic, data access, and a separate persistent-data «entity» band. In this architecture view the entity records live in the shared Domain model module, and the stored tables sit in the PostgreSQL node. |
 | 3.1.3 Fox heuristics | Start-up class: `Application` (CD0). Controls: one or more per use-case group. Containers: `Shortlist` holds 0..20 `ShortlistEntry`, and each entry holds 0..* `FoundUsingContext` values, and multiplicities on each `*` end. Data types: the enumerations (CD6). Patterns: the CD0 table. |
 | 3.1.4 Use the dialog map to add attributes and operations | Every dialog-map transition and `entry/do` names a boundary operation. Every boundary operation lists its HTTP route and the control it calls. |
 | 3.2.1 Persistent data and access control | Persistent data: the CD6 note (Supabase PostgreSQL, Prisma migrations, DAO, Unit of Work, delete policy). Access control: the CD1 matrix plus the shared `HttpBoundary.protectedAction` wrapper. The dialog map's `Signed in` composite adds `sessionExpired / accessRevoked`. |
