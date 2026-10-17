@@ -10,7 +10,7 @@ Exported centre navigation still needs My centres, separate lesson/import pages,
 
 - [Centre dialog map](diagrams/Centre_Registration_Dialog_Map.excalidraw) — [preview](diagram-renders-v3/Centre_Registration_Dialog_Map.png); retains earlier status-to-management navigation.
 - [Approval/publication model](diagrams/Centre_Approval_Publication_Model.excalidraw) — [preview](diagram-renders-v3/Centre_Approval_Publication_Model.png); approval and visibility are separate, with zero lessons valid before first publication.
-- [Complete use-case diagram](diagrams/Complete_Use_Case_Diagram.excalidraw) — [preview](diagram-renders-v3/Complete_Use_Case_Diagram.png), [PDF](Complete_Use_Case_Diagram.pdf); UC-11 includes offered lessons, with details-only registration and approved-owner notes. Actors/relationships are retained.
+- [Complete use-case diagram](../use-case-model/Complete_Use_Case_Diagram.excalidraw) — [preview](../use-case-model/Complete_Use_Case_Diagram.png), [PDF](../use-case-model/Complete_Use_Case_Diagram.pdf); now in [`../use-case-model/`](../use-case-model/README.md). UC-11 includes offered lessons, with details-only registration and approved-owner notes. Actors/relationships are retained.
 
 ## Parent journey Word document review
 
@@ -19,7 +19,7 @@ The six Word documents and matching PDFs were aligned with the accepted Parent P
 | Document | Final alignment |
 | --- | --- |
 | [Software Requirements Specification](Software_Requirements_Specification.docx) | Nationwide published matching candidates; explicit device-origin selection and Clear origin Save/Cancel; ranking independent of travel eligibility; shared 20-centre list, same-Session subject/day filters, private historical contexts, notes, deduplication, unavailable/legacy recovery and no Context saved feedback. |
-| [Use Case Descriptions](Use_Case_Descriptions.docx) | UC-04/07 capture the actual source; UC-06 covers optional origin and ranking-only recovery; UC-08 is independent of children/preferences. UC-09/13 retain their separate comparison prerequisites. |
+| [Use Case Descriptions](../use-case-model/Use_Case_Descriptions.docx) | UC-04/07 capture the actual source; UC-06 covers optional origin and ranking-only recovery; UC-08 is independent of children/preferences. UC-09/13 retain their separate comparison prerequisites. |
 | [Data Dictionary](Data_Dictionary.docx) | Capacity `0..20`; `foundContexts` JSONB/default empty; server IDs/times, MATCHING/DISCOVERY/DETAILS values, optional note up to 200 characters, privacy, immutable history and deletion/deduplication rules; independent transient filters/note drafts. |
 | [Class Diagram of Entity Classes](Class_Diagram_of_Entity_Classes.docx) | Shared ownership, `0..20`, context collection and immutable value type, append/deduplicate responsibility; updated master and embedded model. |
 | [Key Boundary and Control Classes](Key_Boundary_and_Control_Classes.docx) | List/filter state is independent of comparison context; owner-scoped list, snapshot validation, atomic append/deduplication and capacity enforcement; request-scoped actors and provider-owned workflow state; updated Parent analysis band. |
@@ -31,8 +31,8 @@ This scoped alignment does not close D01's remaining centre-navigation, runtime 
 
 ## Copied and revised documents
 
-1. **Complete Use Case Diagram** — `Complete_Use_Case_Diagram.pdf`
-2. **Use Case Descriptions** — `Use_Case_Descriptions.docx` and `.pdf`
+1. **Complete Use Case Diagram** — moved to [`../use-case-model/`](../use-case-model/README.md)
+2. **Use Case Descriptions** — moved to [`../use-case-model/`](../use-case-model/README.md)
 3. **Class Diagram of Entity Classes** — `Class_Diagram_of_Entity_Classes.docx` and `.pdf`
 4. **Key Boundary and Control Classes** — `Key_Boundary_and_Control_Classes.docx` and `.pdf`
 5. **Initial Dialog Map** — `Initial_Dialog_Map.docx` and `.pdf`
@@ -46,7 +46,7 @@ This scoped alignment does not close D01's remaining centre-navigation, runtime 
 ## Copied historical diagram sources
 
 - The copied editable Lab 2 analysis masters are:
-  - `diagrams/Complete_Use_Case_Diagram.excalidraw`
+  - `../use-case-model/Complete_Use_Case_Diagram.excalidraw` (moved out of `diagrams/`)
   - `diagrams/Class_Diagram_of_Entity_Classes.excalidraw`
   - `diagrams/Key_Boundary_and_Control_Classes.excalidraw`
   - `diagrams/Initial_Dialog_Map.excalidraw`
