@@ -32,6 +32,8 @@ The Lab 2 analysis diagrams in `../completed-documents-ver-2/` are kept unchange
 
 ## Revision history
 
+- **17 Oct 2026:** dialog map aligned with use case model revision 3.4 and the app. UI-12 has no Save draft loop; Submit stages the details (`prepareDraft` or `editDraft`) and then calls `submitRegistration`. Entering the form, Edit centre details, saving a lesson card and confirming an import make no draft call: cards and imports stay in a working buffer until `publishLessons`. CD4 still lists the draft endpoints because the server has them. After a Codex review: correcting a rejected application is chosen inside UI-12 (`chooseCorrection` / `chooseNew`), not on the Status → Form arrow; `openMyCentres` has no approved-centre guard; and import also covers an empty destination.
+
 - **16 Oct 2026:** synced with Shawn's shortlist commit `feb9a29` (T03, Lab 2 rev 3.3). CD3 and CD6: the shortlist limit is now 20, and `ShortlistEntry.foundContexts` holds `FoundUsingContext` values. CD3 also gives `addCentre` / `addPlace` an optional `foundUsing` argument, adds `recordContext()`, and adds the matching planned repository methods. Dialog map: UI-07 Shortlist is now a built screen; saving stays on the same screen and records a context; the Shortlist screen gains filters and View centre.
 
 - **16 Oct 2026, review fixes:** an independent Codex review found the following, and they were fixed:
