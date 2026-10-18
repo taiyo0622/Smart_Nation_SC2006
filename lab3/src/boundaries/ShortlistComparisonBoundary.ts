@@ -1,3 +1,4 @@
+import type { LessonShortlistControl } from "../controls/LessonShortlistControl.js";
 import { shortlistSaveData } from "../domain/shortlistContext.js";
 import { Router } from "express";
 import { z } from "zod";
@@ -18,6 +19,7 @@ export class ShortlistComparisonBoundary extends HttpBoundary {
   constructor(
     accounts: AccountControl,
     private readonly shortlist: ShortlistControl,
+    private readonly lessons?: LessonShortlistControl,
   ) {
     super(accounts);
   }
@@ -31,6 +33,84 @@ export class ShortlistComparisonBoundary extends HttpBoundary {
    */
   register(): Router {
     const router = Router();
+    if (this.lessons) {
+      const lessons = this.lessons;
+      const childTags = z.array(uuid).max(100);
+      router.post(
+        "/lesson-cart",
+        this.protectedAction((actor, req) => {
+          const data = z
+            .strictObject({
+              items: z
+                .array(
+                  z.strictObject({
+                    sessionId: uuid,
+                    note: z.string().trim().max(200).optional(),
+                    replaceEntryId: uuid.optional(),
+                  }),
+                )
+                .min(1)
+                .max(20),
+              childIds: childTags,
+            })
+            .parse(req.body);
+          return lessons.saveCart(actor, data.items, data.childIds);
+        }, "PARENT"),
+      );
+      router.put(
+        "/entries/:id/children",
+        this.protectedAction(
+          (actor, req) =>
+            lessons.assignChildren(
+              actor,
+              this.id(req),
+              z.strictObject({ childIds: childTags }).parse(req.body).childIds,
+            ),
+          "PARENT",
+        ),
+      );
+      router.get(
+        "/lessons",
+        this.protectedAction((actor) => lessons.list(actor), "PARENT"),
+      );
+      router.put(
+        "/lessons/:id",
+        this.protectedAction(
+          (actor, req) =>
+            lessons.save(
+              actor,
+              this.id(req),
+              z
+                .strictObject({
+                  note: z.string().trim().max(200).optional(),
+                  replaceEntryId: uuid.optional(),
+                })
+                .parse(req.body ?? {}),
+            ),
+          "PARENT",
+        ),
+      );
+      router.delete(
+        "/entries/:id",
+        this.protectedAction(
+          (actor, req) => lessons.remove(actor, this.id(req)),
+          "PARENT",
+        ),
+      );
+      router.post(
+        "/compare-lessons",
+        this.protectedAction(
+          (actor, req) =>
+            lessons.compare(
+              actor,
+              z
+                .strictObject({ entryIds: z.array(uuid).min(2).max(4) })
+                .parse(req.body).entryIds,
+            ),
+          "PARENT",
+        ),
+      );
+    }
     // GET / — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.get(
       "/",

@@ -102,6 +102,7 @@ export interface Preferences extends Row {
   slots: AvailabilitySlot[];
 }
 export interface Session extends AvailabilitySlot {
+  is_active?: boolean;
   tutoring_type?: "GROUP" | "INDIVIDUAL" | null;
   session_id: string;
   centre_id: string;

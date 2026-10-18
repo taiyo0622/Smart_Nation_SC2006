@@ -1,7 +1,5 @@
-import {
-  foundUsingKey,
-  type FoundUsingSnapshot,
-} from "../../src/domain/shortlistContext";
+import { LessonCart } from "../src/components/LessonCart";
+import { StrictMode } from "react";
 import {
   act,
   cleanup,
@@ -9,823 +7,894 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Routes, Route } from "react-router-dom";
 import {
-  ShortlistProvider,
-  useShortlist,
-  type ShortlistResponse,
-  type ShortlistEntry,
-} from "../src/contexts/ShortlistContext";
+  LessonShortlistProvider,
+  useLessonShortlist,
+  type LessonEntry,
+} from "../src/contexts/LessonShortlistContext";
+import { LessonSaveButton } from "../src/components/LessonSaveButton";
 import { ShortlistPage } from "../src/pages/ShortlistPage";
-import { CentreCard } from "../src/pages/BrowsePage";
-import { DetailsPage } from "../src/pages/DetailsPage";
-import { ResultsPage } from "../src/pages/ResultsPage";
-import {
-  ShortlistToggle,
-  ShortlistStatus,
-} from "../src/components/ShortlistToggle";
-import { matchingFixture } from "../dev-preview/matching.fixture";
-import { ApiError } from "../src/api";
-import type { ChildProfile } from "../src/types";
+import { LessonComparisonPage } from "../src/pages/LessonComparisonPage";
+import { centreFixture } from "../../test/fixtures";
 const env = vi.hoisted(() => ({
   account: { account_id: "parent-a", role: "PARENT", status: "ACTIVE" } as {
     account_id: string;
     role: string;
     status: string;
   } | null,
-  selected: null as ChildProfile | null,
-  dirty: false,
-  discoveryContext: null as FoundUsingSnapshot | null,
   api: { request: vi.fn() },
-}));
-vi.mock("../src/contexts/DiscoveryContext", () => ({
-  useDiscovery: () => ({
-    filters: {},
-    hasSearchLocation: false,
-    resultContext: env.discoveryContext,
-  }),
 }));
 vi.mock("../src/contexts/AuthContext", () => ({
   useAuth: () => ({ ...env, loading: false }),
 }));
-vi.mock("../src/contexts/ChildContext", () => ({ useChildren: () => env }));
-vi.mock("../src/contexts/PreferenceContext", () => ({
-  usePreferences: () => ({
-    ...env,
-    result: matchingFixture(),
-    ensureMatches: () => {},
-    loaded: true,
-    preferenceAction: null,
-  }),
-}));
-let state: ReturnType<typeof useShortlist>;
-function Probe() {
-  state = useShortlist();
-  return null;
-}
-let saved: ShortlistEntry[], listError: boolean, writeError: boolean;
-const fixture = matchingFixture();
-const entry = (): ShortlistEntry => ({
-  centreId: fixture.matches[0]!.centre.centre_id,
-  centre: structuredClone(fixture.matches[0]!.centre),
-  matching: null,
-  addedAt: new Date().toISOString(),
+let saved: LessonEntry[], failRead: boolean, failWrite: boolean;
+let state: ReturnType<typeof useLessonShortlist>;
+const centre = centreFixture({
+  centre_id: "centre-a",
+  name: "Test Centre",
+  offerings: [
+    {
+      subject: "MATHEMATICS",
+      level: "P3",
+      tutoringType: "GROUP",
+      hourlyRate: 30,
+    },
+  ],
 });
-function response(): ShortlistResponse {
+function entry(
+  id = "one",
+  subject = "MATHEMATICS",
+  day = "MONDAY",
+  level = "P3",
+): LessonEntry {
+  const lesson = {
+    sessionId: id,
+    centreName: "Test Centre",
+    subject,
+    level,
+    tutoringType: "GROUP",
+    day,
+    startTime: "15:00",
+    endTime: "16:00",
+    fee: 30,
+    feeUnit: "HOURLY" as const,
+  };
   return {
-    entries: structuredClone(saved),
-    context: null,
-    matchingContextState: "NO_CHILD",
-    needsMatchingContext: true,
-    matchingError: null,
+    children: [],
+    entryId: `entry-${id}`,
+    centreId: centre.centre_id,
+    sessionId: id,
+    kind: "LESSON",
+    centre: centre as LessonEntry["centre"],
+    addedAt: new Date().toISOString(),
+    foundContexts: [],
+    lesson,
+    savedLesson: { ...lesson },
+    unavailable: false,
+    changed: false,
   };
 }
-function lessonsEntry(
-  id: string,
-  name: string,
-  lessons: { subject: string; day: string }[],
-): ShortlistEntry {
-  const value = entry();
-  value.centreId = id;
-  value.centre!.centre_id = id;
-  value.centre!.name = name;
-  value.centre!.subjects_offered = [
-    ...new Set(lessons.map((lesson) => lesson.subject)),
-  ];
-  value.centre!.sessions = lessons.map((lesson, index) => ({
-    ...fixture.matches[0]!.session!,
-    ...lesson,
-    centre_id: id,
-    session_id: `${id}-${index}`,
-  }));
-  return value;
+function Probe() {
+  state = useLessonShortlist();
+  return null;
 }
-function filterFixture() {
-  return [
-    lessonsEntry("cross", "Mixed day studio", [
-      { subject: "MATHEMATICS", day: "MONDAY" },
-      { subject: "ENGLISH", day: "TUESDAY" },
-    ]),
-    lessonsEntry("same", "Tuesday maths studio", [
-      { subject: "MATHEMATICS", day: "TUESDAY" },
-    ]),
-  ];
-}
-function Tree({
-  page = false,
-  place = false,
-  context,
-}: {
-  page?: boolean;
-  place?: boolean;
-  context?: FoundUsingSnapshot;
-}) {
+function Tree() {
   return (
-    <MemoryRouter>
-      <ShortlistProvider>
+    <MemoryRouter initialEntries={["/shortlist"]}>
+      <LessonShortlistProvider>
         <Probe />
-        {page ? (
-          <ShortlistPage />
-        ) : (
-          <>
-            <ShortlistStatus />
-            <ShortlistToggle
-              {...(context ? { context } : {})}
-              {...(place
-                ? { placeId: "synthetic-place" }
-                : { centreId: entry().centreId })}
-            />
-          </>
-        )}
-      </ShortlistProvider>
+        <LessonCart />
+        <Link to="/shortlist">Saved route</Link>
+        <Link to="/shortlist/compare">Compare route</Link>
+        <Routes>
+          <Route path="/shortlist" element={<ShortlistPage />} />
+          <Route path="/shortlist/compare" element={<LessonComparisonPage />} />
+          <Route
+            path="/centres/:id"
+            element={
+              <>
+                <LessonSaveButton sessionId="new" centreId="centre-a" />
+              </>
+            }
+          />
+        </Routes>
+      </LessonShortlistProvider>
     </MemoryRouter>
   );
 }
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
+async function mount() {
+  const tree = render(<Tree />);
+  await waitFor(() => expect(state.loaded).toBe(true));
+  return tree;
 }
-async function contextRecorded() {
-  await waitFor(() => {
-    expect(state.busy).toBe(false);
+afterEach(cleanup);
+beforeEach(() => {
+  saved = [];
+  failRead = false;
+  failWrite = false;
+  env.account = { account_id: "parent-a", role: "PARENT", status: "ACTIVE" };
+  env.api.request.mockReset();
+  env.api.request.mockImplementation(
+    async (path: string, options: RequestInit = {}) => {
+      if (path === "/children")
+        return [
+          { child_id: "alex", name: "Alex" },
+          { child_id: "sam", name: "Sam" },
+        ];
+      if (path === "/shortlist/lesson-cart") {
+        if (failWrite) throw new Error("Write failed");
+        const body = JSON.parse(options.body as string);
+        const entries = [];
+        for (const item of body.items) {
+          const result = await env.api.request(
+            `/shortlist/lessons/${item.sessionId}`,
+            { method: "PUT", body: JSON.stringify(item) },
+          );
+          const e = saved.find((e) => e.entryId === result.entry.entryId)!;
+          e.children = [
+            ...new Map(
+              [
+                ...(e.children ?? []),
+                ...body.childIds.map((id: string) => ({
+                  childId: id,
+                  name: id === "alex" ? "Alex" : "Sam",
+                })),
+              ].map((c) => [c.childId, c]),
+            ).values(),
+          ];
+          entries.push(structuredClone(e));
+        }
+        return { entries };
+      }
+      if (
+        path.endsWith("/children") &&
+        path.startsWith("/shortlist/entries/")
+      ) {
+        if (failWrite) throw new Error("Write failed");
+        const e = saved.find((e) => e.entryId === path.split("/")[3])!;
+        e.children = JSON.parse(options.body as string).childIds.map(
+          (id: string) => ({
+            childId: id,
+            name: id === "alex" ? "Alex" : "Sam",
+          }),
+        );
+        return { entry: structuredClone(e) };
+      }
+      if (path === "/shortlist/lessons") {
+        if (failRead) throw new Error("Read failed");
+        return { entries: structuredClone(saved) };
+      }
+      if (path.startsWith("/shortlist/entries/")) {
+        if (failWrite) throw new Error("Write failed");
+        saved = saved.filter((e) => e.entryId !== path.split("/").pop());
+        return { removed: true };
+      }
+      if (path.startsWith("/shortlist/lessons/")) {
+        if (failWrite) throw new Error("Write failed");
+        const id = path.split("/").pop()!;
+        const body = JSON.parse(options.body as string);
+        let e = saved.find((e) => e.sessionId === id);
+        const legacy = saved.find((e) => e.entryId === body.replaceEntryId);
+        if (legacy) {
+          e = {
+            ...(e ?? entry(id)),
+            entryId: legacy.entryId,
+            addedAt: legacy.addedAt,
+            foundContexts: [
+              ...legacy.foundContexts,
+              ...(e?.foundContexts ?? []),
+            ],
+          };
+          saved = saved.filter((x) => x !== legacy && x.sessionId !== id);
+          saved.push(e);
+        } else if (!e) {
+          e = entry(id);
+          saved.push(e);
+        }
+        return { entry: structuredClone(e), converted: !!legacy };
+      }
+      if (path === "/shortlist/compare-lessons") {
+        const ids = JSON.parse(options.body as string).entryIds;
+        return {
+          columns: saved
+            .filter((e) => ids.includes(e.entryId))
+            .map((e) => ({
+              ...e,
+              rating: null,
+              ratingSource: null,
+              ratingFetchedAt: null,
+            })),
+          subject: "MATHEMATICS",
+          level: "P3",
+          capturedAt: new Date().toISOString(),
+          highlights: { lowestFee: ids, highestRating: [] },
+        };
+      }
+      throw new Error(`Unexpected request ${path}`);
+    },
+  );
+});
+describe("Lesson shortlist and comparison", () => {
+  it("shows empty guidance without requiring child preferences", async () => {
+    await mount();
+    expect(screen.getByText("No saved lessons yet")).toBeTruthy();
     expect(
-      state.entries.some((entry) => (entry.foundContexts?.length ?? 0) > 0),
+      env.api.request.mock.calls.every(
+        ([p]) => p === "/shortlist/lessons" || p === "/children",
+      ),
     ).toBe(true);
   });
-  expect(screen.queryByRole("button", { name: "Context saved" })).toBeNull();
-  expect(screen.queryByText("Search context saved.")).toBeNull();
-  expect(
-    screen.queryByText("This search context is already recorded."),
-  ).toBeNull();
-}
-beforeEach(() => {
-  env.account = { account_id: "parent-a", role: "PARENT", status: "ACTIVE" };
-  env.selected = structuredClone(fixture.child);
-  env.dirty = false;
-  env.discoveryContext = null;
-  saved = [];
-  listError = false;
-  writeError = false;
-  env.api.request
-    .mockReset()
-    .mockImplementation(async (path: string, options?: RequestInit) => {
-      if (options?.method) {
-        if (writeError)
-          throw new ApiError(
-            409,
-            "SHORTLIST_FULL",
-            "Remove a saved centre before adding another",
-          );
-        if (options.method === "DELETE") {
-          saved = saved.filter(
-            (value) =>
-              value.centreId !== decodeURIComponent(path.split("/").at(-1)!),
-          );
-          return;
-        }
-        if (!saved.some((value) => value.centreId === entry().centreId))
-          saved.push(entry());
-        const current = saved.find(
-          (value) => value.centreId === entry().centreId,
-        )!;
-        const snapshot = options.body
-          ? (JSON.parse(options.body as string)
-              .foundUsing as FoundUsingSnapshot)
-          : undefined;
-        let contextAdded = false;
-        if (
-          snapshot &&
-          !(current.foundContexts ?? []).some(
-            (value) =>
-              foundUsingKey(value.snapshot) === foundUsingKey(snapshot),
-          )
-        ) {
-          current.foundContexts = [
-            ...(current.foundContexts ?? []),
-            {
-              id: `context-${current.foundContexts?.length ?? 0}`,
-              capturedAt: "2026-10-16T00:00:00Z",
-              snapshot,
-            },
-          ];
-          contextAdded = true;
-        }
-        return {
-          centreId: entry().centreId,
-          added: true,
-          contextAdded,
-          foundContexts: structuredClone(current.foundContexts ?? []),
-        };
-      }
-      if (path.startsWith("/shortlist")) {
-        if (path === "/shortlist" && listError)
-          throw new Error("Synthetic load failure");
-        return response();
-      }
-      if (path.startsWith("/centres/places/"))
-        return {
-          placeId: "synthetic-place",
-          name: "Provider-only synthetic listing",
-          address: "Synthetic address",
-        };
-      if (path.startsWith("/centres/"))
-        return {
-          centre: entry().centre,
-          snapshot: null,
-          approvalLabel: "Approved centre",
-          providerState: "UNAVAILABLE",
-        };
-      throw new Error(`Unexpected synthetic request ${path}`);
-    });
-});
-afterEach(cleanup);
-describe("T03 provider-backed shortlist", () => {
-  it("adds a different search context to an existing centre at capacity and disables identical replay", async () => {
-    saved = Array.from({ length: 20 }, (_, i) => ({
-      ...entry(),
-      centreId: i === 0 ? entry().centreId : `other-${i}`,
-    }));
-    const view = render(
-      <Tree context={{ source: "DETAILS", note: "Maths for Emma" }} />,
-    );
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Save note / context" }),
-    );
-    await contextRecorded();
-    expect(state.entries).toHaveLength(20);
-    expect(state.entries[0]!.foundContexts).toHaveLength(1);
-    view.rerender(<Tree context={{ source: "DETAILS" }} />);
-    fireEvent.change(
-      screen.getByLabelText("Why save this centre? · optional"),
-      { target: { value: "English for Ben" } },
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Save note / context" }),
-    );
-    await contextRecorded();
-    expect(state.entries[0]!.foundContexts).toHaveLength(2);
-    expect(state.entries).toHaveLength(20);
-  });
-  it("keeps server-confirmed tags when a subsequent membership refresh fails", async () => {
-    render(<Tree context={{ source: "DETAILS" }} />);
-    const button = await screen.findByRole("button", {
-      name: "Save to shortlist",
-    });
-    fireEvent.change(
-      screen.getByLabelText("Why save this centre? · optional"),
-      { target: { value: "Weekend English" } },
-    );
-    listError = true;
-    fireEvent.click(button);
-    await contextRecorded();
-    expect(state.entries[0]!.foundContexts?.[0]?.snapshot).toEqual({
-      source: "DETAILS",
-      note: "Weekend English",
-    });
-  });
-  it("clears note drafts immediately when the account changes", async () => {
-    const view = render(<Tree context={{ source: "DETAILS" }} />);
-    await screen.findByRole("button", { name: "Save to shortlist" });
-    fireEvent.change(
-      screen.getByLabelText("Why save this centre? · optional"),
-      { target: { value: "Private draft" } },
-    );
-    env.account = { ...env.account!, account_id: "parent-b" };
-    view.rerender(<Tree context={{ source: "DETAILS" }} />);
+  it("keeps two distinct lesson slots at the same centre", async () => {
+    saved = [entry(), entry("two", "MATHEMATICS", "TUESDAY")];
+    await mount();
     expect(
-      (
-        screen.getByLabelText(
-          "Why save this centre? · optional",
-        ) as HTMLInputElement
-      ).value,
-    ).toBe("");
+      screen.getAllByRole("button", { name: "Remove saved item" }),
+    ).toHaveLength(2);
+    expect(screen.getByText(/2\/20 items/)).toBeTruthy();
   });
-  it("saves the displayed matching child/context instead of the newly selected child or draft", async () => {
-    env.selected = {
-      ...env.selected!,
-      name: "Different child",
-      level: "P1",
-      subjects: ["ENGLISH"],
-    };
-    env.dirty = true;
-    render(
-      <MemoryRouter>
-        <ShortlistProvider>
-          <Probe />
-          <ResultsPage />
-        </ShortlistProvider>
-      </MemoryRouter>,
-    );
-    await waitFor(() =>
-      expect(
-        screen.getAllByRole("button", { name: "Save to shortlist" }),
-      ).toHaveLength(2),
-    );
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Save to shortlist" })[0]!,
-    );
-    await contextRecorded();
-    const call = env.api.request.mock.calls.find(
-      ([, options]) => options?.method === "PUT",
-    )!;
-    expect(JSON.parse(call[1].body as string).foundUsing).toMatchObject({
-      source: "MATCHING",
-      child: { name: fixture.child.name, level: "P4" },
-      subject: "MATHEMATICS",
-      budget: { amount: 50, unit: "HOURLY" },
+  it("filters only the saved lesson instead of other sessions at its centre", async () => {
+    saved = [
+      entry("one", "MATHEMATICS", "MONDAY"),
+      entry("two", "ENGLISH", "TUESDAY"),
+    ];
+    await mount();
+    fireEvent.change(screen.getByLabelText("Subject"), {
+      target: { value: "MATHEMATICS" },
     });
+    expect(state.visibleEntries.map((e) => e.sessionId)).toEqual(["one"]);
+    expect(state.lessonDays).toEqual(["MONDAY"]);
   });
-  it("renders historical tags without using them to filter or claiming a current match", async () => {
-    const value = entry();
-    value.foundContexts = [
+  it("filters subject/year/day together", async () => {
+    saved = [entry(), entry("two", "MATHEMATICS", "TUESDAY", "P4")];
+    await mount();
+    fireEvent.change(screen.getByLabelText("Academic year"), {
+      target: { value: "P4" },
+    });
+    expect(state.visibleEntries.map((e) => e.sessionId)).toEqual(["two"]);
+    expect(state.lessonDays).toEqual(["TUESDAY"]);
+  });
+  it("retains filters through comparison navigation", async () => {
+    saved = [entry(), entry("two")];
+    await mount();
+    await act(async () => state.setSubject("MATHEMATICS"));
+    fireEvent.click(screen.getByText("Compare route"));
+    fireEvent.click(screen.getByText("Saved route"));
+    expect(state.subject).toBe("MATHEMATICS");
+  });
+  it("clears invalid filters after the last matching saved lesson is removed", async () => {
+    saved = [entry(), entry("two", "ENGLISH")];
+    await mount();
+    await act(async () => state.setSubject("MATHEMATICS"));
+    await act(async () => state.remove("entry-one"));
+    await waitFor(() => expect(state.subject).toBe(""));
+    expect(state.entries).toHaveLength(1);
+  });
+  it("shows a legacy centre-only entry without assigning a lesson", async () => {
+    saved = [
       {
-        id: "historic",
-        capturedAt: "2026-10-16T00:00:00Z",
-        snapshot: {
-          source: "MATCHING",
-          child: { name: "Earlier child", level: "P4" },
-          subject: "ENGLISH",
-          budget: { amount: 50, unit: "HOURLY" },
-          regions: ["WEST"],
-          availability: [
-            { day: "MONDAY", startTime: "16:00", endTime: "18:00" },
-          ],
-          travel: null,
-          ranking: ["MONTHLY_FEE"],
-          wasMatch: false,
-          reason: "Over budget",
-        },
+        ...entry(),
+        sessionId: null,
+        kind: "CENTRE",
+        lesson: null,
+        savedLesson: null,
       },
     ];
-    saved = [value];
-    render(<Tree page />);
-    await screen.findByText(/Earlier child · P4 · English/);
-    expect(
-      screen.getByText("Was a non-match when saved: Over budget"),
-    ).toBeTruthy();
-    expect(
-      within(screen.getByRole("combobox", { name: "Subject" })).queryByRole(
-        "option",
-        { name: "English" },
-      ),
-    ).toBeNull();
-    expect(screen.getByText("Showing 1 of 1 saved centres")).toBeTruthy();
+    await mount();
+    expect(screen.getByText("Centre-only save — choose a lesson")).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByRole("link", { name: "Choose a lesson" })).toBeTruthy();
   });
-  it("saves discovery's completed request context without applying the selected child's preferences", async () => {
-    env.discoveryContext = {
-      source: "DISCOVERY",
-      level: "P4",
-      subject: "ENGLISH",
-      region: null,
-      maxHourlyFee: 45,
-      scope: { kind: "RADIUS", latitude: 1.44, longitude: 103.82, radiusKm: 5 },
-      locationLabel: "Applied map address",
+  it("explicitly converts a legacy save while retaining its timestamp/history and count", async () => {
+    const old = {
+      ...entry(),
+      sessionId: null,
+      kind: "CENTRE" as const,
+      lesson: null,
+      savedLesson: null,
     };
-    render(
-      <MemoryRouter>
-        <ShortlistProvider>
-          <Probe />
-          <CentreCard
-            result={{ centre: entry().centre!, snapshot: null, distanceKm: 1 }}
-            number={1}
-          />
-        </ShortlistProvider>
-      </MemoryRouter>,
+    saved = [old];
+    await mount();
+    fireEvent.click(screen.getByRole("link", { name: "Choose a lesson" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Add lesson" })).toBeTruthy(),
     );
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Save to shortlist" }),
-    );
-    await contextRecorded();
-    const call = env.api.request.mock.calls.find(
-      ([, options]) => options?.method === "PUT",
-    )!;
-    expect(JSON.parse(call[1].body as string).foundUsing).toEqual(
-      env.discoveryContext,
-    );
-  });
-  it("saves and removes without duplicate entries", async () => {
-    render(<Tree />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Save to shortlist" }),
-    );
-    const remove = await screen.findByRole("button", {
-      name: "Remove from shortlist",
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Add lesson" }));
+    await act(async () => state.confirmCart());
+    await waitFor(() => expect(state.entries[0]?.sessionId).toBe("new"));
     expect(state.entries).toHaveLength(1);
-    fireEvent.click(remove);
-    await screen.findByRole("button", { name: "Save to shortlist" });
+    expect(state.entries[0]?.addedAt).toBe(old.addedAt);
+    const call = env.api.request.mock.calls.find(
+      ([p]) => p === "/shortlist/lesson-cart",
+    )!;
+    expect(JSON.parse(call[1].body).items[0].replaceEntryId).toBe(old.entryId);
+  });
+  it("queues without saving, reviews multiple child tags and confirms one shared item", async () => {
+    await mount();
+    await act(async () => state.queue("new", "centre-a", "Maths Monday"));
     expect(state.entries).toHaveLength(0);
-  });
-  it("imports a provider reference once and uses its returned centre ID for removal", async () => {
-    render(<Tree place />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Save to shortlist" }),
-    );
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Remove from shortlist" }),
-    );
-    await waitFor(() => expect(state.entries).toHaveLength(0));
+    expect(state.cart).toHaveLength(1);
     expect(
-      env.api.request.mock.calls.some(
-        ([path, options]) =>
-          path === "/shortlist/places/synthetic-place" &&
-          options.method === "PUT",
-      ),
-    ).toBe(true);
-    expect(
-      env.api.request.mock.calls.some(
-        ([path, options]) =>
-          path === `/shortlist/${entry().centreId}` &&
-          options.method === "DELETE",
-      ),
-    ).toBe(true);
+      env.api.request.mock.calls.some(([p]) => p === "/shortlist/lesson-cart"),
+    ).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Review selection" }));
+    await screen.findByRole("checkbox", { name: "Alex" });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Alex" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sam" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm save" }));
+    await waitFor(() => expect(state.cart).toHaveLength(0));
+    expect(state.entries[0]!.children).toHaveLength(2);
+    expect(state.entries).toHaveLength(1);
   });
-  it("prevents rapid duplicate writes while the first request is pending", async () => {
-    const pending = deferred<{ added: boolean }>();
-    const original = env.api.request.getMockImplementation()!;
-    env.api.request.mockImplementation((path, options) =>
-      options?.method ? pending.promise : original(path, options),
-    );
-    render(<Tree />);
-    const button = await screen.findByRole("button", {
-      name: "Save to shortlist",
+  it("retains cart, note and chosen children after failure and ignores rapid repeated confirms", async () => {
+    await mount();
+    await act(async () => {
+      state.queue("new", "centre-a", "Maths");
+      state.setNote("new", "Trial");
+      state.setCartChildIds(["alex"]);
     });
-    fireEvent.click(button);
-    fireEvent.click(button);
+    failWrite = true;
+    await act(async () =>
+      Promise.all([state.confirmCart(), state.confirmCart()]),
+    );
+    expect(state.cart).toHaveLength(1);
+    expect(state.notes.new).toBe("Trial");
+    expect(state.cartChildIds).toEqual(["alex"]);
     expect(
       env.api.request.mock.calls.filter(
-        ([, options]) => options?.method === "PUT",
+        ([p]) => p === "/shortlist/lesson-cart",
       ),
     ).toHaveLength(1);
-    await act(async () => pending.resolve({ added: true }));
+    failWrite = false;
+    await act(async () => state.confirmCart());
+    expect(state.cart).toHaveLength(0);
   });
-  it("keeps server-confirmed membership when its refresh fails", async () => {
-    render(<Tree />);
-    const button = await screen.findByRole("button", {
-      name: "Save to shortlist",
+  it("keeps pending lessons, notes and child choices when review is closed and reopened", async () => {
+    await mount();
+    await act(async () => {
+      state.queue("new", "centre-a", "Trial lesson");
+      state.setNote("new", "Ask about trial");
+      state.setCartChildIds(["alex"]);
     });
-    listError = true;
-    fireEvent.click(button);
-    await screen.findByRole("button", { name: "Remove from shortlist" });
-    expect(state.entries).toHaveLength(1);
-    expect(screen.getByText(/Synthetic load failure/)).toBeTruthy();
-  });
-  it("retries an initial membership failure without interpreting it as an empty shortlist", async () => {
-    listError = true;
-    render(<Tree />);
-    await screen.findByText(/Synthetic load failure/);
-    expect(state.loaded).toBe(false);
-    expect(
-      screen.queryByRole("button", { name: "Save to shortlist" }),
-    ).toBeNull();
-    listError = false;
+    fireEvent.click(screen.getByRole("button", { name: "Review selection" }));
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Retry saved list" })[0]!,
+      screen.getByRole("button", { name: "Close lesson review" }),
     );
-    await screen.findByRole("button", { name: "Save to shortlist" });
-  });
-  it("retains membership and permits retry after a failed write", async () => {
-    writeError = true;
-    render(<Tree />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Save to shortlist" }),
-    );
-    await screen.findByText(/Remove a saved centre before adding another/);
-    expect(state.entries).toHaveLength(0);
-    writeError = false;
-    fireEvent.click(screen.getByRole("button", { name: "Save to shortlist" }));
-    await screen.findByRole("button", { name: "Remove from shortlist" });
-  });
-  it("counts unavailable entries towards twenty and removal frees capacity", async () => {
-    saved = Array.from({ length: 20 }, (_, i) => ({
-      ...entry(),
-      centreId: `hidden-${i}`,
-      centre: null,
-    }));
-    render(<Tree page />);
-    await screen.findByText("20/20 centres saved");
-    expect(screen.getAllByText("Unavailable centre")).toHaveLength(20);
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Remove from shortlist" })[0]!,
-    );
-    await screen.findByText("19/20 centres saved");
-    expect(saved).toHaveLength(19);
-  });
-  it("blocks new saves at account-wide capacity", async () => {
-    saved = Array.from({ length: 20 }, (_, i) => ({
-      ...entry(),
-      centreId: `other-${i}`,
-    }));
-    render(<Tree />);
-    const button = await screen.findByRole("button", {
-      name: "Save to shortlist",
-    });
-    expect((button as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/Shortlist full/)).toBeTruthy();
-  });
-  it("shows empty guidance", async () => {
-    render(<Tree page />);
-    await screen.findByText("Start your shortlist");
+    expect(state.cart).toHaveLength(1);
+    expect(state.cartChildIds).toEqual(["alex"]);
+    fireEvent.click(screen.getByRole("button", { name: "Review selection" }));
     expect(
-      screen.getByRole("link", { name: "Find centres on the map" }),
-    ).toBeTruthy();
-  });
-  it("shows all saved centres without a child, preferences or matching requests", async () => {
-    env.selected = null;
-    saved = [entry()];
-    render(<Tree page />);
-    await screen.findByText(fixture.matches[0]!.centre.name!);
-    expect(screen.queryByText("Saved constraints used")).toBeNull();
+      (
+        screen.getByRole("textbox", {
+          name: "Note · optional",
+        }) as HTMLInputElement
+      ).value,
+    ).toBe("Ask about trial");
     expect(
-      screen.queryByText(
-        /Reviewing for|Save preferences|Add or select a child|Not a match/,
-      ),
-    ).toBeNull();
-    expect(
-      env.api.request.mock.calls.every(([path]) => path === "/shortlist"),
+      (screen.getByRole("checkbox", { name: "Alex" }) as HTMLInputElement)
+        .checked,
     ).toBe(true);
   });
-  it("preserves membership and filters when child or preference state changes", async () => {
-    saved = filterFixture();
-    const view = render(<Tree page />);
-    await screen.findByText("Mixed day studio");
-    fireEvent.change(screen.getByRole("combobox", { name: "Subject" }), {
-      target: { value: "ENGLISH" },
+  it("drops deleted child choices while keeping the pending lessons and notes", async () => {
+    await mount();
+    await act(async () => {
+      state.queue("new", "centre-a", "Trial");
+      state.setNote("new", "Keep this note");
+      state.setCartChildIds(["alex"]);
     });
-    const calls = env.api.request.mock.calls.length;
-    env.selected = {
-      ...env.selected!,
-      child_id: "second-child",
-      name: "Second child",
-      subjects: ["SCIENCE"],
-      level: "P1",
-    };
-    env.dirty = true;
-    view.rerender(<Tree page />);
-    expect(screen.getByText("Mixed day studio")).toBeTruthy();
-    expect(screen.queryByText("Tuesday maths studio")).toBeNull();
-    expect(state.subjectFilter).toBe("ENGLISH");
-    expect(state.entries).toHaveLength(2);
-    expect(env.api.request.mock.calls.length).toBe(calls);
+    env.api.request.mockImplementationOnce(async () => []);
+    await act(async () => state.reloadChildren());
+    expect(state.cartChildIds).toEqual([]);
+    expect(state.cart).toHaveLength(1);
+    expect(state.notes.new).toBe("Keep this note");
   });
-  it("filters by subject/day on one Session and scopes options to the other filter", async () => {
-    saved = filterFixture();
-    render(<Tree page />);
-    await screen.findByText("Mixed day studio");
-    const subject = screen.getByRole("combobox", { name: "Subject" });
-    const day = screen.getByRole("combobox", { name: "Lesson day" });
+  it("keeps confirmed cart entries after refresh failure and clears only their notes", async () => {
+    await mount();
+    await act(async () => {
+      state.queue("new", "centre-a", "Trial");
+      state.setNote("new", "Confirmed");
+      state.setNote("other", "Keep draft");
+    });
+    env.api.request.mockImplementationOnce(async () => {
+      failRead = true;
+      return { entries: [entry("new")] };
+    });
+    await act(async () => state.confirmCart());
+    expect(state.cart).toEqual([]);
+    expect(state.entries[0]!.sessionId).toBe("new");
+    expect(state.notes.new).toBeUndefined();
+    expect(state.notes.other).toBe("Keep draft");
+    expect(state.error).toMatch(/Read failed/);
+  });
+  it("filters saved lessons by manual child tags and keeps subject preferences irrelevant", async () => {
+    saved = [
+      { ...entry(), children: [{ childId: "alex", name: "Alex" }] },
+      entry("two"),
+    ];
+    await mount();
+    fireEvent.change(screen.getByRole("combobox", { name: "For child" }), {
+      target: { value: "alex" },
+    });
+    expect(state.visibleEntries).toHaveLength(1);
+    fireEvent.change(screen.getByRole("combobox", { name: "For child" }), {
+      target: { value: "unassigned" },
+    });
+    expect(state.visibleEntries[0]!.sessionId).toBe("two");
+    await act(async () => state.clearFilters());
+    expect(state.visibleEntries).toHaveLength(2);
+  });
+  it("updates child tags in the assignment panel without changing saved membership", async () => {
+    saved = [entry()];
+    await mount();
+    fireEvent.click(screen.getByRole("button", { name: "Edit children" }));
+    await screen.findByRole("checkbox", { name: "Alex" });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Alex" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save child tags" }));
+    await waitFor(() => expect(state.assignmentEntryId).toBe(""));
+    expect(state.entries).toHaveLength(1);
+    expect(state.entries[0]!.children[0]!.name).toBe("Alex");
+  });
+  it("compares every selected lesson independently of the retained shortlist child filter", async () => {
+    saved = [
+      { ...entry(), children: [{ childId: "alex", name: "Alex" }] },
+      entry("two"),
+    ];
+    await mount();
+    await act(async () => {
+      state.select("entry-one");
+      state.select("entry-two");
+      state.setChildFilter("alex");
+    });
+    fireEvent.click(screen.getByRole("link", { name: "Compare route" }));
+    await screen.findByRole("table");
+    expect(screen.queryByRole("combobox", { name: "For child" })).toBeNull();
+    expect(screen.getAllByRole("columnheader")).toHaveLength(3);
+    expect(screen.getAllByText(/Lowest comparable fee/)).toHaveLength(2);
+    expect(state.selected).toEqual(["entry-one", "entry-two"]);
+    expect(state.childFilter).toBe("alex");
+    fireEvent.click(screen.getByRole("link", { name: "Saved route" }));
+    expect(screen.getByRole("combobox", { name: "For child" })).toHaveProperty(
+      "value",
+      "alex",
+    );
+    expect(state.visibleEntries.map((e) => e.entryId)).toEqual(["entry-one"]);
+  });
+  it("removes one saved lesson without removing its sibling", async () => {
+    saved = [entry(), entry("two")];
+    await mount();
+    await act(async () => state.remove("entry-one"));
+    expect(state.entries.map((e) => e.sessionId)).toEqual(["two"]);
+  });
+  it("counts unavailable items toward twenty even when filtered", async () => {
+    saved = Array.from({ length: 20 }, (_, i) => ({
+      ...entry(String(i)),
+      lesson: null,
+      unavailable: true,
+    }));
+    await mount();
+    expect(screen.getByText(/20\/20 items/)).toBeTruthy();
+    await act(async () => state.save("new", "centre-a"));
+    expect(state.actionError).toMatch(/full/);
     expect(
-      within(subject).queryByRole("option", { name: "Science" }),
-    ).toBeNull();
-    fireEvent.change(subject, { target: { value: "ENGLISH" } });
-    expect(screen.queryByText("Tuesday maths studio")).toBeNull();
-    expect(within(day).queryByRole("option", { name: "Monday" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    fireEvent.change(day, { target: { value: "TUESDAY" } });
-    fireEvent.change(subject, { target: { value: "MATHEMATICS" } });
-    expect(screen.getByText("Tuesday maths studio")).toBeTruthy();
-    expect(screen.queryByText("Mixed day studio")).toBeNull();
-    expect(screen.getByText("Showing 1 of 2 saved centres")).toBeTruthy();
-    expect(screen.getByText("2/20 centres saved")).toBeTruthy();
-    expect(
-      env.api.request.mock.calls.some(([, options]) => options?.method),
+      env.api.request.mock.calls.some(([p]) => p === "/shortlist/lessons/new"),
     ).toBe(false);
   });
-  it("keeps filters across page navigation and allows clearing them", async () => {
-    saved = filterFixture();
-    const view = render(<Tree page />);
-    await screen.findByText("Mixed day studio");
-    fireEvent.change(screen.getByRole("combobox", { name: "Subject" }), {
-      target: { value: "ENGLISH" },
-    });
-    view.rerender(<Tree />);
-    expect(state.subjectFilter).toBe("ENGLISH");
-    view.rerender(<Tree page />);
-    await screen.findByRole("button", { name: "Clear filters" });
-    expect(screen.queryByText("Tuesday maths studio")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    await screen.findByText("Tuesday maths studio");
-  });
-  it("recovers invalid selections after removing the last centre with a subject/day", async () => {
-    saved = filterFixture();
-    render(<Tree page />);
-    await screen.findByText("Mixed day studio");
-    fireEvent.change(screen.getByRole("combobox", { name: "Subject" }), {
-      target: { value: "ENGLISH" },
-    });
-    fireEvent.change(screen.getByRole("combobox", { name: "Lesson day" }), {
-      target: { value: "TUESDAY" },
-    });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove from shortlist" }),
-    );
-    await screen.findByText("Tuesday maths studio");
-    expect(state.subjectFilter).toBe("");
-    expect(
-      within(screen.getByRole("combobox", { name: "Subject" })).queryByRole(
-        "option",
-        { name: "English" },
-      ),
-    ).toBeNull();
-  });
-  it("supports subject-only metadata without inventing timetable days and keeps unknown entries in All", async () => {
-    const metadata = lessonsEntry("science", "Science without timetable", []);
-    metadata.centre!.subjects_offered = ["SCIENCE"];
-    const unknown = lessonsEntry("provider", "Provider without lessons", []);
-    saved = [
-      metadata,
-      unknown,
-      { ...entry(), centreId: "hidden", centre: null },
-    ];
-    render(<Tree page />);
-    await screen.findByText("Science without timetable");
-    expect(screen.getByText("Provider without lessons")).toBeTruthy();
-    expect(screen.getByText("Unavailable centre")).toBeTruthy();
-    fireEvent.change(screen.getByRole("combobox", { name: "Subject" }), {
-      target: { value: "SCIENCE" },
-    });
-    expect(screen.queryByText("Provider without lessons")).toBeNull();
-    expect(screen.queryByText("Unavailable centre")).toBeNull();
-    expect(
-      within(screen.getByRole("combobox", { name: "Lesson day" })).getAllByRole(
-        "option",
-      ),
-    ).toHaveLength(1);
-    expect(screen.getByText("3/20 centres saved")).toBeTruthy();
-  });
-  it("recovers removed filter options after reloading current published data", async () => {
-    saved = filterFixture();
-    render(<Tree page />);
-    await screen.findByText("Mixed day studio");
-    fireEvent.change(screen.getByRole("combobox", { name: "Subject" }), {
-      target: { value: "ENGLISH" },
-    });
-    saved = [saved[1]!];
-    fireEvent.click(screen.getByRole("button", { name: "Refresh shortlist" }));
-    await screen.findByText("Tuesday maths studio");
-    expect(state.subjectFilter).toBe("");
-  });
-  it("allows the twentieth save and blocks a twenty-first without counting only filtered entries", async () => {
-    saved = Array.from({ length: 19 }, (_, i) => ({
-      ...entry(),
-      centreId: `other-${i}`,
-    }));
-    render(<Tree />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Save to shortlist" }),
-    );
-    await screen.findByRole("button", { name: "Remove from shortlist" });
+  it("permits conversion at capacity", async () => {
+    saved = Array.from({ length: 20 }, (_, i) => entry(String(i)));
+    saved[0] = {
+      ...saved[0]!,
+      kind: "CENTRE",
+      sessionId: null,
+      lesson: null,
+      savedLesson: null,
+    };
+    await mount();
+    await act(async () => state.beginConversion(saved[0]!.entryId));
+    await act(async () => state.save("new", "centre-a"));
     expect(state.entries).toHaveLength(20);
-    expect(saved).toHaveLength(20);
+    expect(state.entries.some((e) => e.sessionId === "new")).toBe(true);
   });
-  it("clears immediately on account switch and ignores the previous account's late list", async () => {
-    const pending = deferred<ShortlistResponse>();
-    const oldResponse = response();
-    oldResponse.entries = [entry()];
-    env.api.request.mockReturnValueOnce(pending.promise);
-    const view = render(<Tree />);
-    env.account = { ...env.account!, account_id: "parent-b" };
-    view.rerender(<Tree />);
-    await screen.findByRole("button", { name: "Save to shortlist" });
-    await act(async () => pending.resolve(oldResponse));
-    expect(state.entries).toHaveLength(0);
-    env.account = null;
-    view.rerender(<Tree />);
-    expect(state.entries).toHaveLength(0);
-    expect(
-      screen.getByRole("link", { name: "Log in or register" }),
-    ).toBeTruthy();
+  it("does not send a pending legacy conversion to another centre", async () => {
+    saved = [
+      {
+        ...entry(),
+        kind: "CENTRE",
+        sessionId: null,
+        lesson: null,
+        savedLesson: null,
+      },
+    ];
+    await mount();
+    await act(async () => state.beginConversion(saved[0]!.entryId));
+    await act(async () =>
+      state.queue("new", "another-centre", "Another lesson"),
+    );
+    await act(async () => state.confirmCart());
+    const call = env.api.request.mock.calls.find(
+      ([p]) => p === "/shortlist/lesson-cart",
+    )!;
+    expect(JSON.parse(call[1].body).items[0].replaceEntryId).toBeUndefined();
   });
-  it("clears entries and controls when the role or active status changes", async () => {
-    saved = [entry()];
-    const view = render(<Tree />);
-    await screen.findByRole("button", { name: "Remove from shortlist" });
-    env.account = { ...env.account!, role: "TUITION_CENTRE" };
-    view.rerender(<Tree />);
-    expect(state.entries).toHaveLength(0);
-    expect(screen.queryByRole("button")).toBeNull();
-    env.account = { ...env.account!, role: "PARENT", status: "SUSPENDED" };
-    view.rerender(<Tree />);
-    expect(state.entries).toHaveLength(0);
+  it("retains saved historical details when a lesson becomes unavailable", async () => {
+    saved = [{ ...entry(), lesson: null, unavailable: true }];
+    await mount();
+    expect(screen.getByText("Lesson no longer offered")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Mathematics/ })).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
-  it("keeps a failed provider import unsaved with a recovery message", async () => {
-    const original = env.api.request.getMockImplementation()!;
-    env.api.request.mockImplementation((path, options) =>
-      options?.method === "PUT"
-        ? Promise.reject(
-            new ApiError(
-              409,
-              "PLACE_INCOMPLETE",
-              "Provider address is incomplete. Retry when full details are available.",
-            ),
-          )
-        : original(path, options),
-    );
-    render(<Tree place />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Save to shortlist" }),
-    );
-    await screen.findByText(/Provider address is incomplete/);
-    expect(state.entries).toHaveLength(0);
-    expect(
-      screen.getByRole("button", { name: "Save to shortlist" }),
-    ).toBeTruthy();
+  it("flags a changed lesson and offers its saved values", async () => {
+    saved = [{ ...entry(), changed: true }];
+    await mount();
+    expect(screen.getByText("Lesson changed since saving")).toBeTruthy();
+    expect(screen.getByText("Details when saved")).toBeTruthy();
   });
-  it("ignores an old-account write after switching accounts", async () => {
-    const pending = deferred<{ added: boolean }>();
-    const original = env.api.request.getMockImplementation()!;
-    env.api.request.mockImplementation((path, options) =>
-      options?.method === "PUT" ? pending.promise : original(path, options),
-    );
-    const view = render(<Tree />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Save to shortlist" }),
-    );
-    env.account = { ...env.account!, account_id: "parent-b" };
-    view.rerender(<Tree />);
-    await screen.findByRole("button", { name: "Save to shortlist" });
-    await act(async () => pending.resolve({ added: true }));
-    expect(state.entries).toHaveLength(0);
-    expect(state.message).toBe("");
-  });
-  it("saves directly from a discovery result card without nesting its button in the details link", async () => {
-    render(
-      <MemoryRouter>
-        <ShortlistProvider>
-          <Probe />
-          <CentreCard
-            result={{ centre: entry().centre!, snapshot: null, distanceKm: 1 }}
-            number={1}
-          />
-        </ShortlistProvider>
-      </MemoryRouter>,
-    );
-    const button = await screen.findByRole("button", {
-      name: "Save to shortlist",
+  it("requires two selected lessons and limits selection to four", async () => {
+    saved = Array.from({ length: 5 }, (_, i) => entry(String(i)));
+    await mount();
+    await act(async () => {
+      state.select("entry-0");
     });
-    expect(button.closest("a")).toBeNull();
-    fireEvent.click(button);
-    await screen.findByRole("button", { name: "Remove from shortlist" });
+    expect(screen.queryByRole("link", { name: /Compare lessons/ })).toBeNull();
+    for (let i = 1; i < 4; i++)
+      await act(async () => state.select(`entry-${i}`));
+    await act(async () => state.select("entry-4"));
+    expect(state.selected).toHaveLength(4);
+    expect(state.actionError).toMatch(/at most four/);
   });
-  it("connects save to persisted centre details", async () => {
-    render(
-      <MemoryRouter initialEntries={[`/centres/${entry().centreId}`]}>
-        <ShortlistProvider>
-          <Probe />
-          <Routes>
-            <Route path="/centres/:id" element={<DetailsPage />} />
-          </Routes>
-        </ShortlistProvider>
-      </MemoryRouter>,
-    );
-    await screen.findByRole("heading", {
-      name: fixture.matches[0]!.centre.name!,
-    });
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Save to shortlist" }),
-    );
-    await screen.findByRole("button", { name: "Remove from shortlist" });
+  it("requires the same subject and academic year for selected lessons", async () => {
+    saved = [
+      entry(),
+      entry("two", "ENGLISH"),
+      entry("three", "MATHEMATICS", "MONDAY", "P4"),
+    ];
+    await mount();
+    await act(async () => state.select("entry-one"));
+    await act(async () => state.select("entry-two"));
+    await act(async () => state.select("entry-three"));
+    expect(state.selected).toEqual(["entry-one"]);
+    expect(state.actionError).toMatch(/same subject and academic year/);
   });
-  it("connects real controls to persisted and provider-only details", async () => {
-    render(
-      <MemoryRouter initialEntries={["/places/synthetic-place"]}>
-        <ShortlistProvider>
-          <Probe />
-          <Routes>
-            <Route path="/places/:placeId" element={<DetailsPage />} />
-          </Routes>
-        </ShortlistProvider>
-      </MemoryRouter>,
-    );
-    await screen.findByText("Provider-only synthetic listing");
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Save to shortlist" }),
-    );
-    await screen.findByRole("button", { name: "Remove from shortlist" });
+  it("prunes unavailable selections on refresh", async () => {
+    saved = [entry(), entry("two")];
+    await mount();
+    await act(async () => state.select("entry-one"));
+    saved[0] = { ...saved[0]!, lesson: null, unavailable: true };
+    await act(async () => state.reload());
+    expect(state.selected).toEqual([]);
   });
-  it("connects save controls to both result sections", async () => {
-    render(
-      <MemoryRouter>
-        <ShortlistProvider>
-          <Probe />
-          <ResultsPage />
-        </ShortlistProvider>
-      </MemoryRouter>,
-    );
+  it("preserves selections when display filters hide selected lessons", async () => {
+    saved = [entry(), entry("two", "MATHEMATICS", "TUESDAY")];
+    await mount();
+    await act(async () => state.select("entry-one"));
+    await act(async () => state.setDay("TUESDAY"));
+    expect(state.selected).toEqual(["entry-one"]);
+  });
+  it("compares same-centre slots without preference or routing requests", async () => {
+    saved = [entry(), entry("two", "MATHEMATICS", "TUESDAY")];
+    await mount();
+    await act(async () => state.select("entry-one"));
+    await act(async () => state.select("entry-two"));
+    fireEvent.click(screen.getByRole("link", { name: "Compare lessons (2)" }));
     await waitFor(() =>
       expect(
-        screen.getAllByRole("button", { name: "Save to shortlist" }),
-      ).toHaveLength(2),
+        screen.getByRole("region", { name: "Lesson comparison table" }),
+      ).toBeTruthy(),
     );
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Save to shortlist" })[0]!,
+    expect(screen.getAllByText(/Lowest comparable fee/)).toHaveLength(2);
+    expect(
+      env.api.request.mock.calls.every(
+        ([p]) =>
+          p === "/children" ||
+          p === "/shortlist/lessons" ||
+          p === "/shortlist/compare-lessons",
+      ),
+    ).toBe(true);
+  });
+  it("retains selection and supports retry after a comparison failure", async () => {
+    saved = [entry(), entry("two")];
+    await mount();
+    await act(async () => state.select("entry-one"));
+    await act(async () => state.select("entry-two"));
+    env.api.request.mockRejectedValueOnce(new Error("Comparison unavailable"));
+    await act(async () => state.compare());
+    expect(state.comparisonError).toBe("Comparison unavailable");
+    expect(state.selected).toHaveLength(2);
+    await act(async () => state.compare());
+    expect(state.comparison?.columns).toHaveLength(2);
+  });
+  it("keeps confirmed membership if a following refresh fails", async () => {
+    await mount();
+    env.api.request.mockImplementationOnce(async () => {
+      failRead = true;
+      return { entry: entry("new"), converted: false };
+    });
+    await act(async () => state.save("new", "centre-a"));
+    expect(state.entries[0]?.sessionId).toBe("new");
+    expect(state.error).toMatch(/Read failed/);
+  });
+  it("retains drafts after a failed save", async () => {
+    await mount();
+    await act(async () => state.setNote("new", "Ask about trial"));
+    failWrite = true;
+    await act(async () => state.save("new", "centre-a"));
+    expect(state.notes.new).toBe("Ask about trial");
+    expect(state.entries).toHaveLength(0);
+  });
+  it("clears private entries, notes and selections on account switch", async () => {
+    saved = [entry()];
+    const tree = await mount();
+    await act(async () => state.setNote("new", "private"));
+    await act(async () => state.select("entry-one"));
+    saved = [];
+    await act(async () => {
+      state.queue("new", "centre-a", "Private lesson");
+      state.setCartChildIds(["alex"]);
+    });
+    env.account = { account_id: "parent-b", role: "PARENT", status: "ACTIVE" };
+    tree.rerender(<Tree />);
+    await waitFor(() => expect(state.loaded).toBe(true));
+    expect(state.entries).toEqual([]);
+    expect(state.notes).toEqual({});
+    expect(state.selected).toEqual([]);
+    expect(state.cart).toEqual([]);
+    expect(state.cartChildIds).toEqual([]);
+  });
+  it("keeps notes off browser storage", async () => {
+    await mount();
+    await act(async () => state.setNote("new", "private"));
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    await act(async () => state.setNote("new", "private again"));
+    expect(write).not.toHaveBeenCalled();
+    write.mockRestore();
+  });
+  it("loads successfully with the application's StrictMode effect replay", async () => {
+    saved = [entry()];
+    render(
+      <StrictMode>
+        <Tree />
+      </StrictMode>,
     );
-    await screen.findByRole("button", { name: "Remove from shortlist" });
+    await waitFor(() => expect(state.loaded).toBe(true));
+    expect(state.entries).toHaveLength(1);
+    expect(state.loading).toBe(false);
+  });
+  it("prunes selections that no longer share a subject/year after refresh", async () => {
+    saved = [entry(), entry("two")];
+    await mount();
+    await act(async () => {
+      state.select("entry-one");
+      state.select("entry-two");
+    });
+    saved[1] = entry("two", "ENGLISH");
+    await act(async () => state.reload());
+    expect(state.selected).toEqual(["entry-one"]);
+    expect(state.message).toMatch(/selection updated/);
+  });
+  it("guards rapid selection updates before React commits", async () => {
+    saved = Array.from({ length: 5 }, (_, i) => entry(String(i)));
+    await mount();
+    await act(async () => {
+      for (let i = 0; i < 5; i++) state.select(`entry-${i}`);
+    });
+    expect(state.selected).toHaveLength(4);
+  });
+  it("ignores a late comparison after selection changes", async () => {
+    saved = [entry(), entry("two"), entry("three")];
+    await mount();
+    await act(async () => {
+      state.select("entry-one");
+      state.select("entry-two");
+    });
+    let finish!: (value: unknown) => void;
+    env.api.request.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    let request!: Promise<void>;
+    await act(async () => {
+      request = state.compare();
+    });
+    await act(async () => state.select("entry-three"));
+    await act(async () => {
+      finish({
+        columns: [],
+        capturedAt: new Date().toISOString(),
+        highlights: { lowestFee: [], highestRating: [] },
+      });
+      await request;
+    });
+    expect(state.comparison).toBeNull();
+    expect(state.comparing).toBe(false);
+  });
+  it("ignores a late read after switching accounts", async () => {
+    saved = [entry()];
+    const tree = await mount();
+    let finish!: (value: unknown) => void;
+    env.api.request.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = state.reload();
+    });
+    saved = [];
+    env.account = { account_id: "parent-b", role: "PARENT", status: "ACTIVE" };
+    tree.rerender(<Tree />);
+    await waitFor(() => expect(state.loaded).toBe(true));
+    await act(async () => {
+      finish({ entries: [entry("private-from-parent-a")] });
+      await pending;
+    });
+    expect(state.entries).toEqual([]);
+    expect(state.notes).toEqual({});
+  });
+  it("ignores a successful write response after logout", async () => {
+    const tree = await mount();
+    let finish!: (value: unknown) => void;
+    env.api.request.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = state.save("new", "centre-a");
+    });
+    env.account = null;
+    tree.rerender(<Tree />);
+    await act(async () => {
+      finish({ entry: entry("new"), converted: false });
+      await pending;
+    });
+    expect(state.entries).toEqual([]);
+    expect(state.loaded).toBe(false);
+  });
+  it("does not restore a stale comparison while removal is pending", async () => {
+    saved = [entry(), entry("two")];
+    await mount();
+    await act(async () => {
+      state.select("entry-one");
+      state.select("entry-two");
+    });
+    let finish!: (value: unknown) => void;
+    env.api.request.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    let comparing!: Promise<void>;
+    await act(async () => {
+      comparing = state.compare();
+    });
+    let remove!: (value: unknown) => void;
+    env.api.request.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          remove = resolve;
+        }),
+    );
+    let removing!: Promise<void>;
+    await act(async () => {
+      removing = state.remove("entry-one");
+    });
+    await act(async () => {
+      finish({
+        columns: [],
+        capturedAt: new Date().toISOString(),
+        highlights: { lowestFee: [], highestRating: [] },
+      });
+      await comparing;
+    });
+    expect(state.comparison).toBeNull();
+    saved = [entry("two")];
+    await act(async () => {
+      remove({ removed: true });
+      await removing;
+    });
+    expect(state.selected).toEqual(["entry-two"]);
+  });
+  it("guards repeated save clicks and clears only the confirmed note", async () => {
+    await mount();
+    await act(async () => {
+      state.setNote("new", "Trial question");
+      state.setNote("other", "Keep me");
+    });
+    let finish!: (value: unknown) => void;
+    env.api.request.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = state.save("new", "centre-a");
+      void state.save("new", "centre-a");
+    });
+    expect(
+      env.api.request.mock.calls.filter(
+        ([p]) => p === "/shortlist/lessons/new",
+      ),
+    ).toHaveLength(1);
+    saved = [entry("new")];
+    await act(async () => {
+      finish({ entry: entry("new"), converted: false });
+      await pending;
+    });
+    expect(state.notes.new).toBeUndefined();
+    expect(state.notes.other).toBe("Keep me");
+  });
+  it("converts to an existing saved slot instead of removing that lesson", async () => {
+    const old = {
+      ...entry("legacy"),
+      kind: "CENTRE" as const,
+      sessionId: null,
+      lesson: null,
+      savedLesson: null,
+    };
+    saved = [old, entry("new")];
+    await mount();
+    fireEvent.click(screen.getByRole("link", { name: "Choose a lesson" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Add lesson" })).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add lesson" }));
+    await act(async () => state.confirmCart());
+    await waitFor(() => expect(state.entries).toHaveLength(1));
+    expect(state.entries[0]?.entryId).toBe(old.entryId);
+    expect(state.entries[0]?.sessionId).toBe("new");
+    expect(
+      env.api.request.mock.calls.some(([p]) =>
+        p.startsWith("/shortlist/entries/"),
+      ),
+    ).toBe(false);
+  });
+  it("clears stale comparisons immediately when saved lessons are refreshed", async () => {
+    saved = [entry(), entry("two")];
+    await mount();
+    await act(async () => {
+      state.select("entry-one");
+      state.select("entry-two");
+    });
+    await act(async () => state.compare());
+    expect(state.comparison).not.toBeNull();
+    let finish!: (value: unknown) => void;
+    env.api.request.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = state.reload();
+    });
+    expect(state.comparison).toBeNull();
+    expect(state.loading).toBe(true);
+    await act(async () => {
+      finish({ entries: structuredClone(saved) });
+      await pending;
+    });
+    expect(state.selected).toHaveLength(2);
+  });
+  it("requires Parent access before requesting private lesson entries", async () => {
+    env.account = {
+      account_id: "centre-owner",
+      role: "TUITION_CENTRE",
+      status: "ACTIVE",
+    };
+    render(<Tree />);
+    await act(async () => {});
+    expect(state.entries).toEqual([]);
+    expect(env.api.request).not.toHaveBeenCalled();
   });
 });

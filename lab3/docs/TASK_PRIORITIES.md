@@ -14,14 +14,14 @@ The order below considers dependencies as well as priority. A backend API existi
 
 ## Ordered implementation backlog
 
-Completed locally: T01 preference/ranking correctness, T02 matching presentation, T12 details-only registration with approval before lessons, and T13 rejected-registration correction. Current contracts/evidence are in [Preference and ranking](PREFERENCE_RANKING.md), [Registration](CENTRE_REGISTRATION.md) and [Management](CENTRE_MANAGEMENT.md). **T02 was accepted by Shawn on 16 October 2026 and is closed.** T03 Shortlist was accepted by Shawn on 16 October 2026 and is closed; T04 centre comparison is next for review. Travel remains a separate future feature under T05/R01; neither is authorised by closing T02.
+Completed locally: T01 preference/ranking correctness, T02 matching presentation, T12 details-only registration with approval before lessons, and T13 rejected-registration correction. Current contracts/evidence are in [Preference and ranking](PREFERENCE_RANKING.md), [Registration](CENTRE_REGISTRATION.md) and [Management](CENTRE_MANAGEMENT.md). **T02 was accepted by Shawn on 16 October 2026 and is closed.** T03 Shortlist was accepted by Shawn on 16 October 2026 and is closed. The approved T04 cycle now uses a lesson shortlist and same-subject/year lesson comparison; implementation and local regression checks are complete; development migration is applied; user acceptance remains pending. Travel remains a separate future feature under T05/R01; neither is authorised by closing T02.
 
 | Order / ID | Priority | Task                                                 | Current gap                                                                             | Dependency                                                                           |
 | ---------- | -------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | 1 / T01    | Done     | Correct preference defaults and ranking-only updates | Implemented; local automated verification passed                                        | None                                                                                 |
 | 2 / T02    | Done     | Complete matching results and explanations           | Implemented, locally tested and accepted 16 October 2026                                | T01 for stable result-set handling                                                   |
 | 3 / T03    | Done     | Build Shortlist                                      | Implemented, tested and accepted 16 October 2026                                        | Shared Parent list; independent subject/day filters                                  |
-| 4 / T04    | P2       | Build centre comparison                              | Backend exists; selection and comparison UI missing                                     | T03                                                                                  |
+| 4 / T04    | P2       | Build lesson comparison                              | Implemented and locally tested; development migration applied; user acceptance pending  | T03                                                                                  |
 | 5 / T05    | P2       | Build transport comparison                           | Backend exists; UI missing and live timing support partial                              | T02; R01 capability review; T04 if entered through centre comparison                 |
 | 6 / T06    | P1       | Build Parent/centre messaging                        | Backend exists; inbox and conversation UI missing                                       | Existing auth, ownership and approval rules; can move earlier than T04/T05 if agreed |
 | 7 / T07    | P1       | Build administrator account management               | Backend exists; Accounts UI and dedicated invitation onboarding missing                 | Review invitation/password-setup contract first                                      |
@@ -61,11 +61,11 @@ References: UC-08 and UC-04 extensions.
 - Add a context-backed Parent-account shortlist, results/details add-remove controls and saved-list screen over the existing APIs. The approved twenty-entry limit is account-wide; Shortlist ignores child/preferences and offers independent subject/day filters.
 - Accept when duplicate protection, the twenty-entry limit, subject/day filtering, historical source tags/deduplication, capacity messaging, empty/loading/retry states and removal work. Switching child/account or logging out must not expose stale private entries; server ownership remains authoritative.
 
-### T04 — Centre comparison
+### T04 — Lesson comparison
 
-References: UC-09.
+References: UC-09; [approved lesson comparison](LESSON_COMPARISON.md). The 18 October cycle also replaces T03 centre-only saves with specific lesson slots, preserving historical saves. Implementation includes the approved cart, multiple-child tags and child filters. Local and native checks pass and development migrations are applied; cart/tag Word and diagram reconciliation is complete at revision 3.6; user acceptance and broader D01 remain pending.
 
-- Add selection of 2–4 owned shortlist entries and a side-by-side comparison screen using the existing API.
+- Finish and verify selection of 2–4 owned active lesson entries of the same subject/year and the comparison screen using the new lesson API.
 - Accept when selection limits, refreshed current context, known-value highlights and unavailable fields are clear. Keep hourly/monthly units explicit; do not compare incompatible prices as equivalent or borrow another lesson's price.
 
 ### T05 — Transport comparison
@@ -163,4 +163,4 @@ Run proportional automated and browser checks within every cycle; V01–V04 do n
 
 ## Recommended next cycle
 
-T01, T02, T12 and T13 retain their documented verification limits. **T02 is accepted and closed (16 October 2026).** T03 Shortlist is accepted and closed with its final contract and documented verification limits. T04 centre comparison is the next feature to review under WORKFLOW; review its requirements and proposed behaviour before coding. Travel remains open as its own T05/R01 feature. Keep R01 and D01/D02 visible early; no later feature is authorised by this implementation.
+T01, T02, T12 and T13 retain their documented verification limits. **T02 is accepted and closed (16 October 2026).** T03 Shortlist is accepted and closed with its final contract and documented verification limits. The approved T04 lesson cycle is implemented and locally tested; the development migration is applied and native regression checks pass; user review remains open. Travel remains open as its own T05/R01 feature. Keep R01 and D01/D02 visible early; no later feature is authorised by this implementation.

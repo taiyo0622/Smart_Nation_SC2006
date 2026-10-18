@@ -53,7 +53,7 @@ export class ShortlistControl {
       added_at: Date;
       found_contexts: FoundUsingContext[];
     }>(
-      "SELECT e.centre_id,e.added_at,e.found_contexts FROM shortlist_entries e JOIN shortlists s ON s.shortlist_id=e.shortlist_id WHERE s.parent_id=$1 ORDER BY e.added_at,e.centre_id",
+      "SELECT e.centre_id,e.added_at,e.found_contexts FROM shortlist_entries e JOIN shortlists s ON s.shortlist_id=e.shortlist_id WHERE s.parent_id=$1 AND e.session_id IS NULL ORDER BY e.added_at,e.centre_id",
       [parentId],
     );
   }
@@ -149,7 +149,7 @@ export class ShortlistControl {
     snapshot?: FoundUsingSnapshot,
   ) {
     const [entry] = await db.rows<{ found_contexts: FoundUsingContext[] }>(
-      "SELECT found_contexts FROM shortlist_entries WHERE shortlist_id=$1 AND centre_id=$2",
+      "SELECT found_contexts FROM shortlist_entries WHERE shortlist_id=$1 AND centre_id=$2 AND session_id IS NULL",
       [shortlistId, centreId],
     );
     const foundContexts = entry?.found_contexts ?? [];
@@ -168,7 +168,7 @@ export class ShortlistControl {
     };
     const next = [...foundContexts, context];
     await db.rows(
-      "UPDATE shortlist_entries SET found_contexts=$3::jsonb WHERE shortlist_id=$1 AND centre_id=$2",
+      "UPDATE shortlist_entries SET found_contexts=$3::jsonb WHERE shortlist_id=$1 AND centre_id=$2 AND session_id IS NULL",
       [shortlistId, centreId, JSON.stringify(next)],
     );
     return { contextAdded: true, foundContexts: next };
@@ -203,11 +203,14 @@ export class ShortlistControl {
         "SHORTLIST_MISSING",
         "Parent shortlist is missing",
       );
-      const entries = await db.rows<{ centre_id: string }>(
-        "SELECT centre_id FROM shortlist_entries WHERE shortlist_id=$1",
+      const entries = await db.rows<{
+        centre_id: string;
+        session_id?: string | null;
+      }>(
+        "SELECT centre_id,session_id FROM shortlist_entries WHERE shortlist_id=$1",
         [shortlist.shortlist_id],
       );
-      if (entries.some((e) => e.centre_id === centreId))
+      if (entries.some((e) => e.centre_id === centreId && !e.session_id))
         return {
           added: false,
           alreadySaved: true,
@@ -272,7 +275,7 @@ export class ShortlistControl {
         "Parent shortlist is missing",
       );
       const [existing] = await db.rows<{ centre_id: string }>(
-        "SELECT e.centre_id FROM shortlist_entries e JOIN tuition_centres c ON c.centre_id=e.centre_id WHERE e.shortlist_id=$1 AND c.place_id=$2",
+        "SELECT e.centre_id FROM shortlist_entries e JOIN tuition_centres c ON c.centre_id=e.centre_id WHERE e.shortlist_id=$1 AND c.place_id=$2 AND e.session_id IS NULL",
         [shortlist.shortlist_id, placeId],
       );
       if (existing)
@@ -328,7 +331,7 @@ export class ShortlistControl {
         actor.account.account_id,
       );
       await db.rows(
-        "DELETE FROM shortlist_entries WHERE centre_id=$1 AND shortlist_id IN(SELECT shortlist_id FROM shortlists WHERE parent_id=$2)",
+        "DELETE FROM shortlist_entries WHERE centre_id=$1 AND session_id IS NULL AND shortlist_id IN(SELECT shortlist_id FROM shortlists WHERE parent_id=$2)",
         [centreId, parentId],
       );
     });

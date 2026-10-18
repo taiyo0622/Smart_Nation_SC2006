@@ -1,7 +1,7 @@
 import type { FoundUsingSnapshot } from "../../../src/domain/shortlistContext";
 import { Link } from "react-router-dom";
 import { label } from "../api";
-import { ShortlistToggle } from "./ShortlistToggle";
+
 import type {
   AvailabilitySlot,
   MatchResult,
@@ -23,7 +23,6 @@ export const unit = (value: "HOURLY" | "MONTHLY" | undefined) =>
 export function ResultCard({
   entry,
   preferences,
-  context,
 }: {
   entry: MatchResult;
   preferences: Preferences;
@@ -160,10 +159,9 @@ export function ResultCard({
         )}
       </dl>
       {entry.feeComments && <p>Fee notes: {entry.feeComments}</p>}
-      <ShortlistToggle
-        centreId={entry.centre.centre_id}
-        {...(context ? { context } : {})}
-      />
+      <Link className="button" to={`/centres/${entry.centre.centre_id}`}>
+        View lessons to save
+      </Link>
       <Link className="inline-button" to={`/centres/${entry.centre.centre_id}`}>
         View centre →
       </Link>

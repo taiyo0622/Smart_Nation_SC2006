@@ -1,5 +1,9 @@
 import { requireCondition } from "../domain/errors.js";
-import type { PlacesSnapshot, TuitionCentre } from "../domain/types.js";
+import type {
+  PlacesSnapshot,
+  TuitionCentre,
+  Session,
+} from "../domain/types.js";
 import type { CentreIdentityData, ProfileData } from "../domain/validation.js";
 import type { Database } from "./Database.js";
 
@@ -14,7 +18,7 @@ export class CentreRepository {
    */
   constructor(public readonly db: Database) {}
   private select = `SELECT c.*,c.levels_offered::text[] AS levels_offered,c.subjects_offered::text[] AS subjects_offered, (r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND r.centre_id=c.centre_id AND a.status='ACTIVE' AND a.role='TUITION_CENTRE') IS TRUE AS approved,
-    COALESCE((SELECT jsonb_agg(s ORDER BY s.day,s.start_time,s.session_id) FROM sessions s WHERE s.centre_id=c.centre_id),'[]'::jsonb) AS sessions
+    COALESCE((SELECT jsonb_agg(s ORDER BY s.day,s.start_time,s.session_id) FROM sessions s WHERE s.centre_id=c.centre_id AND s.is_active),'[]'::jsonb) AS sessions
     FROM tuition_centres c LEFT JOIN accounts a ON a.account_id=c.owner_account_id LEFT JOIN centre_registrations r ON r.registration_id=c.current_approved_registration_id`;
   /**
    * List only published centre projections.
@@ -104,10 +108,10 @@ export class CentreRepository {
   }
 
   /**
-   * Publish reviewed fields and replace the centre’s lesson sessions.
+   * Publish reviewed fields with stable Session IDs and retire omitted lessons.
    *
    * Update ownership, approved-registration linkage and offering data, then replace
-   * sessions on the same connection. The caller must hold locks and provide the
+   * active Sessions on the same connection; retain retired references. The caller must hold locks and provide the
    * transaction; an error must roll back both steps.
    */
   async publish(
@@ -140,20 +144,92 @@ export class CentreRepository {
         JSON.stringify(profile.offerings ?? []),
       ],
     );
-    await this.db.rows("DELETE FROM sessions WHERE centre_id=$1", [id]);
-    for (const session of profile.sessions)
-      await this.db.rows(
-        "INSERT INTO sessions(centre_id,day,start_time,end_time,subject,level,tutoring_type) VALUES($1,$2,$3,$4,$5,$6,$7)",
-        [
-          id,
-          session.day,
-          session.startTime,
-          session.endTime,
-          session.subject,
-          session.level,
-          session.tutoringType ?? null,
-        ],
-      );
+    const existing = await this.db.rows<Session>(
+      "SELECT * FROM sessions WHERE centre_id=$1 ORDER BY is_active DESC,session_id FOR UPDATE",
+      [id],
+    );
+    const key = (s: {
+      day: string;
+      subject: string;
+      level: string;
+      start: string;
+      end: string;
+      format?: string | null | undefined;
+    }) =>
+      JSON.stringify([
+        s.day,
+        s.subject,
+        s.level,
+        s.start.slice(0, 5),
+        s.end.slice(0, 5),
+        s.format ?? null,
+      ]);
+    const used = new Set<string>();
+    for (const input of profile.sessions) {
+      if (input.sessionId)
+        requireCondition(
+          existing.some((s) => s.session_id === input.sessionId) &&
+            !used.has(input.sessionId),
+          409,
+          "SESSION_OWNERSHIP",
+          "Lesson identity is invalid, repeated or belongs to another centre",
+        );
+      if (input.sessionId) used.add(input.sessionId);
+    }
+    const reserved = new Set(used);
+    used.clear();
+    // Release active natural keys first so two explicit lesson edits can swap slots.
+    await this.db.rows(
+      "UPDATE sessions SET is_active=false WHERE centre_id=$1",
+      [id],
+    );
+    for (const input of profile.sessions) {
+      const current = input.sessionId
+        ? existing.find((s) => s.session_id === input.sessionId)
+        : existing.find(
+            (s) =>
+              !used.has(s.session_id) &&
+              !reserved.has(s.session_id) &&
+              key({
+                ...s,
+                start: s.start_time,
+                end: s.end_time,
+                format: s.tutoring_type,
+              }) ===
+                key({
+                  ...input,
+                  start: input.startTime,
+                  end: input.endTime,
+                  format: input.tutoringType,
+                }),
+          );
+      const values = [
+        id,
+        input.day,
+        input.startTime,
+        input.endTime,
+        input.subject,
+        input.level,
+        input.tutoringType ?? null,
+      ];
+      if (current) {
+        requireCondition(
+          !used.has(current.session_id),
+          409,
+          "SESSION_OWNERSHIP",
+          "Lesson identity is repeated",
+        );
+        used.add(current.session_id);
+        await this.db.rows(
+          "UPDATE sessions SET day=$2,start_time=$3,end_time=$4,subject=$5,level=$6,tutoring_type=$7,is_active=true WHERE centre_id=$1 AND session_id=$8",
+          [...values, current.session_id],
+        );
+      } else
+        await this.db.rows(
+          "INSERT INTO sessions(centre_id,day,start_time,end_time,subject,level,tutoring_type) VALUES($1,$2,$3,$4,$5,$6,$7)",
+          values,
+        );
+    }
   }
 
   /** Apply reviewed identity/ownership without touching lessons or visibility.

@@ -21,6 +21,8 @@ SYSTEM_ADMIN is an administrative stakeholder, not a blanket bypass of parent/ce
 
 Role changes through account administration invalidate earlier access tokens. Sign in again after a role change. Do not assign privileges using user-editable metadata or expose Supabase secret/service-role keys to the browser.
 
+Expired token-specific logout records may be pruned from `revoked_access_tokens` only when `expires_at <= now()`. Authentication rejects expired tokens before checking revocation, so these rows no longer affect access. Retain unexpired revocations, account-wide revocation timestamps and audit history. This housekeeping requires no schema migration.
+
 The React frontend signs in through the Supabase SDK and attaches its provider bearer token to protected API requests. Local onboarding verifies that bearer before assigning a permitted public role. The retired `/login` cookie endpoints are removed, and cookies are not accepted as API authentication.
 
 Verification: `make check` covers provider signature/issuer/audience checks, OIDC state safety, removal of the old cookie routes, frontend context/session handling and domain rules. `make test-db` runs real-SQL ownership and approval scenarios, missing/invalid/wrong-role checks for every protected stakeholder route, current-role lookup, role-change revocation, inactive accounts and expiry. All database test fixtures and writes are rolled back.

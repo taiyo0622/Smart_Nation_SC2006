@@ -39,7 +39,7 @@ function setup() {
       }
       if (sql.startsWith("SELECT e.centre_id"))
         return [...list(first).values()];
-      if (sql.startsWith("SELECT centre_id FROM shortlist_entries"))
+      if (sql.startsWith("SELECT centre_id,session_id FROM shortlist_entries"))
         return [...list(first).values()];
       if (sql.startsWith("SELECT found_contexts"))
         return list(first).has(second) ? [list(first).get(second)] : [];

@@ -427,7 +427,9 @@ function CentreStateProvider({ children }: CentreProviderProps) {
       );
       return;
     }
-    const saved = published ? null : centre?.profile_data;
+    const saved = published
+      ? lessonProjection(centre?.profile_data ?? {})
+      : centre?.profile_data;
     const source: Partial<ProfileData> = centre
       ? {
           ...(centre.place_id ? { placeId: centre.place_id } : {}),
@@ -477,6 +479,7 @@ function CentreStateProvider({ children }: CentreProviderProps) {
           ...(centre.sessions.length
             ? {
                 sessions: centre.sessions.map((s) => ({
+                  sessionId: s.session_id,
                   day: s.day,
                   startTime: s.start_time.slice(0, 5),
                   endTime: s.end_time.slice(0, 5),
@@ -487,6 +490,27 @@ function CentreStateProvider({ children }: CentreProviderProps) {
               }
             : {}),
           ...saved,
+          ...(saved?.sessions
+            ? {
+                sessions: saved.sessions.map((s) => {
+                  const original = centre.sessions.find(
+                    (p) =>
+                      s.sessionId === p.session_id ||
+                      (!s.sessionId &&
+                        s.day === p.day &&
+                        s.subject === p.subject &&
+                        s.level === p.level &&
+                        s.startTime === p.start_time.slice(0, 5) &&
+                        s.endTime === p.end_time.slice(0, 5) &&
+                        (s.tutoringType ?? null) === (p.tutoring_type ?? null)),
+                  );
+                  return {
+                    ...s,
+                    ...(original ? { sessionId: original.session_id } : {}),
+                  };
+                }),
+              }
+            : {}),
         }
       : {};
     // Registration loads details only. Lesson management always uses approved live
@@ -496,7 +520,6 @@ function CentreStateProvider({ children }: CentreProviderProps) {
       ? {
           ...identity,
           ...lessonProjection(source),
-          ...lessonProjection(centre?.profile_data ?? {}),
         }
       : identity;
     setId(id);
@@ -618,11 +641,33 @@ function CentreStateProvider({ children }: CentreProviderProps) {
     const current = epoch.current;
     try {
       if (publish) {
-        await api.request(
+        const published = await api.request<TuitionCentre>(
           `/workspace/${centreId}/profile`,
           { method: "PUT", body: JSON.stringify(parsed.data) },
           true,
         );
+        if (current !== epoch.current) return;
+        // A newly published slot now has a stable server identity. Keep it in the
+        // working buffer so the next timetable edit updates the same saved lesson.
+        if (published.sessions)
+          setDraft((previous) => ({
+            ...previous,
+            sessions:
+              previous.sessions?.map((s) => {
+                const saved = published.sessions.find(
+                  (p) =>
+                    p.session_id === s.sessionId ||
+                    (!s.sessionId &&
+                      p.day === s.day &&
+                      p.subject === s.subject &&
+                      p.level === s.level &&
+                      p.start_time.slice(0, 5) === s.startTime &&
+                      p.end_time.slice(0, 5) === s.endTime &&
+                      (p.tutoring_type ?? null) === (s.tutoringType ?? null)),
+                );
+                return saved ? { ...s, sessionId: saved.session_id } : s;
+              }) ?? [],
+          }));
       } else if (lessonMode) {
         await api.request(
           `/workspace/${centreId}/lessons/draft`,

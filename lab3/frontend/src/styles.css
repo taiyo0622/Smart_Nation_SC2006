@@ -1,3 +1,4 @@
+@import url("./styles.lesson-cart.css");
 @import url("./styles.forms.css");
 
 :root {
@@ -769,4 +770,47 @@ th {
 .shortlist-note {
   flex-basis: 100%;
   min-width: 0;
+}
+
+.shortlist-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+.shortlist-toolbar label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 9rem;
+}
+.lesson-comparison {
+  max-width: 100%;
+}
+.lesson-comparison th,
+.lesson-comparison td {
+  min-width: 12rem;
+  vertical-align: top;
+  white-space: normal;
+}
+.lesson-comparison th:first-child {
+  min-width: 8rem;
+}
+.shortlist-grid label {
+  overflow-wrap: anywhere;
+}
+.lesson-selection {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.lesson-selection input[type="checkbox"] {
+  flex: 0 0 1rem;
+  width: 1rem;
+  height: 1rem;
+  min-height: 1rem;
+  padding: 0;
+  margin: 0.15rem 0 0;
 }

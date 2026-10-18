@@ -1,230 +1,222 @@
-import { FoundUsingTags } from "../components/FoundUsingTags";
-import { useEffect } from "react";
+import { ChildLessonFilter, LessonChildTags } from "../components/LessonCart";
 import { Link } from "react-router-dom";
-import { useShortlist } from "../contexts/ShortlistContext";
-import {
-  ShortlistStatus,
-  ShortlistToggle,
-} from "../components/ShortlistToggle";
-import { EmptyState, Notice, PageHeading } from "../components/ui";
-import { lowestHourlyRate } from "../../../src/domain/pricing";
-import { SHORTLIST_LIMIT } from "../../../src/domain/shortlist";
+import { useLessonShortlist } from "../contexts/LessonShortlistContext";
+import { FoundUsingTags } from "../components/FoundUsingTags";
+import { Notice, PageHeading, EmptyState } from "../components/ui";
 import { label } from "../api";
-
-/** A Parent's manually saved collection, independent of child/search preferences. */
 export function ShortlistPage() {
-  const {
-    entries,
-    visibleEntries,
-    loaded,
-    loading,
-    busy,
-    reload,
-    subjectFilter,
-    dayFilter,
-    setSubjectFilter,
-    setDayFilter,
-    clearFilters,
-    subjectOptions,
-    dayOptions,
-  } = useShortlist();
-  useEffect(() => {
-    void reload();
-  }, [reload]);
-  const filtering = !!(subjectFilter || dayFilter);
+  const s = useLessonShortlist(),
+    filtering = !!(s.childFilter || s.subject || s.year || s.day);
   return (
     <>
       <PageHeading
-        eyebrow="Keep your options close"
-        title="Your shortlist"
-        description={`Up to ${SHORTLIST_LIMIT} saved centres, shared across your Parent account. Explore any subject or lesson day.`}
+        eyebrow="Keep your lesson options close"
+        title="Your saved lessons"
+        description="Up to 20 items shared across your Parent account. Discover a centre, then save its specific lesson slots."
         action={
           <button
             className="button"
-            disabled={loading || busy}
-            onClick={() => void reload()}
+            disabled={s.loading || s.busy}
+            onClick={() => void s.reload()}
           >
-            Refresh shortlist
+            Refresh saved lessons
           </button>
         }
       />
-      <ShortlistStatus />
-      {loaded && (
-        <p className="shortlist-count">
-          {entries.length}/{SHORTLIST_LIMIT} centres saved
-        </p>
-      )}
-      {loaded && entries.length >= SHORTLIST_LIMIT && (
-        <Notice>
-          Your shortlist is full. Remove a saved centre before adding another.
+      {s.error && (
+        <Notice kind="error">
+          {s.error} <button onClick={() => void s.reload()}>Retry</button>
         </Notice>
       )}
-      {loading && <p role="status">Loading saved centres…</p>}
-      {!loading && loaded && (
+      {s.actionError && <Notice kind="error">{s.actionError}</Notice>}
+      {s.message && <Notice>{s.message}</Notice>}
+      {s.loading && <p role="status">Loading saved lessons…</p>}
+      {s.loaded && (
         <>
-          {entries.length === 0 ? (
-            <EmptyState title="Start your shortlist">
-              <Link to="/">Find centres on the map</Link> or{" "}
-              <Link to="/results">review your matches</Link>, then save centres
-              you want to revisit.
+          <p>{s.entries.length}/20 items saved</p>
+          {s.entries.length >= 20 && (
+            <Notice>
+              Your shortlist is full. Remove an item or choose a lesson for a
+              centre-only save.
+            </Notice>
+          )}
+          <div className="panel shortlist-toolbar">
+            <ChildLessonFilter />
+            <label>
+              Subject
+              <select
+                value={s.subject}
+                onChange={(e) => s.setSubject(e.target.value)}
+              >
+                <option value="">All subjects</option>
+                {s.subjects.map((v) => (
+                  <option key={v} value={v}>
+                    {label(v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Academic year
+              <select
+                value={s.year}
+                onChange={(e) => s.setYear(e.target.value)}
+              >
+                <option value="">All years</option>
+                {s.years.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Lesson day
+              <select value={s.day} onChange={(e) => s.setDay(e.target.value)}>
+                <option value="">All days</option>
+                {s.lessonDays.map((v) => (
+                  <option key={v} value={v}>
+                    {label(v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {filtering && (
+              <button className="button" onClick={s.clearFilters}>
+                Clear filters
+              </button>
+            )}
+          </div>
+          <div className="lesson-comparison-actions">
+            <p>
+              {s.selected.length}/4 selected · Select 2–4 lessons of the same
+              subject and year.
+            </p>
+            <div>
+              {s.selected.length >= 2 && (
+                <Link className="button primary" to="/shortlist/compare">
+                  Compare lessons ({s.selected.length})
+                </Link>
+              )}
+              {!!s.selected.length && (
+                <button className="button" onClick={s.clearSelection}>
+                  Clear selection
+                </button>
+              )}
+            </div>
+          </div>
+          {!s.entries.length ? (
+            <EmptyState title="No saved lessons yet">
+              <Link to="/">Explore centres</Link> and open a centre to choose
+              its lessons.
+            </EmptyState>
+          ) : !s.visibleEntries.length ? (
+            <EmptyState title="No lessons match these filters">
+              <button className="button" onClick={s.clearFilters}>
+                Clear filters
+              </button>
             </EmptyState>
           ) : (
-            <>
-              <section className="panel" aria-label="Filter saved centres">
-                <div className="field-pair">
-                  <label>
-                    Subject
-                    <select
-                      value={subjectFilter}
-                      onChange={(event) => setSubjectFilter(event.target.value)}
-                    >
-                      <option value="">All subjects</option>
-                      {subjectOptions.map((subject) => (
-                        <option key={subject} value={subject}>
-                          {label(subject)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Lesson day
-                    <select
-                      value={dayFilter}
-                      onChange={(event) => setDayFilter(event.target.value)}
-                    >
-                      <option value="">All days</option>
-                      {dayOptions.map((day) => (
-                        <option key={day} value={day}>
-                          {label(day)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                {filtering && (
-                  <button className="button" onClick={clearFilters}>
-                    Clear filters
-                  </button>
-                )}
-                <p role="status">
-                  Showing {visibleEntries.length} of {entries.length} saved
-                  centres
-                </p>
-              </section>
-              {!visibleEntries.length ? (
-                <EmptyState title="No saved centres fit these filters">
-                  <button className="inline-button" onClick={clearFilters}>
-                    Show all saved centres
-                  </button>{" "}
-                  to explore your full shortlist.
-                </EmptyState>
-              ) : (
-                <div className="results-grid shortlist-grid">
-                  {visibleEntries.map((entry) => {
-                    const centre = entry.centre;
-                    const rate = centre ? lowestHourlyRate(centre) : null;
-                    const subjects = centre
-                      ? [
-                          ...new Set([
-                            ...centre.subjects_offered,
-                            ...(centre.offerings ?? []).map(
-                              (value) => value.subject,
-                            ),
-                            ...centre.sessions.map((value) => value.subject),
-                          ]),
-                        ]
-                      : [];
-                    const days = centre
-                      ? [
-                          ...new Set(
-                            centre.sessions.map((session) => session.day),
-                          ),
-                        ]
-                      : [];
-                    return (
-                      <article
-                        className="panel matching-card"
-                        key={entry.centreId}
-                      >
-                        <span
-                          className={`badge ${centre?.approved ? "approved" : "neutral"}`}
-                        >
-                          {centre
-                            ? centre.approved
-                              ? "Approved centre"
-                              : "Not platform-approved"
-                            : entry.pendingDetails
-                              ? "Saved · details pending"
-                              : "Unavailable centre"}
-                        </span>
+            <div className="results-grid shortlist-grid">
+              {s.visibleEntries.map((e) => {
+                const l = e.lesson ?? e.savedLesson;
+                return (
+                  <article className="panel matching-card" key={e.entryId}>
+                    <span className="badge neutral">
+                      {e.kind === "CENTRE"
+                        ? "Centre-only save — choose a lesson"
+                        : e.unavailable
+                          ? "Lesson no longer offered"
+                          : e.changed
+                            ? "Lesson changed since saving"
+                            : "Saved lesson"}
+                    </span>
+                    <h2>
+                      {e.centre?.name ?? l?.centreName ?? "Unavailable centre"}
+                    </h2>
+                    {l && (
+                      <>
                         <h3>
-                          {centre?.name ??
-                            (entry.pendingDetails
-                              ? "Saved centre"
-                              : "This centre is no longer publicly available")}
+                          {label(l.subject)} · {l.level} ·{" "}
+                          {l.tutoringType
+                            ? label(l.tutoringType)
+                            : "Format unavailable"}
                         </h3>
-                        <FoundUsingTags contexts={entry.foundContexts ?? []} />
-                        {centre ? (
-                          <>
-                            <p>{centre.address}</p>
-                            <dl className="matching-facts">
-                              <div>
-                                <dt>Published fees</dt>
-                                <dd>
-                                  {rate !== null
-                                    ? `From S$${rate}/hour`
-                                    : centre.fee_per_month != null
-                                      ? `S$${centre.fee_per_month}/month (legacy)`
-                                      : "Fee unavailable"}
-                                </dd>
-                              </div>
-                              <div>
-                                <dt>Subjects</dt>
-                                <dd>
-                                  {subjects.length
-                                    ? subjects.map(label).join(" · ")
-                                    : "Unavailable"}
-                                </dd>
-                              </div>
-                              <div>
-                                <dt>Academic years</dt>
-                                <dd>
-                                  {centre.levels_offered.join(" · ") ||
-                                    "Unavailable"}
-                                </dd>
-                              </div>
-                              <div>
-                                <dt>Lesson days</dt>
-                                <dd>
-                                  {days.length
-                                    ? days.map(label).join(" · ")
-                                    : "No published timetable"}
-                                </dd>
-                              </div>
-                            </dl>
-                          </>
-                        ) : (
-                          <p>
-                            {entry.pendingDetails
-                              ? "Your save succeeded. Refresh to load centre details."
-                              : `It still counts towards your ${SHORTLIST_LIMIT} saved entries. Remove it to free a space.`}
-                          </p>
-                        )}
-                        <ShortlistToggle centreId={entry.centreId} />
-                        {centre && (
-                          <Link
-                            className="inline-button"
-                            to={`/centres/${entry.centreId}`}
-                          >
-                            View centre →
-                          </Link>
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </>
+                        <p>
+                          {label(l.day)} · {l.startTime}–{l.endTime}
+                        </p>
+                        <p>
+                          {l.fee === null
+                            ? "Fee unavailable"
+                            : `S$${l.fee}/${l.feeUnit === "HOURLY" ? "hour" : "month (legacy)"}`}
+                        </p>
+                      </>
+                    )}
+                    {e.unavailable && (
+                      <p>
+                        Saved details are historical. This item still counts
+                        toward your limit.
+                      </p>
+                    )}
+                    {e.changed && e.savedLesson && (
+                      <details>
+                        <summary>Details when saved</summary>
+                        <p>
+                          {e.savedLesson.centreName} ·{" "}
+                          {label(e.savedLesson.subject)} · {e.savedLesson.level}{" "}
+                          ·{" "}
+                          {e.savedLesson.tutoringType
+                            ? label(e.savedLesson.tutoringType)
+                            : "Format unavailable"}
+                        </p>
+                        <p>
+                          {label(e.savedLesson.day)} {e.savedLesson.startTime}–
+                          {e.savedLesson.endTime} ·{" "}
+                          {e.savedLesson.fee === null
+                            ? "Fee unavailable"
+                            : `S$${e.savedLesson.fee}/${e.savedLesson.feeUnit === "HOURLY" ? "hour" : "month"}`}
+                        </p>
+                      </details>
+                    )}
+                    {e.kind === "LESSON" && !e.unavailable && (
+                      <label className="lesson-selection">
+                        <input
+                          type="checkbox"
+                          checked={s.selected.includes(e.entryId)}
+                          disabled={s.busy || s.loading}
+                          onChange={() => s.select(e.entryId)}
+                        />{" "}
+                        Select {label(l!.subject)} {l!.level}, {label(l!.day)}{" "}
+                        {l!.startTime} for comparison
+                      </label>
+                    )}
+                    <LessonChildTags entryId={e.entryId} />
+                    <FoundUsingTags contexts={e.foundContexts} />
+                    <div className="shortlist-actions">
+                      <button
+                        className="button"
+                        disabled={s.busy || s.loading}
+                        onClick={() => void s.remove(e.entryId)}
+                      >
+                        Remove saved item
+                      </button>
+                      {e.centre && (
+                        <Link
+                          className="button"
+                          to={`/centres/${e.centreId}`}
+                          onClick={() => {
+                            if (e.kind === "CENTRE")
+                              s.beginConversion(e.entryId);
+                          }}
+                        >
+                          {e.kind === "CENTRE"
+                            ? "Choose a lesson"
+                            : "View centre lessons"}
+                        </Link>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           )}
         </>
       )}

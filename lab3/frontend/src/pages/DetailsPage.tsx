@@ -6,10 +6,10 @@ import { Notice, PageHeading } from "../components/ui";
 import { label } from "../api";
 import type { CentreDetails, PlacesSnapshot } from "../types";
 import {
-  ShortlistStatus,
-  ShortlistToggle,
-} from "../components/ShortlistToggle";
-import { lowestHourlyRate } from "../../../src/domain/pricing";
+  LessonSaveButton,
+  LessonShortlistStatus,
+} from "../components/LessonSaveButton";
+import { sessionOffering, lowestHourlyRate } from "../../../src/domain/pricing";
 
 /** Screen 02 public details; do not invent fee/curriculum/approval for provider-only places. */
 export function DetailsPage() {
@@ -50,7 +50,7 @@ export function DetailsPage() {
     snapshot = details?.snapshot ?? place;
   return (
     <>
-      <ShortlistStatus />
+      <LessonShortlistStatus />
       <Link className="back-link" to="/">
         <ArrowLeft size={16} />
         Back to the map
@@ -145,6 +145,8 @@ export function DetailsPage() {
                         <th>Level</th>
                         <th>Day</th>
                         <th>Time</th>
+                        <th>Format / fee</th>
+                        <th>Save lesson</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -155,6 +157,26 @@ export function DetailsPage() {
                           <td>{label(session.day)}</td>
                           <td>
                             {session.start_time}–{session.end_time}
+                          </td>
+                          <td>
+                            {session.tutoring_type
+                              ? label(session.tutoring_type)
+                              : "Format unavailable"}
+                            <br />
+                            {sessionOffering(centre, session)?.hourlyRate !=
+                            null
+                              ? `S$${sessionOffering(centre, session)!.hourlyRate}/hour`
+                              : !centre.offerings?.length &&
+                                  centre.fee_per_month != null
+                                ? `S$${centre.fee_per_month}/month (legacy)`
+                                : "Fee unavailable"}
+                          </td>
+                          <td>
+                            <LessonSaveButton
+                              summary={`${centre.name} · ${label(session.subject)} · ${session.level} · ${label(session.day)} ${session.start_time.slice(0, 5)}–${session.end_time.slice(0, 5)}`}
+                              centreId={centre.centre_id}
+                              sessionId={session.session_id}
+                            />
                           </td>
                         </tr>
                       ))}
@@ -168,17 +190,11 @@ export function DetailsPage() {
             <aside className="panel">
               <MapPin size={26} />
               <h2>Plan your next step</h2>
-              {centre ? (
-                <ShortlistToggle
-                  centreId={centre.centre_id}
-                  context={{ source: "DETAILS" }}
-                />
-              ) : placeId ? (
-                <ShortlistToggle
-                  placeId={placeId}
-                  context={{ source: "DETAILS" }}
-                />
-              ) : null}
+              <p>
+                Choose a published lesson slot above to save it. Centre-only
+                provider listings need published lessons before they can be
+                saved.
+              </p>
               {centre &&
                 !centre.approved &&
                 account?.role === "TUITION_CENTRE" && (

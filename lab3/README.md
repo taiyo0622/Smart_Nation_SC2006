@@ -10,7 +10,7 @@ All 29 Lab 2 documents and supporting files have Lab 3 copies, preserving both o
 
 Prisma ORM 6.12 manages the PostgreSQL schema and migration history. The Express runtime continues to use `pg` directly, keeping database access explicit.
 
-The ten HTTP boundary classes map to the Lab 2 boundary responsibility catalogue and call ten named use-case control classes. Start with [the API guide](docs/API.md) for requests/authentication and [the architecture and traceability guide](docs/ARCHITECTURE.md) for class responsibilities, sequences and Lab 3 requirements.
+The HTTP boundary classes map to the boundary responsibility catalogue and delegate to use-case controls, including the separate lesson-shortlist control and retained centre-based compatibility APIs. Start with [the API guide](docs/API.md) for requests/authentication and [the architecture and traceability guide](docs/ARCHITECTURE.md) for class responsibilities, sequences and Lab 3 requirements.
 
 The [stakeholder access policy](docs/AUTHORIZATION.md) maps parent, centre and administrator permissions to endpoint families. Access tokens identify the user; current database roles, status, revocation and ownership govern protected requests.
 
@@ -19,6 +19,8 @@ See the [directory guide](docs/DIRECTORY_GUIDE.md) for folder definitions, repos
 The [centre registration guide](docs/CENTRE_REGISTRATION.md) covers private drafts, administrator review, decisions, publication and approved-profile edits. Centre and administrator views are available at `/app/workspace` after sign-in.
 
 The latest [hourly-offerings refinement](docs/HOURLY_OFFERINGS.md) adds OneMap address/region autofill and subject-level Group/Individual hourly fees, preserving old monthly data without automatic conversion.
+
+The lesson shortlist/comparison is implemented. **Apply the required lesson migration before running this updated code against a database**; it was applied to the configured Supabase development database on 18 October 2026. See the prominent warning in [WORKFLOW.md](../WORKFLOW.md) and [current verification](docs/SHORTLIST.md#verification-status).
 
 ## Prerequisites
 

@@ -195,6 +195,7 @@ model ChildProfile {
   subjects Subject[]
 
   parent      Parent             @relation(fields: [parentId], references: [parentId], onDelete: Restrict)
+  shortlistTags ShortlistEntryChild[]
   preferences SearchPreferences?
 
   @@index([parentId], map: "child_profiles_parent_id_idx")
@@ -285,10 +286,14 @@ model Session {
   subject   Subject
   level     Level
   tutoringType String? @map("tutoring_type") @db.VarChar(16)
+  isActive Boolean @default(true) @map("is_active")
 
   centre TuitionCentre @relation(fields: [centreId], references: [centreId], onDelete: Restrict)
 
-  @@unique([centreId, day, startTime, endTime, subject, level, tutoringType], map: "sessions_offering_key")
+  shortlistEntries ShortlistEntry[]
+
+  @@unique([sessionId, centreId], map: "sessions_id_centre_key")
+  // Active natural-key uniqueness is a partial SQL index in the lesson-shortlist migration.
   @@index([centreId, subject, level], map: "sessions_centre_subject_level_idx")
   @@map("sessions")
 }
@@ -350,6 +355,9 @@ model Shortlist {
 }
 
 model ShortlistEntry {
+  entryId String @id @default(dbgenerated("gen_random_uuid()")) @map("entry_id") @db.Uuid
+  sessionId String? @map("session_id") @db.Uuid
+  lessonSnapshot Json? @map("lesson_snapshot") @db.JsonB
   shortlistId   String   @map("shortlist_id") @db.Uuid
   centreId      String   @map("centre_id") @db.Uuid
   addedAt       DateTime @default(now()) @map("added_at") @db.Timestamptz(6)
@@ -358,7 +366,12 @@ model ShortlistEntry {
   shortlist Shortlist     @relation(fields: [shortlistId], references: [shortlistId], onDelete: Cascade)
   centre    TuitionCentre @relation(fields: [centreId], references: [centreId], onDelete: Restrict)
 
-  @@id([shortlistId, centreId])
+  childTags ShortlistEntryChild[]
+  session Session? @relation(fields: [sessionId, centreId], references: [sessionId, centreId], onDelete: Restrict)
+
+  @@unique([shortlistId, sessionId], map: "shortlist_entries_lesson_key")
+  // Legacy centre-only uniqueness is a partial SQL index.
+  @@index([sessionId, centreId], map: "shortlist_entries_session_centre_idx")
   @@index([centreId], map: "shortlist_entries_centre_id_idx")
   @@map("shortlist_entries")
 }
@@ -421,4 +434,15 @@ model RevokedAccessToken {
 
   @@index([expiresAt])
   @@map("revoked_access_tokens")
+}
+
+model ShortlistEntryChild {
+  entryId String @map("entry_id") @db.Uuid
+  childId String @map("child_id") @db.Uuid
+  entry ShortlistEntry @relation(fields: [entryId], references: [entryId], onDelete: Cascade)
+  child ChildProfile @relation(fields: [childId], references: [childId], onDelete: Cascade)
+
+  @@id([entryId, childId])
+  @@index([childId], map: "shortlist_entry_children_child_idx")
+  @@map("shortlist_entry_children")
 }

@@ -479,6 +479,67 @@ async function openImport() {
 }
 
 describe("Approved centre management revision 3.3", () => {
+  it("retains published Session IDs when reopening an older lesson draft without IDs", async () => {
+    const sessionId = "11111111-1111-4111-8111-111111111111";
+    const published = {
+      ...centre(true),
+      is_public: true,
+      sessions: [
+        {
+          session_id: sessionId,
+          centre_id: "centre-one",
+          day: "MONDAY",
+          start_time: "16:00:00",
+          end_time: "17:00:00",
+          subject: "MATHEMATICS",
+          level: "P3",
+          tutoring_type: "GROUP",
+        },
+      ],
+    };
+    workspace.centres = [published];
+    workspace.registrations = [registration("APPROVED")];
+    mount(false, "/workspace/lessons?centre=centre-one");
+    await loaded();
+    await waitFor(() => expect(state.lessonMode).toBe(true));
+    expect(state.draft.sessions?.[0]?.sessionId).toBe(sessionId);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit Mathematics P3 Group" }),
+    );
+    fireEvent.change(screen.getByLabelText("Start time"), {
+      target: { value: "15:30" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save lesson" }));
+    expect(state.draft.sessions?.[0]?.sessionId).toBe(sessionId);
+    expect(state.draft.sessions?.[0]?.startTime).toBe("15:30");
+  });
+  it("keeps server-assigned Session IDs in the buffer immediately after publication", async () => {
+    await mountLessons(profile);
+    const baseline = auth.api.request.getMockImplementation()!;
+    auth.api.request.mockImplementation(async (...args: unknown[]) =>
+      String(args[0]).endsWith("/profile")
+        ? {
+            ...centre(true),
+            sessions: [
+              {
+                session_id: "11111111-1111-4111-8111-111111111111",
+                centre_id: "centre-one",
+                day: "MONDAY",
+                start_time: "16:00:00",
+                end_time: "17:00:00",
+                subject: "MATHEMATICS",
+                level: "P3",
+                tutoring_type: "GROUP",
+              },
+            ],
+          }
+        : baseline(...args),
+    );
+    await act(async () => state.save(false, true));
+    expect(state.draft.sessions?.[0]?.sessionId).toBe(
+      "11111111-1111-4111-8111-111111111111",
+    );
+  });
   it("imports into an empty centre and saves only private lesson keys", async () => {
     await mountLessons({});
     workspace.centres.push(importSource());

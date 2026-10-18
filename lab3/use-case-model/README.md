@@ -8,7 +8,7 @@ The descriptions' Appendix A embeds the same diagram.
 
 | File | What it is |
 |---|---|
-| [Complete_Use_Case_Diagram.pdf](Complete_Use_Case_Diagram.pdf) | The complete use case diagram (UC-01 – UC-16, UC-07a, UC-07b), revision 3.4. |
+| [Complete_Use_Case_Diagram.pdf](Complete_Use_Case_Diagram.pdf) | The complete use case diagram (UC-01 – UC-16, UC-07a, UC-07b), revision 3.6. |
 | [Complete_Use_Case_Diagram.png](Complete_Use_Case_Diagram.png) | PNG export of the same diagram. |
 | [Complete_Use_Case_Diagram.excalidraw](Complete_Use_Case_Diagram.excalidraw) | Editable master. |
 | [Use_Case_Descriptions.pdf](Use_Case_Descriptions.pdf) | One description per use case, in the course template (Lec 4 slide 17). |
@@ -16,6 +16,10 @@ The descriptions' Appendix A embeds the same diagram.
 
 Related documents stay where they were: the SRS and Data Dictionary in [`../completed-documents-ver-2/`](../completed-documents-ver-2/README.md), and the design model in [`../design-model/`](../design-model/README.md).
 The Lab 2 versions are in `../../lab2/completed-documents-ver-2/`, and the old Lab 2 render is `../completed-documents-ver-2/diagram-renders-v2/Complete_Use_Case_Diagram.png`.
+
+## Merged lesson revision
+
+Revision 3.6 uses the reviewed revision 3.4 diagram and descriptions as its base. Reviewed actors, provider links, registration flows and explicit extension points remain. UC-08 queues published lessons in a provider-owned cart, reviews optional notes/multiple-child tags and confirms one atomic batch under the twenty-item shared limit; UC-09 compares 2–4 owned active lessons of the same subject/year, with child filters over visible columns that retain selection, without applying child preferences or automatic matching/travel. The two former UC-09 includes of UC-07a/UC-07b are removed consistently from the graph and descriptions. UC-13 remains a separate optional, deferred travel action. Existing centre-only saves are preserved until explicit conversion. Current implementation, migration and acceptance evidence are recorded in the feature guides.
 
 ## Regenerating
 

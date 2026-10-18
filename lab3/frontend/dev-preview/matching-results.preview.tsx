@@ -1,3 +1,6 @@
+import { LessonCart } from "../src/components/LessonCart";
+import { LessonPreviewApi } from "./lesson-shortlist.fixture";
+import { LessonShortlistProvider } from "../src/contexts/LessonShortlistContext";
 import {
   foundUsingKey,
   type FoundUsingSnapshot,
@@ -5,7 +8,7 @@ import {
 import { DetailsPage } from "../src/pages/DetailsPage";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
-import { ApiClient, ApiError } from "../src/api";
+import { ApiError } from "../src/api";
 import { AuthPreviewContext } from "../src/contexts/AuthContext";
 import { ChildProvider } from "../src/contexts/ChildContext";
 import { DiscoveryProvider } from "../src/contexts/DiscoveryContext";
@@ -107,8 +110,14 @@ if (scenario.startsWith("shortlist")) {
 }
 let failedLoad = scenario === "shortlist-error";
 /** Dev-only transport: every request terminates here, without authentication or writes. */
-class SyntheticApi extends ApiClient {
+class SyntheticApi extends LessonPreviewApi {
   override async request<T>(path: string, options?: RequestInit): Promise<T> {
+    if (
+      path.startsWith("/shortlist/lessons") ||
+      path.startsWith("/shortlist/entries/") ||
+      path === "/shortlist/compare-lessons"
+    )
+      return super.request<T>(path, options);
     if (path.startsWith("/shortlist")) {
       if (failedLoad) {
         failedLoad = false;
@@ -203,7 +212,10 @@ class SyntheticApi extends ApiClient {
     throw new Error(`Synthetic preview does not support ${path}`);
   }
 }
-const api = new SyntheticApi(null);
+const api = new SyntheticApi(
+  [...response.matches, ...response.nonMatches].map((e) => e.centre),
+  scenario,
+);
 createRoot(document.getElementById("root")!).render(
   <AuthPreviewContext.Provider
     value={{
@@ -242,21 +254,25 @@ createRoot(document.getElementById("root")!).render(
         <ChildProvider>
           <PreferenceProvider>
             <ShortlistProvider>
-              <main className="main-container">
-                <p>
-                  Synthetic UI preview · no account, provider or database access
-                </p>
-                <nav>
-                  <Link to="/results">Results</Link> ·{" "}
-                  <Link to="/shortlist">Shortlist</Link>
-                </nav>
-                <Routes>
-                  <Route path="/centres/:id" element={<DetailsPage />} />
-                  <Route path="/shortlist" element={<ShortlistPage />} />
-                  <Route path="/results" element={<ResultsPage />} />
-                  <Route path="/preferences" element={<PreferencesPage />} />
-                </Routes>
-              </main>
+              <LessonShortlistProvider>
+                <main className="main-container">
+                  <p>
+                    Synthetic UI preview · no account, provider or database
+                    access
+                  </p>
+                  <nav>
+                    <Link to="/results">Results</Link> ·{" "}
+                    <Link to="/shortlist">Shortlist</Link>
+                  </nav>
+                  <Routes>
+                    <Route path="/centres/:id" element={<DetailsPage />} />
+                    <Route path="/shortlist" element={<ShortlistPage />} />
+                    <Route path="/results" element={<ResultsPage />} />
+                    <Route path="/preferences" element={<PreferencesPage />} />
+                  </Routes>
+                </main>
+                <LessonCart />
+              </LessonShortlistProvider>
             </ShortlistProvider>
           </PreferenceProvider>
         </ChildProvider>

@@ -103,6 +103,7 @@ export const searchFilter = z.strictObject({
 });
 export const sessionData = z
   .strictObject({
+    sessionId: uuid.optional(),
     tutoringType: z.enum(["GROUP", "INDIVIDUAL"]).optional(),
     day: z.enum(days),
     startTime: time,
@@ -261,7 +262,15 @@ export const profileData = profileBase
       if (
         v.sessions
           .slice(0, i)
-          .some((other) => JSON.stringify(other) === JSON.stringify(s))
+          .some(
+            (other) =>
+              other.day === s.day &&
+              other.startTime === s.startTime &&
+              other.endTime === s.endTime &&
+              other.subject === s.subject &&
+              other.level === s.level &&
+              (other.tutoringType ?? null) === (s.tutoringType ?? null),
+          )
       )
         ctx.addIssue({
           code: "custom",

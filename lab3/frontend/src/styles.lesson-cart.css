@@ -1,0 +1,288 @@
+/* Hallmark · component: lesson cart · existing Inter / TuitionFinder blue tokens
+ * Audience: parents · use: review selected lessons and child tags · tone: calm and practical
+ * states: default · hover · focus · active · disabled · loading · error · success
+ * Hallmark · pre-emit critique: P4 H4 E4 S5 R5 V4
+ */
+:root {
+  --cart-paper: #fff;
+  --cart-ink: #192c3c;
+  --cart-secondary: #45566a;
+  --cart-focus: #081521;
+  --cart-error: #a22424;
+  --cart-backdrop: #192c3c80;
+  --cart-shadow: 0 -4px 24px #192c3c14;
+  --cart-accent-ink: #fff;
+  --cart-tint: #eef3ff;
+}
+html,
+body {
+  overflow-x: clip;
+}
+.has-lesson-cart {
+  padding-bottom: 164px;
+}
+.lesson-cart-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  background: var(--cart-paper);
+  color: var(--cart-ink);
+  border-top: 1px solid var(--border);
+  box-shadow: var(--cart-shadow);
+  padding: 16px max(16px, env(safe-area-inset-right))
+    calc(16px + env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  display: grid;
+  gap: 12px;
+}
+.lesson-cart-bar strong,
+.lesson-cart-bar span {
+  display: block;
+}
+.lesson-cart-bar span {
+  color: var(--cart-secondary);
+  font-size: 13px;
+  margin-top: 4px;
+}
+.lesson-cart-bar-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.lesson-cart-bar .button,
+.lesson-cart-dialog .button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.lesson-cart-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: min(640px, calc(100% - 24px));
+  max-height: 85dvh;
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--cart-paper);
+  color: var(--cart-ink);
+}
+.lesson-cart-dialog::backdrop {
+  background: var(--cart-backdrop);
+}
+.lesson-cart-heading {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.lesson-cart-heading h2 {
+  font-size: 23px;
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+.lesson-cart-heading p {
+  color: var(--cart-secondary);
+  margin-bottom: 0;
+}
+.lesson-cart-heading > .button {
+  justify-self: end;
+}
+.lesson-cart-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lesson-cart-items li {
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+.lesson-cart-item-heading {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.lesson-cart-item-heading strong {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.lesson-cart-item-heading .button {
+  justify-self: start;
+}
+.lesson-cart-items label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.lesson-cart-children {
+  padding: 16px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 16px 0 0;
+  min-width: 0;
+}
+.lesson-cart-children legend {
+  font-weight: 650;
+  padding-top: 16px;
+}
+.lesson-cart-children p {
+  color: var(--cart-secondary);
+}
+.lesson-cart-children label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.lesson-cart-children input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 18px;
+  accent-color: var(--blue);
+}
+.lesson-cart-confirm {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  display: grid;
+  gap: 12px;
+}
+.lesson-cart-confirm p {
+  color: var(--cart-secondary);
+  margin: 0;
+}
+.lesson-cart-error {
+  color: var(--cart-error);
+  border-left: 3px solid var(--cart-error);
+  padding-left: 12px;
+}
+.lesson-cart-dialog .primary,
+.lesson-cart-bar .primary {
+  background: var(--blue);
+  color: var(--cart-accent-ink);
+}
+.lesson-cart-dialog :is(button, input, a):focus-visible,
+.lesson-cart-bar button:focus-visible {
+  outline: 2px solid var(--cart-focus);
+  outline-offset: 3px;
+}
+.lesson-cart-dialog button:active,
+.lesson-cart-bar button:active {
+  transform: translateY(1px);
+}
+.lesson-cart-dialog button:disabled,
+.lesson-cart-bar button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.lesson-comparison-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 20px;
+}
+.lesson-comparison-actions p {
+  margin: 0;
+  color: var(--cart-secondary);
+}
+.lesson-comparison-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lesson-child-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+.lesson-child-tags p {
+  margin: 0;
+}
+.shortlist-toolbar > label {
+  min-width: 0;
+  flex: 1 1 140px;
+}
+@media (hover: hover) {
+  .lesson-cart-dialog button:hover,
+  .lesson-cart-bar button:hover {
+    background: var(--cart-tint);
+    color: var(--cart-ink);
+  }
+}
+@media (min-width: 640px) {
+  .has-lesson-cart {
+    padding-bottom: 96px;
+  }
+  .lesson-cart-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-inline: max(24px, calc((100% - 1200px) / 2));
+  }
+  .lesson-cart-heading,
+  .lesson-cart-item-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .lesson-cart-confirm {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson-cart-dialog *,
+  .lesson-cart-bar * {
+    transition: none;
+    animation: none;
+  }
+}
+.lesson-cart-state-demo .is-hover {
+  background: var(--cart-tint);
+  color: var(--cart-ink);
+}
+.lesson-cart-state-demo .is-focus {
+  outline: 2px solid var(--cart-focus);
+  outline-offset: 3px;
+}
+.lesson-cart-state-demo .is-active {
+  transform: translateY(1px);
+}
+/* Keep filter labels and comparison actions in separate, compact rows. */
+div.shortlist-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+div.shortlist-toolbar > label {
+  min-width: 0;
+  margin: 0;
+  gap: 6px;
+}
+div.shortlist-toolbar select {
+  margin-top: 0;
+  min-height: 44px;
+}
+.lesson-cart-dialog label {
+  margin-bottom: 8px;
+}
+.lesson-cart-children label {
+  margin-bottom: 4px;
+}
+@media (min-width: 360px) {
+  div.shortlist-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 640px) {
+  div.shortlist-toolbar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

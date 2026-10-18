@@ -2,10 +2,6 @@ import { useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight, LocateFixed } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
-import {
-  ShortlistStatus,
-  ShortlistToggle,
-} from "../components/ShortlistToggle";
 import { useDiscovery } from "../contexts/DiscoveryContext";
 import { CentreMap } from "../components/CentreMap";
 import { EmptyState, Notice } from "../components/ui";
@@ -63,10 +59,9 @@ export function CentreCard({
         </div>
       </Link>
       {account?.role === "PARENT" && (
-        <ShortlistToggle
-          centreId={centre.centre_id}
-          {...(resultContext ? { context: resultContext } : {})}
-        />
+        <Link className="button" to={`/centres/${centre.centre_id}`}>
+          View lessons
+        </Link>
       )}
     </article>
   );
@@ -90,7 +85,6 @@ export function BrowsePage() {
   const countLabel = `${count} ${count === 1 ? "centre" : "centres"}`;
   return (
     <>
-      <ShortlistStatus />
       <header className="explorer-heading">
         <div>
           <span className="eyebrow">SINGAPORE / DISCOVERY</span>
@@ -247,10 +241,12 @@ export function BrowsePage() {
                   </div>
                 </Link>
                 {account?.role === "PARENT" && (
-                  <ShortlistToggle
-                    placeId={place.placeId}
-                    {...(resultContext ? { context: resultContext } : {})}
-                  />
+                  <Link
+                    className="button"
+                    to={`/places/${encodeURIComponent(place.placeId)}`}
+                  >
+                    View centre details
+                  </Link>
                 )}
               </article>
             ))}

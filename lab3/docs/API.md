@@ -103,9 +103,24 @@ Failure categories follow the dictionary exactly: TIME_SLOT_UNAVAILABLE, LEVEL_N
 
 The optional-origin/settings endpoints and conditional journey fields above are existing backend support. The complete travel feature is still open under T05/R01; no transport-comparison UI or live four-mode journey acceptance is implied. See [travel scope](PREFERENCE_RANKING.md#travel-scope-boundary).
 
+## Lesson shortlist and comparison (UC-08/09)
+
+Approved 18 October replacement: discover centres, choose exact published lesson slots on details, save up to twenty account-wide items, then compare two to four active saves of the same subject/year without child/preferences/routing. See [Shortlist](SHORTLIST.md) and [Lesson comparison](LESSON_COMPARISON.md). Local implementation checks pass; development migration and native regression checks passed; human acceptance remains pending.
+
+| Method | Path                            | Contract                                                                                                                                                                                             |
+| ------ | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/shortlist/lessons`            | Owner-scoped lesson entries plus preserved centre-only legacy entries; current/saved lesson values, changed/unavailable states and private contexts.                                                 |
+| PUT    | `/shortlist/lessons/:sessionId` | Optional `{ note, replaceEntryId }`; published active Session; server snapshot and stable entry ID; duplicate save is idempotent. Replacement must be an owned centre-only entry at the same centre. |
+| DELETE | `/shortlist/entries/:entryId`   | Remove only that owned saved item.                                                                                                                                                                   |
+| POST   | `/shortlist/compare-lessons`    | `{ entryIds: [uuid, uuid] }`; 2–4 distinct owned active public lesson entries, same subject/year; current exact price/unit columns, known comparable-fee/rating highlights; no matching/routing.     |
+
+Comparison columns re-read active/public lesson data after provider refresh, so a lesson retired or hidden during that request is rejected rather than returned from the earlier snapshot. Price highlights never equate hourly and monthly values. Explicit conversion to an already-saved Session consolidates into the legacy entry, preserving its original timestamp and both histories.
+
+Historical centre endpoints below remain compatible, but the new frontend does not offer new centre-only saves. Legacy mutations target only centre-only entries and never delete or annotate lesson entries.
+
 ## Shortlist and comparison (UC-08/09/13)
 
-Found using: both save PUTs accept optional `{foundUsing: snapshot}` (strict `MATCHING`, `DISCOVERY` or `DETAILS` union); replies include `contextAdded` and `foundContexts`, and GET entries include `foundContexts`. Contexts are private historical annotations, not live verdicts. Identical snapshots deduplicate under the Parent-shortlist lock, and extra contexts on existing entries remain allowed at the twenty-centre limit. Bodyless saves stay compatible. Schema, sources, optional direct-detail notes and migration contract: [Shortlist tags](SHORTLIST.md#found-using-tags).
+Found using: both save PUTs accept optional `{foundUsing: snapshot}` (strict `MATCHING`, `DISCOVERY` or `DETAILS` union); replies include `contextAdded` and `foundContexts`, and GET entries include `foundContexts`. Contexts are private historical annotations, not live verdicts. Identical snapshots deduplicate under the Parent-shortlist lock, and extra contexts on existing entries remain allowed at the twenty-centre limit. Bodyless saves stay compatible. Schema, sources, optional direct-detail notes and migration contract: [Shortlist tags](SHORTLIST.md#historical-saves-and-lesson-changes).
 
 | Method | Path                         | Request / behaviour                                                                                                                |
 | ------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -208,3 +223,7 @@ REMOVE requires `confirmed: true`; CHANGE_ROLE also requires a supported `role`.
 ## Verification
 
 `make check` runs schema validation, type checking, local domain/HTTP/OIDC tests and production compilation. `make test-db` additionally runs the PostgreSQL/HTTP acceptance suite against DATABASE_URL using fake external gateways; all fixtures roll back. Live provider credentials, interactive login/consent and routing capabilities need separate integration verification. The test suite does not claim browser responsiveness or the SRS performance benchmarks have been measured.
+
+### Lesson cart and child assignment extension
+
+POST `/api/shortlist/lesson-cart` accepts `{ items: [{ sessionId, note?, replaceEntryId? }], childIds: [] }` (one to twenty distinct Sessions). It saves every lesson and merges owned child tags atomically, returning the confirmed entries. PUT `/api/shortlist/entries/:id/children` accepts `{ childIds: [] }` to replace tags on an owned lesson or historical save. Both require an ACTIVE Parent; foreign children/entries fail without partial changes. Existing list/comparison entries include private `children: [{ childId, name }]`. Child deletion removes only tag links. No inferred child backfill is performed.

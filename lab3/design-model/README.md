@@ -2,7 +2,7 @@
 
 This folder holds the Lab 3 **Design Model** deliverable (the design class diagram and the dialog map) and the **System architecture** deliverable (Lab 3 manual §4).
 Each `.excalidraw` file is the editable master, and the `.png` beside it is its export.
-The Lab 2 analysis diagrams in `../completed-documents-ver-2/` are kept unchanged as history.
+The original Lab 2 submission remains unchanged. Copied analysis diagrams in `../completed-documents-ver-2/` have scoped Lab 3 Parent amendments; this reviewed design model governs current runtime design.
 
 ## Contents
 
@@ -11,7 +11,7 @@ The Lab 2 analysis diagrams in `../completed-documents-ver-2/` are kept unchange
 | [CD0 Overview](class-diagram/CD0_Overview.png) | The start-up class `Application` and every class in the design model, grouped by layer. Also shows the layer dependencies and the table of design patterns. |
 | [CD1 Accounts & Access Control](class-diagram/CD1_Accounts_and_Access_Control.png) | Sign-up, sign-in and sign-out, and administrator account management. Includes the `IdentityGateway` Strategy, the `createIdentityGateway()` factory function, and the **access-control matrix**. |
 | [CD2 Parent Discovery & Matching](class-diagram/CD2_Parent_Discovery_and_Matching.png) | Browsing and the map, child profiles, preferences, matching and travel. Covers the Google and OneMap adapters. |
-| [CD3 Shortlist & Comparison](class-diagram/CD3_Shortlist_and_Comparison.png) | The shortlist (0..20 centres, each tagged with `FoundUsingContext` records of how it was found) and side-by-side and travel-mode comparison. |
+| [CD3 Shortlist & Comparison](class-diagram/CD3_Shortlist_and_Comparison.png) | The lesson shortlist (0..20 total items including historical centre-only saves), the new lesson control and same-subject/year comparison alongside retained centre/travel compatibility APIs. |
 | [CD4 Centre Onboarding & Review](class-diagram/CD4_Centre_Onboarding_and_Review.png) | Draft, then submit, then admin approve or deny (identity only). Publishing lessons is a later step the centre owner takes. Also covers editing the profile and lessons. |
 | [CD5 Conversation](class-diagram/CD5_Conversation.png) | Parent–centre messaging. |
 | [CD6 Entity Classes & Persistence](class-diagram/CD6_Entity_Classes_and_Persistence.png) | Every `«entity»` with typed attributes and multiplicities, the enumerations, `Database` / `PostgresDatabase` / pool, and the **persistent-data** decisions. |
@@ -31,6 +31,9 @@ The Lab 2 analysis diagrams in `../completed-documents-ver-2/` are kept unchange
 | 3.2.3 Detail | Visibility (`+ - #`), typed signatures, `[0..1]`, `{id}`, `{unique}`, `{readOnly}`, defaults and constraints. |
 
 ## Revision history
+
+- **18 Oct 2026, revision 3.6:** preserved the reviewed layouts and unrelated review fixes. CD0/CD3 show `LessonShortlistControl`, atomic cart confirmation and child-tag editing alongside legacy APIs. CD6 adds `ShortlistEntryChild` with composite entry/child key, cascading links, ownership validation and private RLS; the cart is transient provider state. Child deletion removes tags only, retaining saved lessons/history. The dialog map shows the bottom selection bar, review modal and atomic save. Comparison uses 2–4 active same-subject/year lessons; child filters change visible columns while retaining selection. Architecture reflects the control, provider and updated table count. Matching analysis figures and current Word/PDF exports are aligned. Broader D01 acceptance and travel remain separate.
+
 
 - **17 Oct 2026:** dialog map aligned with use case model revision 3.4 and the app. UI-12 has no Save draft loop; Submit stages the details (`prepareDraft` or `editDraft`) and then calls `submitRegistration`. Entering the form, Edit centre details, saving a lesson card and confirming an import make no draft call: cards and imports stay in a working buffer until `publishLessons`. CD4 still lists the draft endpoints because the server has them. After a Codex review: correcting a rejected application is chosen inside UI-12 (`chooseCorrection` / `chooseNew`), not on the Status → Form arrow; `openMyCentres` has no approved-centre guard; and import also covers an empty destination.
 
@@ -63,7 +66,7 @@ The Lab 2 analysis diagrams in `../completed-documents-ver-2/` are kept unchange
 2. Move the remaining inline SQL in `AccountControl` (token revocation, account list and update), `ChildProfileControl` and `PreferenceControl` into the existing repositories (the `†` operations).
 3. Add `MapControl` so that `MapBoundary` stops calling `MapsGateway` directly.
 4. Route OIDC `beginLogin` / `completeLogin` through `AccountControl`.
-5. Build the planned pages: Compare Centres, Messages Inbox / Thread, Manage Accounts. (Shortlist was built in commit `feb9a29`.)
+5. Review the implemented lesson Shortlist / Compare Lessons cycle with the Parent, then separately review travel, Messages Inbox / Thread and Manage Accounts. Current verification and remaining acceptance limits are recorded in the feature guides.
 
 ## Regenerating PNGs
 

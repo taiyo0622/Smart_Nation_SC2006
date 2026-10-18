@@ -1,13 +1,1 @@
-{
-  "date": "2026-10-15",
-  "scope": "Centre workspace tabs, registration and offered-lessons components",
-  "framework": "React 19 + Vite",
-  "font": "Preserve existing Inter/system stack",
-  "palette": "Preserve existing cool blue application palette; introduce named OKLCH form tokens",
-  "motion": "motion-cut; native disclosure, instant focus and minimal button press",
-  "spacing": "4pt role-based tokens within form",
-  "audience": "Tuition-centre representatives",
-  "useCase": "Register a centre, configure year/exam/subject lessons and read registration decisions",
-  "tone": "Soft and friendly",
-  "confirmedByUser": true
-}
+{"date":"2026-10-18","scope":"lesson cart components","font":"Inter and system sans","palette":"existing blue/muted/border tokens","motion":"cut","spacing":"existing rem and 4px increments","framework":"React 19 / Vite","source":"frontend/src/styles.css, frontend/package.json","preserveExistingSystem":true}

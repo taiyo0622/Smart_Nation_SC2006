@@ -1,3 +1,4 @@
+import { LessonShortlistControl } from "./controls/LessonShortlistControl.js";
 import type { Express } from "express";
 import { AccountRepository } from "./repositories/AccountRepository.js";
 import { ParentRepository } from "./repositories/ParentRepository.js";
@@ -53,6 +54,7 @@ export class Application {
   readonly travel: TravelControl;
   readonly matching: MatchingControl;
   readonly shortlist: ShortlistControl;
+  readonly lessonShortlist: LessonShortlistControl;
   readonly registrations: CentreRegistrationControl;
   readonly profiles: CentreProfileControl;
   readonly conversations: ConversationControl;
@@ -116,6 +118,11 @@ export class Application {
       this.matching,
       this.travel,
     );
+    this.lessonShortlist = new LessonShortlistControl(
+      this.accounts,
+      database,
+      this.discovery,
+    );
     this.registrations = new CentreRegistrationControl(
       this.accounts,
       database,
@@ -168,7 +175,11 @@ export class Application {
     );
     app.use(
       "/api/shortlist",
-      new ShortlistComparisonBoundary(this.accounts, this.shortlist).register(),
+      new ShortlistComparisonBoundary(
+        this.accounts,
+        this.shortlist,
+        this.lessonShortlist,
+      ).register(),
     );
     app.use(
       "/api/workspace",

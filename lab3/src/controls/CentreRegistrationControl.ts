@@ -60,7 +60,7 @@ export class CentreRegistrationControl {
           AND a.status='ACTIVE' AND a.role='TUITION_CENTRE') IS TRUE AS approved,
         COALESCE((
           SELECT jsonb_agg(s ORDER BY s.day,s.start_time,s.session_id)
-          FROM sessions s WHERE s.centre_id=c.centre_id
+          FROM sessions s WHERE s.centre_id=c.centre_id AND s.is_active
         ),'[]'::jsonb) AS sessions
       FROM tuition_centres c
       LEFT JOIN centre_drafts d ON d.centre_id=c.centre_id AND d.editor_account_id=$1

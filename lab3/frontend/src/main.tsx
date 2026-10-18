@@ -8,7 +8,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { DiscoveryProvider } from "./contexts/DiscoveryContext";
 import { ChildProvider } from "./contexts/ChildContext";
 import { PreferenceProvider } from "./contexts/PreferenceContext";
-import { ShortlistProvider } from "./contexts/ShortlistContext";
+import { LessonShortlistProvider } from "./contexts/LessonShortlistContext";
 import { CentreProvider } from "./contexts/CentreContext";
 import "./styles.css";
 
@@ -54,11 +54,11 @@ async function start() {
           <DiscoveryProvider>
             <ChildProvider>
               <PreferenceProvider>
-                <ShortlistProvider>
+                <LessonShortlistProvider>
                   <CentreProvider>
                     <App />
                   </CentreProvider>
-                </ShortlistProvider>
+                </LessonShortlistProvider>
               </PreferenceProvider>
             </ChildProvider>
           </DiscoveryProvider>

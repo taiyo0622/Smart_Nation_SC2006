@@ -1,3 +1,4 @@
+import { LessonCart } from "./components/LessonCart";
 import { lazy, Suspense, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Compass, GraduationCap, LogOut } from "lucide-react";
@@ -40,6 +41,12 @@ const ResultsPage = lazy(() =>
 const ShortlistPage = lazy(() =>
   import("./pages/ShortlistPage").then((module) => ({
     default: module.ShortlistPage,
+  })),
+);
+
+const LessonComparisonPage = lazy(() =>
+  import("./pages/LessonComparisonPage").then((m) => ({
+    default: m.LessonComparisonPage,
   })),
 );
 
@@ -126,7 +133,7 @@ export function App() {
       </header>
       {account?.role === "PARENT" &&
         selected &&
-        !/^\/shortlist\/?$/.test(pathname) && (
+        !/^\/shortlist(?:\/compare)?\/?$/.test(pathname) && (
           <div className="child-strip">
             <div>
               <span>Searching for</span>
@@ -182,6 +189,14 @@ export function App() {
               }
             />
             <Route
+              path="/shortlist/compare"
+              element={
+                <RoleGate roles={["PARENT"]}>
+                  <LessonComparisonPage />
+                </RoleGate>
+              }
+            />
+            <Route
               path="/shortlist"
               element={
                 <RoleGate roles={["PARENT"]}>
@@ -212,6 +227,7 @@ export function App() {
           </Routes>
         </Suspense>
       </main>
+      <LessonCart />
       <footer className="site-footer">
         <span>TuitionFinder SG</span>
         <span>Helping every child find their next step.</span>

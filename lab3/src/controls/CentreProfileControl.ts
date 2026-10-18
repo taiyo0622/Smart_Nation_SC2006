@@ -110,6 +110,7 @@ export class CentreProfileControl {
         actor.account.account_id,
         String(centre.current_approved_registration_id),
       );
+      const published = await centres.byId(id);
       // Refresh only the saved lesson buffer so reopening management cannot restore
       // stale prices/times; preserve any unsubmitted identity proposal for UC-10.
       await db.rows(
@@ -119,14 +120,22 @@ export class CentreProfileControl {
           actor.account.account_id,
           JSON.stringify({
             offerings: profile.offerings ?? [],
-            sessions: profile.sessions,
+            sessions: published.sessions.map((s) => ({
+              sessionId: s.session_id,
+              day: s.day,
+              startTime: s.start_time.slice(0, 5),
+              endTime: s.end_time.slice(0, 5),
+              subject: s.subject,
+              level: s.level,
+              ...(s.tutoring_type ? { tutoringType: s.tutoring_type } : {}),
+            })),
             levelsOffered: profile.levelsOffered,
             subjectsOffered: profile.subjectsOffered,
             ...(profile.offerings ? {} : { feePerMonth: profile.feePerMonth }),
           }),
         ],
       );
-      return centres.byId(id);
+      return published;
     });
   }
 }

@@ -227,6 +227,12 @@ describe(
         ["GET", `/children/${id}/matches`, ["PARENT"]],
         ["POST", `/children/${id}/matches/rank`, ["PARENT"]],
         ["GET", "/shortlist", ["PARENT"]],
+        ["GET", "/shortlist/lessons", ["PARENT"]],
+        ["POST", "/shortlist/lesson-cart", ["PARENT"]],
+        ["PUT", `/shortlist/entries/${id}/children`, ["PARENT"]],
+        ["PUT", `/shortlist/lessons/${id}`, ["PARENT"]],
+        ["DELETE", `/shortlist/entries/${id}`, ["PARENT"]],
+        ["POST", "/shortlist/compare-lessons", ["PARENT"]],
         ["PUT", `/shortlist/${id}`, ["PARENT"]],
         ["PUT", "/shortlist/places/test-place", ["PARENT"]],
         ["DELETE", `/shortlist/${id}`, ["PARENT"]],
@@ -796,6 +802,121 @@ describe(
         ]),
         (error: unknown) =>
           error instanceof AppError && error.code === "NOT_SHORTLISTED",
+      );
+    });
+    it("UC-08/09 saves and compares specific lessons while preserving legacy history and retired Sessions", async () => {
+      const lessonParent = await fixture("PARENT");
+      // A new test Parent has no children or preferences. All records share the outer rollback.
+      await app.shortlist.addCentre(lessonParent, centreId, {
+        source: "DETAILS",
+        note: "Original centre save",
+      });
+      const legacy = (await app.lessonShortlist.list(lessonParent)).entries[0]!;
+      const twoLessons = {
+        ...profile,
+        sessions: [
+          profile.sessions[0]!,
+          { ...profile.sessions[0]!, day: "TUESDAY" as const },
+        ],
+      };
+      await app.profiles.updatePublishedProfile(owner, centreId, twoLessons);
+      const sessions = await db.rows<{ session_id: string; day: string }>(
+        "SELECT session_id,day FROM sessions WHERE centre_id=$1 AND is_active ORDER BY day",
+        [centreId],
+      );
+      assert.equal(sessions.length, 2);
+      const first = await app.lessonShortlist.save(
+        lessonParent,
+        sessions[0]!.session_id,
+        { note: "Chosen slot" },
+      );
+      const converted = await app.lessonShortlist.save(
+        lessonParent,
+        sessions[0]!.session_id,
+        { replaceEntryId: legacy.entryId },
+      );
+      assert.equal(converted.entryId, legacy.entryId);
+      assert.deepEqual(converted.entry.addedAt, legacy.addedAt);
+      assert.equal(converted.entry.foundContexts.length, 2);
+      assert.notEqual(first.entryId, converted.entryId);
+      const second = await app.lessonShortlist.save(
+        lessonParent,
+        sessions[1]!.session_id,
+        {},
+      );
+      assert.equal(
+        (await app.lessonShortlist.list(lessonParent)).entries.length,
+        2,
+      );
+      assert.equal((await app.shortlist.list(lessonParent)).entries.length, 0);
+      assert.equal(converted.entry.changed, false);
+      assert.equal(converted.entry.lesson!.fee, 200);
+      assert.equal(converted.entry.lesson!.feeUnit, "MONTHLY");
+      const comparison = await app.lessonShortlist.compare(lessonParent, [
+        converted.entryId,
+        second.entryId,
+      ]);
+      assert.equal(comparison.columns.length, 2);
+      await assert.rejects(
+        app.lessonShortlist.compare(otherParent, [
+          converted.entryId,
+          second.entryId,
+        ]),
+        (error: unknown) =>
+          error instanceof AppError && error.code === "NOT_SHORTLISTED",
+      );
+      const [tagChild] = await db.rows<{ child_id: string }>(
+        `INSERT INTO child_profiles(parent_id,name,level,subjects) SELECT parent_id,'Cart fixture','P6',ARRAY['ENGLISH']::subject[] FROM parents WHERE account_id=$1 RETURNING child_id`,
+        [lessonParent.account.account_id],
+      );
+      const tagged = await app.lessonShortlist.saveCart(
+        lessonParent,
+        sessions.map((s) => ({ sessionId: s.session_id })),
+        [tagChild!.child_id],
+      );
+      assert.equal(tagged.entries.length, 2);
+      assert.ok(tagged.entries.every((e) => e.children.length === 1));
+      await assert.rejects(
+        app.lessonShortlist.saveCart(
+          lessonParent,
+          [{ sessionId: sessions[0]!.session_id }, { sessionId: randomUUID() }],
+          [tagChild!.child_id],
+        ),
+        /no longer publicly/,
+      );
+      await db.rows("DELETE FROM child_profiles WHERE child_id=$1", [
+        tagChild!.child_id,
+      ]);
+      assert.ok(
+        (await app.lessonShortlist.list(lessonParent)).entries.every(
+          (e) => e.children.length === 0,
+        ),
+      );
+      await app.profiles.updatePublishedProfile(owner, centreId, profile);
+      const retired = (
+        await app.lessonShortlist.list(lessonParent)
+      ).entries.find(
+        (e) =>
+          e.sessionId === sessions.find((s) => s.day === "TUESDAY")!.session_id,
+      )!;
+      assert.equal(retired.unavailable, true);
+      assert.ok(retired.savedLesson);
+      assert.equal(
+        (
+          await db.rows(
+            "SELECT session_id FROM sessions WHERE centre_id=$1 AND NOT is_active",
+            [centreId],
+          )
+        ).length >= 1,
+        true,
+      );
+      await assert.rejects(
+        app.lessonShortlist.compare(lessonParent, [
+          converted.entryId,
+          second.entryId,
+        ]),
+        (error: unknown) =>
+          error instanceof AppError && error.code === "LESSON_UNAVAILABLE",
       );
     });
     it("UC-12 enforces participant privacy, unread state and same-key message retries", async () => {
