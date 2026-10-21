@@ -29,9 +29,8 @@ const environment = vi.hoisted(() => ({
   },
   api: { request: vi.fn() },
 }));
-vi.mock("../src/components/ShortlistToggle", () => ({
-  ShortlistToggle: () => null,
-  ShortlistStatus: () => null,
+vi.mock("../src/components/LessonSaveButton", () => ({
+  LessonShortlistStatus: () => null,
 }));
 vi.mock("../src/contexts/AuthContext", () => ({ useAuth: () => environment }));
 vi.mock("../src/contexts/ChildContext", () => ({
@@ -62,7 +61,9 @@ function Tree({ route = "/preferences" }: { route?: string }) {
   );
 }
 const writes = () =>
-  environment.api.request.mock.calls.filter(([, options]) => options?.method);
+  environment.api.request.mock.calls.filter(
+    ([path, options]) => options?.method && path !== "/maps/reverse",
+  );
 beforeEach(() => {
   response = matchingFixture();
   loadError = null;
@@ -83,16 +84,24 @@ beforeEach(() => {
           subject: value.subject,
           budget: value.budget,
           slots: value.availabilitySlots.map(
-            (s: { day: string; startTime: string; endTime: string }) => ({
+            (s: {
+              day: string;
+              startTime: string;
+              endTime: string;
+              departureTime?: string | null;
+            }) => ({
               day: s.day,
               start_time: s.startTime + ":00",
               end_time: s.endTime + ":00",
+              departure_time: s.departureTime ? s.departureTime + ":00" : null,
             }),
           ),
         };
         return structuredClone(response.preferences);
       }
       if (path.endsWith("/matches")) return structuredClone(response);
+      if (path === "/maps/reverse")
+        return { address: "Synthetic nearby building" };
       if (path.startsWith("/maps/search"))
         return {
           results: [
@@ -119,6 +128,57 @@ async function loaded() {
 }
 
 describe("Reviewed preference correctness and optional origins", () => {
+  it("restores saved departure, validates edits dynamically and saves/clears through the aggregate", async () => {
+    response.preferences.slots[0]!.departure_time = "14:15:00";
+    render(<Tree />);
+    await loaded();
+    const field = screen.getAllByLabelText(
+      "Available to depart · optional",
+    )[0]!;
+    expect((field as HTMLInputElement).value).toBe("14:15");
+    fireEvent.change(field, { target: { value: "23:59" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
+    expect(
+      await screen.findByText(
+        "Departure must be before the lesson availability window ends",
+      ),
+    ).toBeTruthy();
+    expect(writes()).toHaveLength(0);
+    fireEvent.change(field, { target: { value: "13:30" } });
+    expect(
+      screen.queryByText(
+        "Departure must be before the lesson availability window ends",
+      ),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]![1].method).toBe("PUT");
+    expect(
+      JSON.parse(writes()[0]![1].body).availabilitySlots[0].departureTime,
+    ).toBe("13:30");
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
+    await waitFor(() => expect(writes()).toHaveLength(2));
+    expect(
+      JSON.parse(writes()[1]![1].body).availabilitySlots[0].departureTime,
+    ).toBeNull();
+  });
+  it("retains a departure draft after failed save and restores the saved time on discard", async () => {
+    response.preferences.slots[0]!.departure_time = "14:15:00";
+    render(<Tree />);
+    await loaded();
+    fireEvent.change(
+      screen.getAllByLabelText("Available to depart · optional")[0]!,
+      { target: { value: "13:30" } },
+    );
+    saveError = new ApiError(503, "SAVE_FAILED", "Save failed");
+    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
+    await screen.findByText("Save failed");
+    expect(state.draft.availabilitySlots[0]!.departureTime).toBe("13:30");
+    act(() => state.discard());
+    expect(state.draft.availabilitySlots[0]!.departureTime).toBe("14:15");
+    expect(writes()).toHaveLength(1);
+  });
   it("clears origin through the visible control and persists only on Save", async () => {
     render(<Tree />);
     await loaded();
@@ -149,9 +209,7 @@ describe("Reviewed preference correctness and optional origins", () => {
     expect(
       screen.getByText(/You have unsaved preference changes/),
     ).toBeTruthy();
-    expect(
-      screen.getByText(/P4 · Mathematics · Group tuition · Tuesday/),
-    ).toBeTruthy();
+    expect(screen.getByText(/Tuesday 4:00 PM–5:00 PM/)).toBeTruthy();
     expect(
       screen.queryByRole("button", {
         name: "Refresh saved-preference results",
@@ -190,7 +248,7 @@ describe("Reviewed preference correctness and optional origins", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Save & find matches →" }),
     );
-    await screen.findByRole("region", { name: "Non-matches (1)" });
+    await screen.findByText("No matching lessons");
     expect(screen.getByRole("region", { name: "Matches (0)" })).toBeTruthy();
     expect(JSON.parse(writes()[0]![1].body).availabilitySlots[0].day).toBe(
       "TUESDAY",
@@ -227,7 +285,7 @@ describe("Reviewed preference correctness and optional origins", () => {
     expect(
       (
         screen
-          .getByLabelText("Day")
+          .getByRole("button", { name: "Save preferences" })
           .closest("fieldset.preference-form") as HTMLFieldSetElement
       ).disabled,
     ).toBe(false);
@@ -324,7 +382,10 @@ describe("Reviewed preference correctness and optional origins", () => {
         coords: { latitude: 1.448195, longitude: 103.819502 },
       } as GeolocationPosition),
     );
-    expect(state.draft.origin?.latitude).toBe(1.448195);
+    await waitFor(() => expect(state.draft.origin?.latitude).toBe(1.448195));
+    expect(state.draft.origin?.address).toBe(
+      "Current location near Synthetic nearby building",
+    );
     expect(state.draft.origin?.address).toContain("Current location");
     expect(writes()).toHaveLength(0);
   });
@@ -389,4 +450,208 @@ describe("Reviewed preference correctness and optional origins", () => {
     expect(state.dirty).toBe(false);
     expect(writes()).toHaveLength(0);
   });
+});
+
+describe("Capturing saved travel settings without new routing", () => {
+  it("uses saved origin/readiness despite an unsaved draft and never fetches a route to capture", async () => {
+    response.preferences.slots[0]!.departure_time = "14:15:00";
+    render(<Tree />);
+    await loaded();
+    const schedule = response.matches[0]!.session!;
+    act(() =>
+      state.setDraft({
+        ...state.draft,
+        origin: { ...state.draft.origin!, address: "Unsaved school" },
+        availabilitySlots: [
+          {
+            day: "TUESDAY",
+            startTime: "15:00",
+            endTime: "18:00",
+            departureTime: "13:00",
+          },
+        ],
+      }),
+    );
+    environment.api.request.mockClear();
+    const t = state.captureTravelContext(
+      schedule.session_id,
+      schedule.centre_id,
+      schedule,
+    )!;
+    expect(t.origin?.address).toBe("Synthetic exact origin");
+    expect(t.departureTime).toBe("14:15");
+    expect(t.estimate).toBeNull();
+    expect(environment.api.request).not.toHaveBeenCalled();
+  });
+  it("reuses only the matching exact lesson estimate with Singapore readiness and drops expired estimates", async () => {
+    response.preferences.slots[0]!.departure_time = "14:15:00";
+    response.matches[0]!.travel!.readyAt = "2026-10-27T06:15:00Z";
+    response.matches[0]!.travel!.timingBasis = "DEPARTURE_TIMETABLE";
+    render(<Tree />);
+    await loaded();
+    await act(async () => state.ensureMatches(true));
+    const schedule = response.matches[0]!.session!;
+    environment.api.request.mockClear();
+    expect(
+      state.captureTravelContext(
+        schedule.session_id,
+        schedule.centre_id,
+        schedule,
+      )?.estimate?.providerMinutes,
+    ).toBe(22.5);
+    expect(
+      state.captureTravelContext("different-slot", schedule.centre_id, schedule)
+        ?.estimate,
+    ).toBeNull();
+    expect(
+      state.captureTravelContext(schedule.session_id, schedule.centre_id, {
+        ...schedule,
+        start_time: "17:00:00",
+      })?.estimate,
+    ).toBeNull();
+    expect(environment.api.request).not.toHaveBeenCalled();
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 11 * 60_000);
+    expect(
+      state.captureTravelContext(
+        schedule.session_id,
+        schedule.centre_id,
+        schedule,
+      )?.estimate,
+    ).toBeNull();
+  });
+});
+
+describe("Optional search filters", () => {
+  it("saves a subject-only draft and keeps omissions when reloaded", async () => {
+    response.preferences.origin_address = null;
+    response.preferences.budget = 50;
+    response.preferences.ranking_priorities = ["MONTHLY_FEE"];
+    response.preferences.slots = [];
+    const view = render(<Tree />);
+    await loaded();
+    fireEvent.click(screen.getByLabelText("Set a limit"));
+    expect(state.draft.budget).toBeNull();
+    expect(screen.queryByLabelText("Day")).toBeNull();
+    expect(screen.queryByLabelText("Maximum hourly fee · SGD/hour")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add time slot" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove time slot 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(JSON.parse(writes()[0]![1].body).budget).toBeNull();
+    expect(JSON.parse(writes()[0]![1].body).availabilitySlots).toEqual([]);
+    view.unmount();
+    render(<Tree />);
+    await loaded();
+    expect(state.draft.budget).toBeNull();
+    expect(state.draft.availabilitySlots).toEqual([]);
+  });
+  it("keeps a legacy Bus setting unchanged on the server until an explicit save", async () => {
+    response.preferences.primary_transport_mode = "BUS";
+    render(<Tree />);
+    await loaded();
+    expect(state.draft.primaryTransportMode).toBe("PUBLIC_TRANSPORT");
+    expect(state.dirty).toBe(true);
+    expect(writes()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(JSON.parse(writes()[0]![1].body).primaryTransportMode).toBe(
+      "PUBLIC_TRANSPORT",
+    );
+  });
+  it("offers combined Public Transport and no separate Bus or comparison controls", async () => {
+    render(<Tree />);
+    await loaded();
+    const select = screen.getByLabelText("Primary mode for matching");
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Public Transport (bus + train)", "Car", "Walking"]);
+    expect(screen.queryByText(/Comparison modes ·/)).toBeNull();
+    expect(screen.queryByLabelText("Buffer · minutes")).toBeNull();
+    expect(screen.queryByLabelText("Maximum travel · minutes")).toBeNull();
+  });
+});
+
+describe("Device origin address recovery", () => {
+  function device() {
+    let callback!: PositionCallback;
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (fn: PositionCallback) => {
+          callback = fn;
+        },
+      },
+    });
+    return () =>
+      callback({
+        coords: { latitude: 1.3, longitude: 103.8 },
+      } as GeolocationPosition);
+  }
+  it("retains exact coordinates under a readable fallback when reverse lookup fails", async () => {
+    const locate = device();
+    render(<Tree />);
+    await loaded();
+    environment.api.request.mockRejectedValueOnce(
+      new Error("lookup unavailable"),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Use current location as origin" }),
+    );
+    act(locate);
+    await waitFor(() =>
+      expect(state.draft.origin?.address).toBe("Current location"),
+    );
+    expect(state.draft.origin?.latitude).toBe(1.3);
+    expect(state.busy).toBe(false);
+    expect(writes()).toHaveLength(0);
+  });
+  it("does not restore an origin removed while its reverse lookup was pending", async () => {
+    const locate = device();
+    render(<Tree />);
+    await loaded();
+    let resolve!: (value: { address: string }) => void;
+    environment.api.request.mockImplementationOnce(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Use current location as origin" }),
+    );
+    act(locate);
+    act(() => state.removeOrigin());
+    await act(async () => resolve({ address: "Obsolete nearby address" }));
+    expect(state.draft.origin).toBeNull();
+    expect(state.originQuery).toBe("");
+  });
+});
+
+it("reverse-labels existing saved device origins without device access or a preference write", async () => {
+  response.preferences.primary_transport_mode = "PUBLIC_TRANSPORT";
+  response.preferences.comparison_modes = [
+    "PUBLIC_TRANSPORT",
+    "CAR",
+    "WALKING",
+  ];
+  response.preferences.origin_address = "Current location (1.33, 103.85)";
+  const getCurrentPosition = vi.fn();
+  Object.defineProperty(navigator, "geolocation", {
+    configurable: true,
+    value: { getCurrentPosition },
+  });
+  render(<Tree route="/results" />);
+  await screen.findByText("Synthetic learning studio");
+  fireEvent.click(screen.getByText("Saved search settings"));
+  await screen.findByText("Current location near Synthetic nearby building");
+  expect(screen.queryByText("Current location (1.33, 103.85)")).toBeNull();
+  expect(getCurrentPosition).not.toHaveBeenCalled();
+  expect(writes()).toHaveLength(0);
+  expect(state.draft.origin?.address).toBe("Current location (1.33, 103.85)");
+  expect(state.result?.preferences.origin_address).toBe(
+    "Current location (1.33, 103.85)",
+  );
+  expect(state.dirty).toBe(false);
 });

@@ -107,6 +107,13 @@ legend {
 .slot-row input {
   padding: 11px 6px;
 }
+.departure-slot-row > .departure-field {
+  grid-column: 1 / -1;
+}
+.departure-slot-row > button {
+  grid-column: -2;
+  grid-row: 1;
+}
 .preference-form {
   margin: 0;
 }
@@ -225,6 +232,9 @@ legend {
     width: 40px;
     justify-self: end;
     margin-top: -3px;
+  }
+  .departure-slot-row > button {
+    grid-row: auto;
   }
   .checkbox-grid {
     grid-template-columns: 1fr;

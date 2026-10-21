@@ -23,9 +23,22 @@ export interface PlanningRegion {
 }
 export interface MapsGateway {
   search(query: string): Promise<MapAddress[]>;
+  reverseAddress?(point: Coordinate): Promise<string | null>;
   planningRegion(point: Coordinate): Promise<PlanningRegion>;
   regionBoundaries?(): Promise<RegionBoundaryCollection>;
 }
+const reverseSchema = z.object({
+  GeocodeInfo: z.array(
+    z.object({
+      BUILDINGNAME: z.string().nullable().optional(),
+      BLOCK: z.string().nullable().optional(),
+      ROAD: z.string().nullable().optional(),
+      POSTALCODE: z.string().nullable().optional(),
+      LATITUDE: z.coerce.number().finite(),
+      LONGITUDE: z.coerce.number().finite(),
+    }),
+  ),
+});
 const areaSchema = z.array(z.object({ pln_area_n: z.string() }));
 const searchSchema = z.object({
   results: z.array(
@@ -137,9 +150,11 @@ export class OneMapGateway implements MapsGateway {
         }
         const parsed = boundary
           ? planningBoundarySchema.safeParse(raw)
-          : path.endsWith("getPlanningarea")
-            ? areaSchema.safeParse(raw)
-            : searchSchema.safeParse(raw);
+          : path.endsWith("revgeocode")
+            ? reverseSchema.safeParse(raw)
+            : path.endsWith("getPlanningarea")
+              ? areaSchema.safeParse(raw)
+              : searchSchema.safeParse(raw);
         requireCondition(
           parsed.success,
           503,
@@ -165,6 +180,50 @@ export class OneMapGateway implements MapsGateway {
         "OneMap is unavailable; retain your filters and retry",
       );
     }
+  }
+
+  /** Nearby address label only; never substitute building coordinates for the device point. */
+  async reverseAddress(point: Coordinate): Promise<string | null> {
+    const data = reverseSchema.parse(
+      await this.get(
+        "/api/public/revgeocode",
+        {
+          location: `${point.latitude},${point.longitude}`,
+          buffer: "100",
+          addressType: "All",
+        },
+        0,
+      ),
+    );
+    const text = (v: string | null | undefined) =>
+      v && !/^(nil|null|na|n\/a)$/i.test(v.trim()) ? v.trim() : "";
+    const distance = (a: { LATITUDE: number; LONGITUDE: number }) =>
+      (a.LATITUDE - point.latitude) ** 2 +
+      ((a.LONGITUDE - point.longitude) *
+        Math.cos((point.latitude * Math.PI) / 180)) **
+        2;
+    const candidates = [...data.GeocodeInfo].sort(
+      (a, b) => distance(a) - distance(b),
+    );
+    for (const item of candidates) {
+      const road = [text(item.BLOCK), text(item.ROAD)]
+        .filter(Boolean)
+        .join(" ");
+      const building = text(item.BUILDINGNAME);
+      const name = [
+        building && !road.toLowerCase().includes(building.toLowerCase())
+          ? building
+          : "",
+        road,
+        /^\d{6}$/.test(text(item.POSTALCODE))
+          ? `Singapore ${item.POSTALCODE}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
+      if (name) return name;
+    }
+    return null;
   }
 
   /**

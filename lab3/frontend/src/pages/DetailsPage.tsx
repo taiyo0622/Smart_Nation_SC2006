@@ -176,6 +176,7 @@ export function DetailsPage() {
                               summary={`${centre.name} · ${label(session.subject)} · ${session.level} · ${label(session.day)} ${session.start_time.slice(0, 5)}–${session.end_time.slice(0, 5)}`}
                               centreId={centre.centre_id}
                               sessionId={session.session_id}
+                              schedule={session}
                             />
                           </td>
                         </tr>

@@ -114,6 +114,7 @@ describe("UC-05/06 validation", () => {
       preferenceData.safeParse({
         ...preferenceInput,
         primaryTransportMode: "WALKING",
+        comparisonModes: ["PUBLIC_TRANSPORT", "CAR"],
       }).success,
       false,
     );
@@ -143,9 +144,16 @@ describe("UC-07b matching and UC-14 ranking", () => {
     assert.equal(result.matches, false);
     assert.equal(result.failure?.category, "SUBJECT_NOT_OFFERED");
   });
-  it("honours every failure category in its fixed precedence order", async () => {
-    const { app } = controls();
+  it("honours every failure category in its fixed precedence order without routing rejected lessons", async () => {
+    const { app, routing } = controls();
     const context = contextFixture();
+    Object.assign(context.preferences, {
+      origin_address: "Public test origin",
+      origin_latitude: "1.3",
+      origin_longitude: "103.8",
+      buffer_minutes: 10,
+      max_travel_minutes: 45,
+    });
     const variations = [
       [
         centreFixture({ sessions: [], region: "WEST", fee_per_month: 1000 }),
@@ -177,6 +185,7 @@ describe("UC-07b matching and UC-14 ranking", () => {
           ?.category,
         reason,
       );
+    assert.equal(routing.requests.length, 0);
   });
   it("makes no routing request without an origin and chooses earliest weekly session", async () => {
     const { app, routing } = controls();
@@ -204,6 +213,7 @@ describe("UC-07b matching and UC-14 ranking", () => {
       buffer_minutes: 5,
       max_travel_minutes: 25,
     });
+    routing.outcome.minutes = 45.25;
     const result = await app.matching.evaluateCandidate(
       context,
       centreFixture(),
@@ -211,9 +221,10 @@ describe("UC-07b matching and UC-14 ranking", () => {
     );
     assert.equal(result.failure?.category, "TRAVEL_TIME_EXCEEDED");
     assert.equal(result.failure?.minutesOver, 1);
-    assert.equal(result.effectiveMinutes, 25.25);
+    assert.equal(result.effectiveMinutes, 60.25);
     assert.deepEqual(Object.keys(routing.requests[0]!).sort(), [
       "arrivalTime",
+      "automaticBuffer",
       "destination",
       "mode",
       "origin",

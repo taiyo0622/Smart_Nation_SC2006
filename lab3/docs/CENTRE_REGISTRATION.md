@@ -52,4 +52,4 @@ Latest recorded run: 114 frontend tests, full server/frontend type checks and pr
 
 Earlier onboarding checks passed 20 rollback-fixture PostgreSQL acceptance tests and 59 backend unit/HTTP tests, covering private zero-lesson approval, first publication/rollback, last-lesson guards, immutable decisions, identity preservation and stakeholder isolation. These backend/database checks were not rerun during the frontend-only correction cycle. Real-account walkthroughs, multi-connection races and production acceptance remain separate.
 
-Coursework exports still need current navigation reconciliation. See [document authority](README.md#document-authority) and D01 in [Task priorities](TASK_PRIORITIES.md).
+The revision 3.7 coursework review preserves the reviewed registration/status and approval-before-lesson navigation; broader D01/runtime acceptance remains separate. See [document authority](README.md#document-authority) and D01 in [Task priorities](TASK_PRIORITIES.md).

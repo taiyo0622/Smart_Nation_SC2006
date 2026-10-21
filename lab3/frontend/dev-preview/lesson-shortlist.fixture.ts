@@ -1,3 +1,5 @@
+import { matchingFixture } from "./matching.fixture";
+import type { SavedTravelContext } from "../../src/domain/shortlistContext";
 import { ApiClient } from "../src/api";
 import type { TuitionCentre } from "../src/types";
 import type { LessonEntry } from "../src/contexts/LessonShortlistContext";
@@ -47,6 +49,38 @@ export class LessonPreviewApi extends ApiClient {
           sessionId: `synthetic-session-${i}`,
         }));
     }
+    if (state === "travel")
+      this.entries.slice(0, 2).forEach((e, i) => {
+        e.foundContexts = [
+          {
+            id: `synthetic-travel-${i}`,
+            capturedAt: "2026-10-20T06:00:00Z",
+            snapshot: {
+              source: "DETAILS",
+              travelContext: {
+                capturedAt: "2026-10-20T06:00:00Z",
+                origin: {
+                  address: i
+                    ? "Synthetic school origin"
+                    : "Synthetic home origin",
+                  latitude: 1.33,
+                  longitude: i ? 103.9 : 103.85,
+                },
+                mode: "BUS",
+                departureTime: i ? "14:30" : "14:00",
+                estimate: {
+                  requestedAt: "2026-10-20T05:59:00Z",
+                  providerMinutes: i ? 35 : 20,
+                  bufferMinutes: 10,
+                  effectiveMinutes: i ? 45 : 30,
+                  timingBasis: "DEPARTURE_TIMETABLE",
+                  readyAt: "2026-10-27T06:00:00Z",
+                },
+              },
+            },
+          },
+        ];
+      });
   }
   private makeEntry(centre: TuitionCentre, sessionId: string): LessonEntry {
     const session = centre.sessions.find((s) => s.session_id === sessionId)!;
@@ -87,9 +121,24 @@ export class LessonPreviewApi extends ApiClient {
     await new Promise((resolve) => setTimeout(resolve, 60));
     if (path === "/children")
       return [
-        { child_id: "alex", name: "Alex" },
-        { child_id: "sam", name: "Sam" },
+        {
+          child_id: "alex",
+          name: "Alex",
+          level: "P4",
+          subjects: ["MATHEMATICS"],
+        },
+        {
+          child_id: "sam",
+          name: "Sam",
+          level: "P4",
+          subjects: ["MATHEMATICS"],
+        },
       ] as T;
+    if (/^\/children\/[^/]+\/preferences$/.test(path))
+      return {
+        ...matchingFixture().preferences,
+        child_id: path.split("/")[2],
+      } as T;
     if (path === "/shortlist/lesson-cart") {
       const body = JSON.parse(options.body as string);
       const entries = [];
@@ -146,6 +195,7 @@ export class LessonPreviewApi extends ApiClient {
       if (!centre) throw new Error("Synthetic lesson is unavailable");
       const body = JSON.parse(options.body as string) as {
         note?: string;
+        travelContext?: SavedTravelContext;
         replaceEntryId?: string;
       };
       const legacy = this.entries.find(
@@ -165,11 +215,17 @@ export class LessonPreviewApi extends ApiClient {
         : (existing ?? this.makeEntry(centre, sessionId));
       if (!legacy && !existing && this.entries.length >= 20)
         throw new Error("Your shortlist is full");
-      if (body.note)
+      if (body.note || body.travelContext)
         entry.foundContexts.push({
           id: `synthetic-note-${entry.entryId}`,
           capturedAt: new Date().toISOString(),
-          snapshot: { source: "DETAILS", note: body.note },
+          snapshot: {
+            source: "DETAILS",
+            ...(body.note ? { note: body.note } : {}),
+            ...(body.travelContext
+              ? { travelContext: body.travelContext }
+              : {}),
+          },
         });
       this.entries = this.entries.filter(
         (e) => e.entryId !== entry.entryId && e.sessionId !== sessionId,

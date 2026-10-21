@@ -8,6 +8,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePreferences } from "./PreferenceContext";
+import type {
+  LessonSchedule,
+  SavedTravelContext,
+} from "../../../src/domain/shortlistContext";
 import { useAuth } from "./AuthContext";
 import type { LessonShortlistControl } from "../../../src/controls/LessonShortlistControl";
 import { days } from "../types";
@@ -23,6 +28,7 @@ export interface CartLesson {
   sessionId: string;
   centreId: string;
   summary: string;
+  travelContext?: SavedTravelContext | undefined;
   replaceEntryId?: string | undefined;
 }
 interface Value {
@@ -36,7 +42,12 @@ interface Value {
   availableChildren: { childId: string; name: string }[];
   childrenError: string;
   reloadChildren(): Promise<void>;
-  queue(sessionId: string, centreId: string, summary: string): void;
+  queue(
+    sessionId: string,
+    centreId: string,
+    summary: string,
+    schedule?: LessonSchedule,
+  ): void;
   removeFromCart(id: string): void;
   clearCart(): void;
   confirmCart(): Promise<void>;
@@ -91,6 +102,7 @@ export function LessonShortlistProvider({ children }: { children: ReactNode }) {
   );
 }
 function Scoped({ children }: { children: ReactNode }) {
+  const { captureTravelContext } = usePreferences();
   const { api, account } = useAuth(),
     active = account?.role === "PARENT" && account.status === "ACTIVE";
   const [cart, setCart] = useState<CartLesson[]>([]),
@@ -413,7 +425,12 @@ function Scoped({ children }: { children: ReactNode }) {
       }
     }
   }
-  function queue(sessionId: string, centreId: string, summary: string) {
+  function queue(
+    sessionId: string,
+    centreId: string,
+    summary: string,
+    schedule?: LessonSchedule,
+  ) {
     if (!active || !loaded || loading || write.current) return;
     const replacement = entries.find(
       (e) =>
@@ -423,6 +440,7 @@ function Scoped({ children }: { children: ReactNode }) {
     );
     setActionError("");
     setMessage("");
+    const travelContext = captureTravelContext(sessionId, centreId, schedule);
     setCart((current) => {
       if (current.some((i) => i.sessionId === sessionId)) return current;
       if (current.length >= 20) {
@@ -431,7 +449,13 @@ function Scoped({ children }: { children: ReactNode }) {
       }
       const next = [
         ...current,
-        { sessionId, centreId, summary, replaceEntryId: replacement?.entryId },
+        {
+          sessionId,
+          centreId,
+          summary,
+          replaceEntryId: replacement?.entryId,
+          travelContext,
+        },
       ];
       const additions = next.filter(
         (i) =>
@@ -477,6 +501,9 @@ function Scoped({ children }: { children: ReactNode }) {
               body: JSON.stringify({
                 items: cart.map((i) => ({
                   sessionId: i.sessionId,
+                  ...(i.travelContext
+                    ? { travelContext: i.travelContext }
+                    : {}),
                   ...(i.replaceEntryId
                     ? { replaceEntryId: i.replaceEntryId }
                     : {}),

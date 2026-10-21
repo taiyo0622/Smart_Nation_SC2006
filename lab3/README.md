@@ -55,7 +55,7 @@ Other endpoints:
 - `GET /health/db` checks PostgreSQL after `DATABASE_URL` is configured.
 - `/api` describes the API entry point; all application routes use this prefix.
 
-Configure identity using the existing OIDC settings or direct Supabase Auth settings in `.env.example`. Live Places/routing requires `GOOGLE_MAPS_API_KEY`. Set secret values with dotenvx, using the hidden-prompt pattern below. Provider configuration is separate from the PostgreSQL URL. Existing administrators remain in the database; the API never allows public administrator signup. Later administrators can be invited by an existing active administrator.
+Configure identity using the existing OIDC settings or direct Supabase Auth settings in `.env.example`. Optional live Places requires `GOOGLE_MAPS_API_KEY`; default routing uses the existing OneMap token/account configuration. Set secret values with dotenvx, using the hidden-prompt pattern below. Provider configuration is separate from the PostgreSQL URL. Existing administrators remain in the database; the API never allows public administrator signup. Later administrators can be invited by an existing active administrator.
 
 ## Encrypted environment files
 

@@ -8,7 +8,7 @@ The descriptions' Appendix A embeds the same diagram.
 
 | File | What it is |
 |---|---|
-| [Complete_Use_Case_Diagram.pdf](Complete_Use_Case_Diagram.pdf) | The complete use case diagram (UC-01 – UC-16, UC-07a, UC-07b), revision 3.6. |
+| [Complete_Use_Case_Diagram.pdf](Complete_Use_Case_Diagram.pdf) | The complete use case diagram (UC-01 – UC-16, UC-07a, UC-07b), revision 3.8. |
 | [Complete_Use_Case_Diagram.png](Complete_Use_Case_Diagram.png) | PNG export of the same diagram. |
 | [Complete_Use_Case_Diagram.excalidraw](Complete_Use_Case_Diagram.excalidraw) | Editable master. |
 | [Use_Case_Descriptions.pdf](Use_Case_Descriptions.pdf) | One description per use case, in the course template (Lec 4 slide 17). |
@@ -19,7 +19,7 @@ The Lab 2 versions are in `../../lab2/completed-documents-ver-2/`, and the old L
 
 ## Merged lesson revision
 
-Revision 3.6 uses the reviewed revision 3.4 diagram and descriptions as its base. Reviewed actors, provider links, registration flows and explicit extension points remain. UC-08 queues published lessons in a provider-owned cart, reviews optional notes/multiple-child tags and confirms one atomic batch under the twenty-item shared limit; UC-09 compares 2–4 owned active lessons of the same subject/year, with child filters over visible columns that retain selection, without applying child preferences or automatic matching/travel. The two former UC-09 includes of UC-07a/UC-07b are removed consistently from the graph and descriptions. UC-13 remains a separate optional, deferred travel action. Existing centre-only saves are preserved until explicit conversion. Current implementation, migration and acceptance evidence are recorded in the feature guides.
+Revision 3.8 uses the reviewed revision 3.4 diagram and descriptions as its base. Reviewed actors, provider links, registration flows and explicit extension points remain. UC-08 queues published lessons in a provider-owned cart, reviews optional notes/multiple-child tags and confirms one atomic batch under the twenty-item shared limit; UC-09 compares 2–4 owned active lessons of the same subject/year, showing every selected column without child filtering, child preferences or automatic matching/travel, as governed by LESSON_COMPARISON.md. The Word/PDF descriptions and diagram exports are reconciled with all-column comparison, historical travel snapshots and saved departure planning. The two former UC-09 includes of UC-07a/UC-07b are removed consistently from the graph and descriptions. UC-13 remains a separate optional requirements extension with deferred frontend. Existing centre-only saves are preserved until explicit conversion. Current implementation, migration and acceptance evidence are recorded in the feature guides.
 
 ## Regenerating
 
@@ -33,3 +33,5 @@ uv run python render_excalidraw.py ../../lab3/use-case-model/Complete_Use_Case_D
 
 After changing the diagram, replace the Appendix A figure in `Use_Case_Descriptions.docx` and regenerate its PDF.
 Every «include» and «extend» drawn on the diagram must also appear in the Includes field of the matching description, and the other way round.
+
+Revision 3.8 (21 October 2026) aligns the affected masters and exports with optional Search Preferences, Public Transport (bus/train), internal travel allowance/limit, matching-only concise cards and readable OneMap origin labels. Saved comparison history remains descriptive; no automatic comparison routing or child filtering is introduced. Reviewed geometry and unrelated model content remain unchanged.

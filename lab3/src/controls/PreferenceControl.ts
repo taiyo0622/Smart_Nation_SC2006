@@ -33,7 +33,7 @@ export class PreferenceControl {
    * Build a consistent matching context for one owned child.
    *
    * Load the child through the actor-derived parent ID, then load preferences. Require
-   * availability and a preference subject still present on the child before
+   * a preference subject still present on the child before
    * matching/ranking consumes this context.
    */
   async context(actor: ActorContext, childId: string): Promise<SearchContext> {
@@ -43,7 +43,7 @@ export class PreferenceControl {
     );
     const preferences = await this.parents.preferences(childId);
     requireCondition(
-      preferences.slots.length && child.subjects.includes(preferences.subject),
+      child.subjects.includes(preferences.subject),
       409,
       "PREFERENCES_INVALID",
       "Update preferences for this child",

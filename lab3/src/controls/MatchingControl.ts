@@ -1,3 +1,4 @@
+import { MAX_EFFECTIVE_TRAVEL_MINUTES } from "../domain/travelPolicy.js";
 import { randomUUID } from "node:crypto";
 import { sessionOffering } from "../domain/pricing.js";
 import { requireCondition } from "../domain/errors.js";
@@ -111,13 +112,15 @@ export class MatchingControl {
       failure: { category, message },
     });
     // Academic failures have a fixed precedence; keep narrowing the SAME lesson set.
-    let sessions = centre.sessions.filter((s) =>
-      p.slots.some(
-        (a) =>
-          a.day === s.day &&
-          s.start_time >= a.start_time &&
-          s.end_time <= a.end_time,
-      ),
+    let sessions = centre.sessions.filter(
+      (s) =>
+        !p.slots.length ||
+        p.slots.some(
+          (a) =>
+            a.day === s.day &&
+            s.start_time >= a.start_time &&
+            s.end_time <= a.end_time,
+        ),
     );
     if (!sessions.length)
       return fail(
@@ -136,7 +139,10 @@ export class MatchingControl {
         "SUBJECT_NOT_OFFERED",
         "No available lesson offers the selected subject and level",
       );
-    if (!centre.region || !p.preferred_regions.includes(centre.region))
+    if (
+      p.preferred_regions.length < 5 &&
+      (!centre.region || !p.preferred_regions.includes(centre.region))
+    )
       return fail(
         "REGION_NOT_PREFERRED",
         centre.region
@@ -151,7 +157,7 @@ export class MatchingControl {
     base.fee = known.length ? Math.min(...known) : null;
     sessions = sessions.filter((s) => {
       const fee = sessionFee(s);
-      return fee !== null && fee <= p.budget;
+      return p.budget === null || (fee !== null && fee <= p.budget);
     });
     if (!sessions.length)
       return fail(
@@ -194,7 +200,9 @@ export class MatchingControl {
         (c) => c.travel?.available && c.travel.effectiveMinutes !== null,
       );
       const feasible = available.filter(
-        (c) => c.travel!.effectiveMinutes! <= p.max_travel_minutes!,
+        (c) =>
+          c.travel!.effectiveMinutes! <= MAX_EFFECTIVE_TRAVEL_MINUTES &&
+          c.travel!.arrivalFeasible !== false,
       );
       if (!feasible.length) {
         if (!available.length) {
@@ -212,11 +220,35 @@ export class MatchingControl {
             travel: representative.travel,
           };
         }
+        const withinLimit = available.filter(
+          (c) => c.travel!.effectiveMinutes! <= MAX_EFFECTIVE_TRAVEL_MINUTES,
+        );
+        if (
+          withinLimit.length &&
+          withinLimit.every((c) => c.travel!.arrivalFeasible === false)
+        ) {
+          const late = withinLimit.sort(
+            (a, b) =>
+              Date.parse(a.travel!.estimatedArrivalTime!) -
+              Date.parse(b.travel!.estimatedArrivalTime!),
+          )[0]!;
+          return {
+            ...base,
+            ...lessonContext(late.session),
+            travel: late.travel,
+            effectiveMinutes: late.travel!.effectiveMinutes,
+            failure: {
+              category: "TRAVEL_TIME_EXCEEDED",
+              message:
+                "The planned journey arrives after the buffered lesson deadline; leave earlier or choose another lesson",
+            },
+          };
+        }
         const best = available.sort(
           (a, b) => a.travel!.effectiveMinutes! - b.travel!.effectiveMinutes!,
         )[0]!;
         const minutesOver = Math.ceil(
-          best.travel!.effectiveMinutes! - p.max_travel_minutes!,
+          best.travel!.effectiveMinutes! - MAX_EFFECTIVE_TRAVEL_MINUTES,
         );
         return {
           ...base,

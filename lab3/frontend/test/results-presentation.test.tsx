@@ -6,7 +6,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
@@ -25,9 +24,8 @@ const environment = vi.hoisted(() => ({
   point: { latitude: 1.35, longitude: 103.82 },
   api: { request: vi.fn() },
 }));
-vi.mock("../src/components/ShortlistToggle", () => ({
-  ShortlistToggle: () => null,
-  ShortlistStatus: () => null,
+vi.mock("../src/components/LessonSaveButton", () => ({
+  LessonShortlistStatus: () => null,
 }));
 vi.mock("../src/contexts/AuthContext", () => ({ useAuth: () => environment }));
 vi.mock("../src/contexts/ChildContext", () => ({
@@ -54,9 +52,6 @@ function Tree() {
     </MemoryRouter>
   );
 }
-const matches = () => screen.getByRole("region", { name: "Matches (1)" });
-const nonMatches = () =>
-  screen.getByRole("region", { name: "Non-matches (1)" });
 beforeEach(() => {
   response = matchingFixture();
   environment.selected = response.child;
@@ -79,195 +74,124 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("T02 matching presentation (synthetic API)", () => {
-  it("separates sections, preserving the supplied reason and counts", async () => {
+describe("Compact Parent matching results", () => {
+  it("shows matches only while retaining rejected candidates in context", async () => {
     render(<Tree />);
     await screen.findByText("Synthetic learning studio");
+    expect(screen.queryByText("Synthetic unavailable candidate")).toBeNull();
+    expect(screen.queryByRole("region", { name: /Non-matches/ })).toBeNull();
+    expect(state.result?.nonMatches).toHaveLength(1);
+  });
+  it("shows one ETA, rounded route duration and the essential lesson information", async () => {
+    response.matches[0]!.travel!.estimatedArrivalTime = "2026-10-26T07:53:29Z";
+    response.matches[0]!.travel!.providerMinutes = 15.4833333333;
+    render(<Tree />);
+    await screen.findByText("Synthetic learning studio");
+    expect(screen.getByText("16 min")).toBeTruthy();
+    expect(screen.getAllByText("Estimated arrival")).toHaveLength(1);
+    expect(screen.getByText("26 Oct 2026, 3:53 pm")).toBeTruthy();
+    expect(screen.getByText("S$40/hour")).toBeTruthy();
+    expect(screen.getByText(/Tuesday 4:00 PM–5:00 PM/)).toBeTruthy();
+    for (const text of [
+      "Platform approval",
+      "Planning basis",
+      "Primary-mode journey",
+      "Buffer",
+      "Effective journey",
+      "Provider estimate",
+      "Lesson arrival (Singapore)",
+      "Matched availability",
+    ])
+      expect(screen.queryByText(text)).toBeNull();
     expect(
-      within(matches()).getByText("Synthetic learning studio"),
+      screen.getByText(/approximate planning estimates for normal conditions/),
     ).toBeTruthy();
+  });
+  it("builds an explicit-origin Google directions link without fetching Google", async () => {
+    render(<Tree />);
+    await screen.findByText("Synthetic learning studio");
+    const link = screen.getByRole("link", { name: "Check in Google Maps ↗" });
+    const url = new URL(link.getAttribute("href")!);
+    expect(url.origin).toBe("https://www.google.com");
+    expect(url.searchParams.get("origin")).toBe("1.33,103.85");
+    expect(url.searchParams.get("destination")).toBe("1.34,103.85");
+    expect(url.searchParams.get("travelmode")).toBe("transit");
+    expect(link.getAttribute("rel")).toContain("noreferrer");
     expect(
-      within(matches()).queryByText("Synthetic unavailable candidate"),
-    ).toBeNull();
-    expect(
-      within(nonMatches()).getByText("No lesson fits an available time slot"),
-    ).toBeTruthy();
-    expect(
-      within(nonMatches()).queryByText("Synthetic learning studio"),
-    ).toBeNull();
-  });
-  it("shows the selected lesson, matched slot, price, rating, region and approval", async () => {
-    render(<Tree />);
-    await screen.findByText("Synthetic learning studio");
-    const card = within(matches());
-    for (const text of [
-      "P4 · Mathematics · Group tuition · Tuesday 4:00 PM–5:00 PM",
-      "Tuesday 3:00 PM–6:00 PM",
-      "S$40/hour",
-      "Central",
-      "4.2/5",
-      "Approved centre — registration reviewed",
-      "Fee notes: Synthetic fee note.",
-    ])
-      expect(card.getByText(text)).toBeTruthy();
-  });
-  it("shows exact origin, mode, provider time, buffer and effective time", async () => {
-    render(<Tree />);
-    await screen.findByText("Synthetic learning studio");
-    const card = within(matches());
-    for (const text of [
-      "Bus",
-      "Synthetic exact origin (1.33, 103.85)",
-      "22.5 min",
-      "10 min",
-      "32.5 min including buffer",
-    ])
-      expect(card.getByText(text)).toBeTruthy();
-    expect(card.getByText(/20 Oct 2026/).textContent).toMatch(/4:00 pm/i);
-  });
-  it("explains results from the saved snapshot after unsaved draft changes", async () => {
-    render(<Tree />);
-    await screen.findByText("Synthetic learning studio");
-    act(() =>
-      state.setDraft({
-        ...state.draft,
-        subject: "ENGLISH",
-        budget: 999,
-        origin: null,
-      }),
-    );
-    const summary = within(
-      screen.getByRole("region", { name: "Saved constraints used" }),
-    );
-    for (const text of [
-      "Mathematics",
-      "S$50/hour",
-      "Travel Time → Fee",
-      "Synthetic exact origin (1.33, 103.85)",
-    ])
-      expect(summary.getByText(text)).toBeTruthy();
-    expect(summary.queryByText("English")).toBeNull();
-  });
-  it("keeps zero values distinct from missing values and labels candidate ranking fees", async () => {
-    Object.assign(response.matches[0]!, {
-      fee: 0,
-      rating: 0,
-      effectiveMinutes: 0,
-    });
-    Object.assign(response.matches[0]!.travel!, {
-      providerMinutes: 0,
-      bufferMinutes: 0,
-      effectiveMinutes: 0,
-    });
-    render(<Tree />);
-    await screen.findByText("Synthetic learning studio");
-    const card = within(matches());
-    for (const text of ["S$0/hour", "0/5", "0 min including buffer"])
-      expect(card.getByText(text)).toBeTruthy();
-    expect(card.getAllByText("0 min")).toHaveLength(2);
-    const missing = within(nonMatches());
-    for (const text of [
-      "No selected lesson supplied",
-      "No matched availability supplied",
-      "Fee unavailable",
-      "Rating unavailable",
-      "Region unavailable",
-      "Candidate fee for ranking",
-      "Not approved on this platform",
-    ])
-      expect(missing.getByText(text)).toBeTruthy();
-  });
-  it("marks no-origin travel as not applied and retains explicit monthly units", async () => {
-    Object.assign(response.preferences, {
-      origin_address: null,
-      origin_latitude: null,
-      origin_longitude: null,
-      budget_unit: "MONTHLY",
-      ranking_priorities: ["MONTHLY_FEE"],
-    });
-    Object.assign(response.matches[0]!, {
-      travel: null,
-      effectiveMinutes: null,
-      feeUnit: "MONTHLY",
-      fee: null,
-      monthlyFee: 160,
-    });
-    render(<Tree />);
-    await screen.findByText("Synthetic learning studio");
-    expect(
-      within(matches()).getByText("Not applied — no origin saved"),
-    ).toBeTruthy();
-    expect(within(matches()).getByText("S$160/month")).toBeTruthy();
-    expect(screen.getByText("S$50/month")).toBeTruthy();
-    expect(within(matches()).queryByText("Provider estimate")).toBeNull();
-  });
-  it("shows supplied routing unavailability without inventing zero times", async () => {
-    const entry = response.matches.pop()!;
-    Object.assign(entry, {
-      matches: false,
-      effectiveMinutes: null,
-      failure: {
-        category: "TRAVEL_TIME_UNAVAILABLE",
-        message: "Primary-mode journey information is unavailable",
-      },
-    });
-    Object.assign(entry.travel!, {
-      available: false,
-      status: "UNSUPPORTED_TIMING",
-      reason: "ARRIVAL_TIMING_UNSUPPORTED",
-      providerMinutes: null,
-      effectiveMinutes: null,
-    });
-    response.nonMatches = [entry];
-    response.counts = { matches: 0, nonMatches: 1 };
-    response.suggestion =
-      "Try changing time slots, preferred regions or budget";
-    render(<Tree />);
-    await screen.findByText("Synthetic learning studio");
-    expect(
-      screen.getByText(
-        "Unavailable: Unsupported Timing (Arrival Timing Unsupported)",
+      environment.api.request.mock.calls.some(([path]) =>
+        String(path).includes("google"),
       ),
-    ).toBeTruthy();
+    ).toBe(false);
+  });
+  it.each([
+    ["CAR", "driving"],
+    ["WALKING", "walking"],
+  ] as const)(
+    "uses the matching %s mode in Google Maps",
+    async (mode, expected) => {
+      response.matches[0]!.travel!.mode = mode;
+      render(<Tree />);
+      await screen.findByText("Synthetic learning studio");
+      const url = new URL(
+        screen
+          .getByRole("link", { name: "Check in Google Maps ↗" })
+          .getAttribute("href")!,
+      );
+      expect(url.searchParams.get("travelmode")).toBe(expected);
+    },
+  );
+  it("does not build an implicit device-origin link when no origin is saved", async () => {
+    response.preferences.origin_address = null;
+    response.preferences.ranking_priorities = ["MONTHLY_FEE"];
+    response.matches[0]!.travel = null;
+    render(<Tree />);
+    await screen.findByText("Synthetic learning studio");
+    expect(screen.queryByText("Estimated arrival")).toBeNull();
     expect(
-      screen.getByText("Primary-mode journey information is unavailable"),
-    ).toBeTruthy();
-    expect(screen.getByText(/Try changing time slots/)).toBeTruthy();
+      screen.queryByRole("link", { name: /Check in Google Maps/ }),
+    ).toBeNull();
+  });
+  it("distinguishes zero duration/fee/rating from absent data", async () => {
+    response.matches[0]!.travel!.providerMinutes = 0;
+    response.matches[0]!.fee = 0;
+    response.matches[0]!.rating = 0;
+    render(<Tree />);
+    await screen.findByText("Synthetic learning studio");
+    expect(screen.getByText("0 min")).toBeTruthy();
+    expect(screen.getByText("S$0/hour")).toBeTruthy();
+    expect(screen.getByText("★ 0/5")).toBeTruthy();
+  });
+  it("keeps missing travel unavailable without exposing internal diagnostics", async () => {
+    response.matches[0]!.travel = null;
+    render(<Tree />);
+    await screen.findByText("Synthetic learning studio");
+    expect(screen.getAllByText("Not available")).toHaveLength(2);
+    expect(screen.queryByText("0 min")).toBeNull();
+  });
+  it("shows an actionable empty state without rejected cards or counts", async () => {
+    response.matches = [];
+    response.counts.matches = 0;
+    render(<Tree />);
+    await screen.findByText("No matching lessons");
     expect(
       screen
         .getByRole("link", { name: "Change preferences" })
         .getAttribute("href"),
     ).toBe("/preferences");
-    expect(screen.queryByText("0 min including buffer")).toBeNull();
+    expect(screen.queryByText("Synthetic unavailable candidate")).toBeNull();
   });
-  it("shows supplied minutes-over-limit text unchanged", async () => {
-    response.nonMatches[0]!.failure = {
-      category: "TRAVEL_TIME_EXCEEDED",
-      message: "Journey exceeds the limit by 3 minutes",
-      minutesOver: 3,
-    };
+  it("explains saved settings independently from unsaved drafts without duplicated coordinates", async () => {
+    response.preferences.origin_address = "Current location (1.33, 103.85)";
+    response.preferences.budget = null;
+    response.preferences.slots = [];
     render(<Tree />);
-    expect(
-      await screen.findByText("Journey exceeds the limit by 3 minutes"),
-    ).toBeTruthy();
-  });
-  it("shows empty sections, server guidance and Places warning with saved context", async () => {
-    response.matches = [];
-    response.nonMatches = [];
-    response.counts = { matches: 0, nonMatches: 0 };
-    response.providerState = "UNAVAILABLE";
-    response.suggestion = "Synthetic server guidance";
-    render(<Tree />);
-    expect(await screen.findByText("No candidates nearby")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Matches (0)" })).toBeTruthy();
-    expect(
-      screen.getByRole("region", { name: "Non-matches (0)" }),
-    ).toBeTruthy();
-    expect(screen.getByText(/Synthetic server guidance/)).toBeTruthy();
-    expect(
-      screen.getByText(/Live Places information is unavailable/),
-    ).toBeTruthy();
-    expect(screen.getByText("S$50/hour")).toBeTruthy();
+    await screen.findByText("Synthetic learning studio");
+    act(() => state.setDraft({ ...state.draft, budget: 100 }));
+    fireEvent.click(screen.getByText("Saved search settings"));
+    expect(screen.getByText("Any fee")).toBeTruthy();
+    expect(screen.getByText("Any weekly time")).toBeTruthy();
+    expect(screen.getByText("Current location")).toBeTruthy();
+    expect(screen.queryByText("S$100/hour")).toBeNull();
   });
   it("links missing preferences to setup without matching and recovers on save", async () => {
     loadError = new ApiError(

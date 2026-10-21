@@ -132,8 +132,14 @@ export class ParentRepository {
     );
     for (const slot of data.availabilitySlots)
       await this.db.rows(
-        "INSERT INTO availability_slots(preferences_id,day,start_time,end_time) VALUES($1,$2,$3,$4)",
-        [preferences!.preferences_id, slot.day, slot.startTime, slot.endTime],
+        "INSERT INTO availability_slots(preferences_id,day,start_time,end_time,departure_time) VALUES($1,$2,$3,$4,$5)",
+        [
+          preferences!.preferences_id,
+          slot.day,
+          slot.startTime,
+          slot.endTime,
+          slot.departureTime ?? null,
+        ],
       );
     return this.preferences(childId);
   }

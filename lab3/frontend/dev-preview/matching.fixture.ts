@@ -27,7 +27,11 @@ export function matchingFixture(): MatchingResponse {
     effectiveMinutes: 32.5,
     status: "AVAILABLE",
     reason: null,
-    honoursArrival: true,
+    honoursArrival: false,
+    timingBasis: "DEPARTURE_TIMETABLE",
+    readyAt: "2026-10-20T06:00:00Z",
+    departureTime: "2026-10-20T06:04:00Z",
+    estimatedArrivalTime: "2026-10-20T06:26:30Z",
     transitVehicles: ["BUS"],
   };
   const entry: MatchResult = {

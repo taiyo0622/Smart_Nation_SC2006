@@ -1,3 +1,4 @@
+import { MAX_EFFECTIVE_TRAVEL_MINUTES } from "../../src/domain/travelPolicy";
 import {
   foundUsingData,
   type FoundUsingSnapshot,
@@ -15,7 +16,10 @@ export function matchingFoundUsing(
     source: "MATCHING",
     child: { name: response.child.name, level: response.child.level },
     subject: p.subject,
-    budget: { amount: Number(p.budget), unit: p.budget_unit ?? "MONTHLY" },
+    budget: {
+      amount: p.budget === null ? null : Number(p.budget),
+      unit: p.budget_unit ?? "MONTHLY",
+    },
     regions: p.preferred_regions,
     availability: p.slots.map((value) => ({
       day: value.day,
@@ -28,8 +32,8 @@ export function matchingFoundUsing(
           latitude: Number(p.origin_latitude),
           longitude: Number(p.origin_longitude),
           mode: p.primary_transport_mode,
-          bufferMinutes: p.buffer_minutes,
-          maxMinutes: p.max_travel_minutes,
+          bufferMinutes: entry.travel?.bufferMinutes ?? 0,
+          maxMinutes: MAX_EFFECTIVE_TRAVEL_MINUTES,
         }
       : null,
     ranking: response.rankingPriorities,

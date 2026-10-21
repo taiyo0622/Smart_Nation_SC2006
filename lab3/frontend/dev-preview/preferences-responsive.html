@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Search Preferences responsive check</title
+  ><style>
+    body {
+      margin: 16px;
+      font: 14px system-ui;
+    }
+    iframe {
+      border: 1px solid #999;
+      height: 900px;
+      display: block;
+      margin: 12px 0 32px;
+    }
+    a {
+      margin-right: 12px;
+    }
+  </style>
+  <h1>Search Preferences · synthetic responsive check</h1>
+  <p>No account, database or routing calls.</p>
+  <nav>
+    <a href="?width=320">320px</a><a href="?width=375">375px</a
+    ><a href="?width=414">414px</a><a href="?width=768">768px</a
+    ><a href="?width=1280">1280px</a>
+  </nav>
+  <div style="overflow: clip">
+    <iframe title="Search Preferences preview"></iframe>
+  </div>
+  <script>
+    const width =
+      Number(new URLSearchParams(location.search).get("width")) || 320;
+    const frame = document.querySelector("iframe");
+    frame.width = width;
+    const scale = Math.min(1, (innerWidth - 40) / width);
+    frame.style.transform = `scale(${scale})`;
+    frame.style.transformOrigin = "top left";
+    frame.parentElement.style.height = `${940 * scale}px`;
+    frame.src =
+      "matching-results.html?state=" +
+      (new URLSearchParams(location.search).get("page") === "results"
+        ? "results"
+        : "preferences") +
+      (new URLSearchParams(location.search).get("section")
+        ? "#" + new URLSearchParams(location.search).get("section")
+        : "");
+  </script>
+</html>

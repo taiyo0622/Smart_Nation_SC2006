@@ -1,3 +1,5 @@
+import { ChildProvider } from "../src/contexts/ChildContext";
+import { PreferenceProvider } from "../src/contexts/PreferenceContext";
 import { LessonCart } from "../src/components/LessonCart";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -62,26 +64,32 @@ createRoot(document.getElementById("root")!).render(
       }}
     >
       <MemoryRouter initialEntries={["/shortlist"]}>
-        <LessonShortlistProvider>
-          <main className="main-container">
-            <p className="fine-print">
-              Synthetic UI preview · no account, provider or database access
-            </p>
-            <nav>
-              <Link to="/shortlist">Saved lessons</Link> ·{" "}
-              <Link to={`/centres/${centre.centre_id}`}>Centre lessons</Link>
-            </nav>
-            <Routes>
-              <Route path="/shortlist" element={<ShortlistPage />} />
-              <Route
-                path="/shortlist/compare"
-                element={<LessonComparisonPage />}
-              />
-              <Route path="/centres/:id" element={<DetailsPage />} />
-            </Routes>
-          </main>
-          <LessonCart />
-        </LessonShortlistProvider>
+        <ChildProvider>
+          <PreferenceProvider>
+            <LessonShortlistProvider>
+              <main className="main-container">
+                <p className="fine-print">
+                  Synthetic UI preview · no account, provider or database access
+                </p>
+                <nav>
+                  <Link to="/shortlist">Saved lessons</Link> ·{" "}
+                  <Link to={`/centres/${centre.centre_id}`}>
+                    Centre lessons
+                  </Link>
+                </nav>
+                <Routes>
+                  <Route path="/shortlist" element={<ShortlistPage />} />
+                  <Route
+                    path="/shortlist/compare"
+                    element={<LessonComparisonPage />}
+                  />
+                  <Route path="/centres/:id" element={<DetailsPage />} />
+                </Routes>
+              </main>
+              <LessonCart />
+            </LessonShortlistProvider>
+          </PreferenceProvider>
+        </ChildProvider>
       </MemoryRouter>
     </AuthPreviewContext.Provider>
   </StrictMode>,

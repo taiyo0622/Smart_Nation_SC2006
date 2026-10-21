@@ -1,3 +1,7 @@
+import {
+  automaticTravelBuffer,
+  MAX_EFFECTIVE_TRAVEL_MINUTES,
+} from "../domain/travelPolicy.js";
 import type {
   Mode,
   Preferences,
@@ -24,7 +28,7 @@ export function lessonArrival(session: Session, now = new Date()): string {
   if (arrival <= now.getTime()) arrival += 7 * 86400000;
   return new Date(arrival).toISOString();
 }
-/** UC-07a/13. Sends only coordinates/mode/arrival and keeps independent failures independent. */
+/** UC-07a/13. Sends only coordinates/mode/timing and keeps independent failures independent. */
 export class TravelControl {
   /**
    * Construct TravelControl with routing.
@@ -47,7 +51,7 @@ export class TravelControl {
    * Build one lesson-specific travel estimate or explicit unavailable outcome.
    *
    * Skip travel when no origin is saved; otherwise request the next Singapore lesson
-   * arrival. Verify usable duration, arrival semantics and bus-only legs before adding
+   * occurrence. Verify usable planning or legacy arrival semantics and bus-only legs before adding
    * the configured buffer. Preserve provider precision and normalize failure
    * categories.
    */
@@ -56,10 +60,42 @@ export class TravelControl {
     centre: TuitionCentre,
     session: Session,
     mode: Mode,
+    now = new Date(),
   ): Promise<TravelEstimate | null> {
     // No origin means travel is not applicable, not a zero-minute successful journey.
     if (!preferences.origin_address) return null;
-    const arrivalTime = lessonArrival(session);
+    let arrivalTime = lessonArrival(session, now);
+    const planning = !!(
+      this.routing.reportCapabilities().departureModes?.length ||
+      this.routing.reportCapabilities().approximateModes?.length
+    );
+    const window = preferences.slots.find(
+      (a) =>
+        a.day === session.day &&
+        session.start_time >= a.start_time &&
+        session.end_time <= a.end_time,
+    );
+    let readyAt: string | undefined;
+    if (planning && window?.departure_time) {
+      const [lessonHours, lessonMinutes] = session.start_time
+        .split(":")
+        .map(Number);
+      const [readyHours, readyMinutes] = window.departure_time
+        .split(":")
+        .map(Number);
+      let ready =
+        Date.parse(arrivalTime) +
+        ((readyHours! - lessonHours!) * 60 + readyMinutes! - lessonMinutes!) *
+          60000;
+      if (ready <= now.getTime()) {
+        ready += 7 * 86400000;
+        arrivalTime = new Date(
+          Date.parse(arrivalTime) + 7 * 86400000,
+        ).toISOString();
+      }
+      readyAt = new Date(ready).toISOString();
+    }
+    const arrivalDeadline = new Date(Date.parse(arrivalTime)).toISOString();
     const origin = {
       latitude: Number(preferences.origin_latitude),
       longitude: Number(preferences.origin_longitude),
@@ -69,10 +105,25 @@ export class TravelControl {
       sessionId: session.session_id,
       mode,
       arrivalTime,
+      ...(readyAt ? { readyAt } : {}),
+      arrivalDeadline,
+      maxTravelMinutes: MAX_EFFECTIVE_TRAVEL_MINUTES,
       origin,
       requestedAt: new Date().toISOString(),
-      bufferMinutes: preferences.buffer_minutes ?? 0,
+      bufferMinutes: 0,
     };
+    if (planning && !readyAt)
+      return {
+        ...base,
+        status: "UNSUPPORTED_TIMING",
+        available: false,
+        minutes: null,
+        providerMinutes: null,
+        effectiveMinutes: null,
+        reason: window ? "DEPARTURE_REQUIRED" : "NO_DEPARTURE_WINDOW",
+        honoursArrival: false,
+        transitVehicles: [],
+      };
     if (centre.latitude === null || centre.longitude === null)
       return {
         ...base,
@@ -95,6 +146,8 @@ export class TravelControl {
         },
         mode,
         arrivalTime,
+        automaticBuffer: true,
+        ...(readyAt ? { departureTime: readyAt, arrivalDeadline } : {}),
       });
     } catch {
       route = {
@@ -108,7 +161,16 @@ export class TravelControl {
     // A route duration is unusable if the provider cannot honour the lesson arrival request.
     if (
       route.available &&
-      (!route.honoursArrival ||
+      ((planning
+        ? !route.timingBasis ||
+          !route.departureTime ||
+          !route.estimatedArrivalTime ||
+          !Number.isFinite(Date.parse(route.departureTime)) ||
+          !Number.isFinite(Date.parse(route.estimatedArrivalTime)) ||
+          Date.parse(route.departureTime) < Date.parse(readyAt!) ||
+          Date.parse(route.estimatedArrivalTime) <
+            Date.parse(route.departureTime)
+        : !route.honoursArrival) ||
         route.minutes === null ||
         !Number.isFinite(route.minutes) ||
         route.minutes < 0)
@@ -145,14 +207,30 @@ export class TravelControl {
             : route.reason === "NO_ROUTE"
               ? "NO_ROUTE"
               : "PROVIDER_ERROR";
+    const bufferMinutes =
+      route.available && route.minutes !== null
+        ? automaticTravelBuffer(route.minutes)
+        : 0;
+    const bufferedDeadline = new Date(
+      Date.parse(arrivalTime) - bufferMinutes * 60000,
+    ).toISOString();
     return {
       ...base,
       ...route,
+      bufferMinutes,
+      arrivalDeadline: bufferedDeadline,
       status,
+      ...(planning && route.available
+        ? {
+            arrivalFeasible:
+              Date.parse(route.estimatedArrivalTime!) <=
+              Date.parse(bufferedDeadline),
+          }
+        : {}),
       providerMinutes: route.available ? route.minutes : null,
       effectiveMinutes:
         route.available && route.minutes !== null
-          ? route.minutes + base.bufferMinutes
+          ? route.minutes + bufferMinutes
           : null,
     };
   }
@@ -170,11 +248,12 @@ export class TravelControl {
     sessions: Session[],
     modes: Mode[],
   ) {
+    const now = new Date();
     const estimates = (
       await Promise.all(
         sessions.flatMap((session) =>
           modes.map((mode) =>
-            this.computeTravel(preferences, centre, session, mode),
+            this.computeTravel(preferences, centre, session, mode, now),
           ),
         ),
       )

@@ -1,0 +1,19 @@
+[
+  {
+    "date": "2026-10-20",
+    "scope": "Search Preferences page",
+    "genre": "modern-minimal",
+    "macrostructure": "workbench with stacked filter sections and desktop summary rail",
+    "theme": "existing Inter and TuitionFinder blue",
+    "motion": "cut",
+    "preserves": "routes, context ownership, save/cancel and provider boundaries",
+    "critique": {
+      "philosophy": 4,
+      "hierarchy": 4,
+      "execution": 4,
+      "specificity": 5,
+      "restraint": 5,
+      "variety": 4
+    }
+  }
+]

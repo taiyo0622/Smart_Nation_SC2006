@@ -28,6 +28,22 @@ export class MapBoundary {
         .parse(req.query);
       res.json({ results: await this.maps.search(q) });
     });
+    router.post("/reverse", async (req, res) => {
+      const point = z
+        .strictObject({
+          latitude: z.number().min(1.14).max(1.5),
+          longitude: z.number().min(103.5).max(104.5),
+        })
+        .parse(req.body);
+      res.set("Cache-Control", "no-store");
+      requireCondition(
+        this.maps.reverseAddress,
+        503,
+        "ONEMAP_NOT_CONFIGURED",
+        "Address lookup is not configured",
+      );
+      res.json({ address: await this.maps.reverseAddress(point) });
+    });
     router.get("/region", async (req, res) => {
       const point = z
         .strictObject({

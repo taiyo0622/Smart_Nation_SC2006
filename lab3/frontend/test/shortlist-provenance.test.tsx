@@ -120,3 +120,15 @@ describe("Found using captures actual result snapshots", () => {
     });
   });
 });
+
+it("retains omitted price/time filters in historical search snapshots", () => {
+  const response = matchingFixture();
+  response.preferences.budget = null;
+  response.preferences.slots = [];
+  const snapshot = matchingFoundUsing(response, response.matches[0]!)!;
+  expect(snapshot).toMatchObject({
+    source: "MATCHING",
+    budget: { amount: null },
+    availability: [],
+  });
+});

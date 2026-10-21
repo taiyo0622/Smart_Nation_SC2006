@@ -22,7 +22,7 @@ Completed locally: T01 preference/ranking correctness, T02 matching presentation
 | 2 / T02    | Done     | Complete matching results and explanations           | Implemented, locally tested and accepted 16 October 2026                                | T01 for stable result-set handling                                                   |
 | 3 / T03    | Done     | Build Shortlist                                      | Implemented, tested and accepted 16 October 2026                                        | Shared Parent list; independent subject/day filters                                  |
 | 4 / T04    | P2       | Build lesson comparison                              | Implemented and locally tested; development migration applied; user acceptance pending  | T03                                                                                  |
-| 5 / T05    | P2       | Build transport comparison                           | Backend exists; UI missing and live timing support partial                              | T02; R01 capability review; T04 if entered through centre comparison                 |
+| 5 / T05    | P2       | Build transport comparison                           | Scoped preferences/matching and snapshot UI implemented; full UC-13 UI deferred                              | T02; R01 capability review; T04 if entered through centre comparison                 |
 | 6 / T06    | P1       | Build Parent/centre messaging                        | Backend exists; inbox and conversation UI missing                                       | Existing auth, ownership and approval rules; can move earlier than T04/T05 if agreed |
 | 7 / T07    | P1       | Build administrator account management               | Backend exists; Accounts UI and dedicated invitation onboarding missing                 | Review invitation/password-setup contract first                                      |
 | 8 / T08    | P2       | Complete discovery interactions                      | Map-area search, marker summary and centre keyword missing                              | Agree map-search interaction before code                                             |
@@ -63,20 +63,16 @@ References: UC-08 and UC-04 extensions.
 
 ### T04 — Lesson comparison
 
-References: UC-09; [approved lesson comparison](LESSON_COMPARISON.md). The 18 October cycle also replaces T03 centre-only saves with specific lesson slots, preserving historical saves. Implementation includes the approved cart, multiple-child tags and child filters. Local and native checks pass and development migrations are applied; cart/tag Word and diagram reconciliation is complete at revision 3.6; user acceptance and broader D01 remain pending.
+References: UC-09; [approved lesson comparison](LESSON_COMPARISON.md). The 18 October cycle also replaces T03 centre-only saves with specific lesson slots, preserving historical saves. Implementation includes the approved cart, multiple-child tags and child filters. Local and native checks pass and development migrations are applied; cart/tag and corrected travel/comparison Word and diagram reconciliation is complete at revision 3.8; user acceptance and broader D01 remain pending.
 
 - Finish and verify selection of 2–4 owned active lesson entries of the same subject/year and the comparison screen using the new lesson API.
 - Accept when selection limits, refreshed current context, known-value highlights and unavailable fields are clear. Keep hourly/monthly units explicit; do not compare incompatible prices as equivalent or borrow another lesson's price.
 
 ### T05 — Transport comparison
 
-Status: **open; separate future travel feature**, confirmed by Shawn on 16 October 2026. Accepted origin/settings controls and matching outcome presentation are prerequisites, not completion of the travel journey. Existing backend APIs/partial routing remain implementation scaffolding; review the complete UI, entry points, capability policy and live-service acceptance together before coding.
+Status: **scoped implementation complete locally on 20 October 2026; human acceptance pending; standalone UC-13 UI deferred**. Default routing is OneMap with saved departure readiness, planned transit itineraries and explicitly approximate car/walking estimates. The corrected UI scope keeps travel inputs in Search Preferences and historical travel snapshots in the existing lesson comparison table, with warnings for different origins. No separate transport page or mode-confirmation UI is provided; backend mode APIs remain available. Full standalone UC-13 UI is outside this corrected scope. See [current travel contract](API.md#departure-aware-travel-contract-t05).
 
-References: UC-13; routing limitation in the audit; SRS 18.9–18.10.
-
-- Add the comparison screen, Add origin guidance, per-mode outcomes and explicit primary-mode confirmation/recomputation using the same lesson context.
-- Accept when unsupported modes remain visibly unavailable and a user-confirmed mode updates the relevant matching context. Fake-provider tests and live-provider acceptance must be reported separately.
-- Do not promise working four-mode arrival routing until R01 is resolved and live checks pass. Existing unavailable states can remain honest while the UI is implemented.
+References: UC-07a/13; SRS 7.3/18.1–18.10 with the agreed planning-policy refinement. Synthetic checks, native rollback-only acceptance, desktop/320px browser checks and four new public-coordinate live calls are recorded separately in API.md. Four-mode provider-arrive-by support is not claimed. The departure migration was applied in the preceding cycle; this implementation adds no migration. Real-account acceptance, broader Singapore/day/time coverage, performance targets remain open. Scoped export reconciliation is complete at revision 3.8. No unrelated backlog task is authorised.
 
 ### T06 — Messaging
 
@@ -127,9 +123,7 @@ References: audit G08; UC-06; SRS 13.2/13.4.
 
 ## Early integration decision — R01
 
-Investigate routing capability before T05 is promised as a complete live journey. The current adapter explicitly cannot supply requested arrival timing for CAR/WALKING; BUS/PUBLIC_TRANSPORT code still needs real-provider checks.
-
-Record supported modes/timing, configuration and observed results. If a different provider or timing policy is needed, explain the mismatch and obtain approval through WORKFLOW before changing documents or code. Do not silently substitute untimed estimates. This investigation does not authorise the deferred Google verification/import proposal.
+R01 resolved for the approved prototype policy on 20 October 2026: OneMap supplies planned transit and generic road/walking estimates, with departure readiness and separate arrival/deadline checks. Its unsupported arrive-by query is never relied on. All four modes returned usable values through the new adapter for one public point pair; that is sampled provider evidence, not full network coverage or live traffic/vehicle-arrival verification. The legacy Google adapter remains in source, outside default runtime. See [capability evidence and current contract](API.md#departure-aware-travel-contract-t05).
 
 ## Documentation and submission lane
 
@@ -163,4 +157,4 @@ Run proportional automated and browser checks within every cycle; V01–V04 do n
 
 ## Recommended next cycle
 
-T01, T02, T12 and T13 retain their documented verification limits. **T02 is accepted and closed (16 October 2026).** T03 Shortlist is accepted and closed with its final contract and documented verification limits. The approved T04 lesson cycle is implemented and locally tested; the development migration is applied and native regression checks pass; user review remains open. Travel remains open as its own T05/R01 feature. Keep R01 and D01/D02 visible early; no later feature is authorised by this implementation.
+T01, T02, T12 and T13 retain their documented verification limits. **T02 is accepted and closed (16 October 2026).** T03 Shortlist is accepted and closed with its final contract and documented verification limits. The approved T04 lesson cycle is implemented and locally tested; the development migration is applied and native regression checks pass; user review remains open. T05 is implemented with the approved planning semantics and verification limits; human acceptance remains open; scoped revision 3.8 export reconciliation is complete. Keep R01 and D01/D02 visible early; no later feature is authorised by this implementation.

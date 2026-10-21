@@ -287,6 +287,60 @@ describe("Lesson shortlist and publication against isolated PostgreSQL", () => {
       )
     )[0]!.child_id;
   }
+  it("preserves private queued travel history through atomic cart saves, reload and comparison", async () => {
+    const travelContext = {
+      capturedAt: "2026-10-20T06:00:00Z",
+      origin: { address: "Home", latitude: 1.33, longitude: 103.85 },
+      mode: "BUS" as const,
+      departureTime: "14:00",
+      estimate: {
+        requestedAt: "2026-10-20T05:59:00Z",
+        providerMinutes: 20,
+        bufferMinutes: 10,
+        effectiveMinutes: 30,
+        timingBasis: "DEPARTURE_TIMETABLE" as const,
+        readyAt: "2026-10-27T06:00:00Z",
+      },
+    };
+    const items = sessions().map((s) => ({
+      sessionId: s.session_id,
+      travelContext,
+    }));
+    const result = await control.saveCart(parent, items, []);
+    assert.equal(result.entries.length, 2);
+    const listed = await control.list(parent);
+    assert.deepEqual(listed.entries[0]!.foundContexts[0]!.snapshot, {
+      source: "DETAILS",
+      travelContext,
+    });
+    assert.equal((await control.list(other)).entries.length, 0);
+    const comparison = await control.compare(
+      parent,
+      listed.entries.map((e) => e.entryId),
+    );
+    assert.deepEqual(comparison.columns[0]!.foundContexts[0]!.snapshot, {
+      source: "DETAILS",
+      travelContext,
+    });
+    const school = {
+      ...travelContext,
+      capturedAt: "2026-10-20T07:00:00Z",
+      origin: { ...travelContext.origin, address: "School", longitude: 103.9 },
+    };
+    await control.saveCart(
+      parent,
+      [{ sessionId: items[0]!.sessionId, travelContext: school }],
+      [],
+    );
+    const contexts = (await control.list(parent)).entries.find(
+      (e) => e.sessionId === items[0]!.sessionId,
+    )!.foundContexts;
+    assert.equal(contexts.length, 2);
+    assert.deepEqual(contexts[0]!.snapshot, {
+      source: "DETAILS",
+      travelContext,
+    });
+  });
   it("cart saves multiple lessons for multiple children, independent of eligibility, with idempotent tags", async () => {
     const a = await child(),
       b = await child(parent, "Sam");

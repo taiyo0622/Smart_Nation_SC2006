@@ -23,5 +23,12 @@ export interface PlacesGateway {
 }
 export interface RoutingGateway {
   estimateJourney(context: JourneyContext): Promise<RouteOutcome>;
-  reportCapabilities(): { modes: string[]; arrivalModes: string[] };
+  reportCapabilities(): {
+    modes: string[];
+    arrivalModes: string[];
+    departureModes?: string[];
+    approximateModes?: string[];
+    provider?: string;
+    configured?: boolean;
+  };
 }

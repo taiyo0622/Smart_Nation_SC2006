@@ -1,3 +1,8 @@
+import {
+  latestTravelContext,
+  travelOriginKey,
+} from "../../../src/domain/shortlistContext";
+import { SavedTravel } from "../components/SavedTravelSnapshot";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -12,6 +17,13 @@ export function LessonComparisonPage() {
     void s.compare();
   }, [s.compare]);
   const c = s.comparison;
+  const travelContexts =
+    c?.columns.map((e) => latestTravelContext(e.foundContexts)) ?? [];
+  const origins = new Set(
+    travelContexts.flatMap((t) =>
+      t && travelOriginKey(t) ? [travelOriginKey(t)] : [],
+    ),
+  );
   return (
     <>
       <Link className="back-link" to="/shortlist">
@@ -69,6 +81,18 @@ export function LessonComparisonPage() {
               timeZone: "Asia/Singapore",
             })}
           </p>
+          {origins.size > 1 && (
+            <Notice>
+              These lessons were selected with different origin locations. Their
+              saved travel times are not directly comparable.
+            </Notice>
+          )}
+          {travelContexts.some((t) => !t?.origin) && (
+            <Notice>
+              Origin history is missing for one or more lessons. A common travel
+              origin cannot be confirmed.
+            </Notice>
+          )}
           <div
             className="table-scroll lesson-comparison"
             role="region"
@@ -154,6 +178,16 @@ export function LessonComparisonPage() {
                   </tr>
                 ))}
                 <tr>
+                  <th scope="row">Travel when selected</th>
+                  {c.columns.map((e) => (
+                    <td key={e.entryId}>
+                      <SavedTravel
+                        context={latestTravelContext(e.foundContexts)}
+                      />
+                    </td>
+                  ))}
+                </tr>
+                <tr>
                   <th scope="row">Centre details</th>
                   {c.columns.map((e) => (
                     <td key={e.entryId}>
@@ -165,8 +199,9 @@ export function LessonComparisonPage() {
             </table>
           </div>
           <p className="fine-print">
-            Published lesson slots do not guarantee available places. Full
-            travel comparison is a separate feature.
+            Published lesson slots do not guarantee available places. Travel
+            details are historical snapshots from saved Search Preferences, not
+            a current route assessment. No routing is run here.
           </p>
         </>
       )}

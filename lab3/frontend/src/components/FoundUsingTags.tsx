@@ -1,11 +1,14 @@
+import { SavedTravel } from "./SavedTravelSnapshot";
 import type {
   FoundUsingContext,
   FoundUsingSnapshot,
 } from "../../../src/domain/shortlistContext";
 import { label } from "../api";
 
-const budget = (amount: number, unit: string) =>
-  `≤ S$${amount}/${unit === "HOURLY" ? "hour" : "month"}`;
+const budget = (amount: number | null, unit: string) =>
+  amount === null
+    ? "Any fee"
+    : `≤ S$${amount}/${unit === "HOURLY" ? "hour" : "month"}`;
 export function foundUsingSummary(snapshot: FoundUsingSnapshot): string {
   if (snapshot.source === "DETAILS")
     return `Saved from centre details${snapshot.note ? ` · ${snapshot.note}` : ""}`;
@@ -27,7 +30,7 @@ export function foundUsingSummary(snapshot: FoundUsingSnapshot): string {
     label(snapshot.subject),
     [...new Set(snapshot.availability.map((value) => label(value.day)))].join(
       ", ",
-    ),
+    ) || "Any weekly time",
     budget(snapshot.budget.amount, snapshot.budget.unit),
   ].join(" · ");
 }
@@ -58,6 +61,10 @@ export function FoundUsingTags({
             })}{" "}
             · Singapore time
           </p>
+          {context.snapshot.source === "DETAILS" &&
+            context.snapshot.travelContext && (
+              <SavedTravel context={context.snapshot.travelContext} />
+            )}
           {context.snapshot.source === "MATCHING" && (
             <>
               <p>
@@ -76,20 +83,12 @@ export function FoundUsingTags({
                     (value) =>
                       `${label(value.day)} ${value.startTime}–${value.endTime}`,
                   )
-                  .join("; ")}
+                  .join("; ") || "Any weekly time"}
               </p>
               {context.snapshot.travel ? (
                 <>
-                  <p>
-                    Origin: {context.snapshot.travel.address} (
-                    {context.snapshot.travel.latitude},{" "}
-                    {context.snapshot.travel.longitude})
-                  </p>
-                  <p>
-                    Travel: {label(context.snapshot.travel.mode)} · buffer{" "}
-                    {context.snapshot.travel.bufferMinutes} min · maximum{" "}
-                    {context.snapshot.travel.maxMinutes} min
-                  </p>
+                  <p>Origin: {context.snapshot.travel.address}</p>
+                  <p>Travel: {label(context.snapshot.travel.mode)}</p>
                 </>
               ) : (
                 <p>No travel origin was applied.</p>

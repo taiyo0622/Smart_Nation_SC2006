@@ -1,12 +1,15 @@
+import type { LessonSchedule } from "../../../src/domain/shortlistContext";
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useLessonShortlist } from "../contexts/LessonShortlistContext";
 export function LessonSaveButton({
   sessionId,
+  schedule,
   centreId,
   summary = "Selected lesson",
 }: {
   sessionId: string;
+  schedule?: LessonSchedule;
   centreId: string;
   summary?: string;
 }) {
@@ -14,14 +17,23 @@ export function LessonSaveButton({
   if (loading) return null;
   if (!account) return <Link to="/auth">Log in to save this lesson</Link>;
   if (account.role !== "PARENT" || account.status !== "ACTIVE") return null;
-  return <Save sessionId={sessionId} centreId={centreId} summary={summary} />;
+  return (
+    <Save
+      sessionId={sessionId}
+      centreId={centreId}
+      summary={summary}
+      {...(schedule ? { schedule } : {})}
+    />
+  );
 }
 function Save({
   sessionId,
+  schedule,
   centreId,
   summary,
 }: {
   sessionId: string;
+  schedule?: LessonSchedule;
   centreId: string;
   summary: string;
 }) {
@@ -42,7 +54,7 @@ function Save({
           if (s.cart.some((i) => i.sessionId === sessionId))
             s.removeFromCart(sessionId);
           else if (entry && !converting) void s.remove(entry.entryId);
-          else s.queue(sessionId, centreId, summary);
+          else s.queue(sessionId, centreId, summary, schedule);
         }}
       >
         {s.cart.some((i) => i.sessionId === sessionId)

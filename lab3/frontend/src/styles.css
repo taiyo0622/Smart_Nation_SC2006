@@ -814,3 +814,99 @@ th {
   padding: 0;
   margin: 0.15rem 0 0;
 }
+
+.matching-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.matching-card-actions .button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.matching-card-actions .button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+/* Concise lesson discovery cards; journey details remain planning estimates. */
+.matching-card-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.matching-card-heading h3 {
+  margin: 0;
+}
+.matching-rating {
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.matching-lesson {
+  margin: 14px 0;
+  line-height: 1.7;
+}
+.matching-card-meta {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.matching-card-meta strong {
+  color: inherit;
+}
+.matching-journey {
+  padding: 16px 0;
+  margin: 16px 0;
+  border-block: 1px solid var(--border);
+}
+.matching-journey dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 14px;
+}
+.matching-journey dt {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.matching-journey dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.matching-directions {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  text-decoration: underline;
+}
+.matching-directions:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.matching-search-context {
+  margin: 20px 0 14px;
+}
+.matching-search-context summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 44px;
+  padding: 12px 0;
+}
+.matching-travel-note {
+  font-size: 12px;
+  max-width: 75ch;
+}
+@media (max-width: 400px) {
+  .matching-journey dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

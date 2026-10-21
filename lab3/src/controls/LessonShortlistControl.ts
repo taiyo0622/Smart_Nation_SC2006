@@ -11,6 +11,8 @@ import { SHORTLIST_LIMIT } from "../domain/shortlist.js";
 import {
   foundUsingKey,
   type FoundUsingContext,
+  savedTravelContextData,
+  type SavedTravelContext,
 } from "../domain/shortlistContext.js";
 import type { AccountControl } from "./AccountControl.js";
 import type { DiscoveryControl } from "./DiscoveryControl.js";
@@ -135,7 +137,11 @@ export class LessonShortlistControl {
   async save(
     actor: ActorContext,
     sessionId: string,
-    input: { note?: string | undefined; replaceEntryId?: string | undefined },
+    input: {
+      note?: string | undefined;
+      travelContext?: SavedTravelContext | undefined;
+      replaceEntryId?: string | undefined;
+    },
   ) {
     return this.accounts.transaction(actor, "PARENT", async (db) => {
       const parent = await new AccountRepository(db).parentId(
@@ -148,7 +154,11 @@ export class LessonShortlistControl {
     db: Database,
     parent: string,
     sessionId: string,
-    input: { note?: string | undefined; replaceEntryId?: string | undefined },
+    input: {
+      note?: string | undefined;
+      travelContext?: SavedTravelContext | undefined;
+      replaceEntryId?: string | undefined;
+    },
   ) {
     const [list] = await db.rows<{ shortlist_id: string }>(
       "SELECT shortlist_id FROM shortlists WHERE parent_id=$1 FOR UPDATE",
@@ -206,8 +216,14 @@ export class LessonShortlistControl {
         )
           contexts.push(c);
     const note = input.note?.trim();
-    if (note) {
-      const snapshot = { source: "DETAILS" as const, note };
+    if (note || input.travelContext) {
+      const snapshot = {
+        source: "DETAILS" as const,
+        ...(note ? { note } : {}),
+        ...(input.travelContext
+          ? { travelContext: savedTravelContextData.parse(input.travelContext) }
+          : {}),
+      };
       if (
         !contexts.some(
           (c) => foundUsingKey(c.snapshot) === foundUsingKey(snapshot),
@@ -298,6 +314,7 @@ export class LessonShortlistControl {
     items: {
       sessionId: string;
       note?: string | undefined;
+      travelContext?: SavedTravelContext | undefined;
       replaceEntryId?: string | undefined;
     }[],
     childIds: string[],

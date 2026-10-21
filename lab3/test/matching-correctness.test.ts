@@ -258,7 +258,7 @@ describe("Nationwide preference matching and cache correctness", () => {
   });
   it("loads invalid owned preferences for editing while matching still rejects them", async () => {
     const context = contextFixture();
-    context.preferences.slots = [];
+    context.preferences.subject = "ENGLISH";
     const control = new PreferenceControl(
       {
         parentId: async () => context.child.parent_id,
@@ -277,4 +277,34 @@ describe("Nationwide preference matching and cache correctness", () => {
       code: "PREFERENCES_INVALID",
     });
   });
+});
+
+it("subject-only matching skips price/time/region exclusions but retains academic checks and never routes", async () => {
+  const s = setup();
+  s.context.preferences.budget = null;
+  s.context.preferences.slots = [];
+  s.context.preferences.preferred_regions = [
+    "CENTRAL",
+    "NORTH",
+    "NORTH_EAST",
+    "EAST",
+    "WEST",
+  ];
+  s.centres[0]!.fee_per_month = null;
+  s.centres[0]!.sessions[0]!.day = "SUNDAY";
+  s.centres[1]!.fee_per_month = 9999;
+  let result = await s.matching.findMatches(s.actor, s.context.child.child_id);
+  assert.equal(result.counts.matches, 2);
+  assert.equal(result.matches[0]!.availability, null);
+  assert.equal(s.routing.requests.length, 0);
+  s.centres[0]!.sessions[0]!.subject = "ENGLISH";
+  result = await s.matching.findMatches(s.actor, s.context.child.child_id);
+  assert.equal(result.counts.matches, 1);
+  assert.equal(result.nonMatches[0]!.failure!.category, "SUBJECT_NOT_OFFERED");
+  s.context.preferences.budget = 300;
+  result = await s.matching.findMatches(s.actor, s.context.child.child_id);
+  assert.equal(result.counts.matches, 0);
+  assert.ok(
+    result.nonMatches.some((row) => row.failure?.category === "OVER_BUDGET"),
+  );
 });

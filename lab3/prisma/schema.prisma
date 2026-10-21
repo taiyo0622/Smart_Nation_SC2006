@@ -206,7 +206,7 @@ model SearchPreferences {
   preferencesId        String             @id @default(dbgenerated("gen_random_uuid()")) @map("preferences_id") @db.Uuid
   childId              String             @unique(map: "search_preferences_child_id_key") @map("child_id") @db.Uuid
   subject              Subject
-  budget               Int
+  budget               Int?
   budgetUnit           String @default("MONTHLY") @map("budget_unit") @db.VarChar(16)
   preferredRegions     Region[]           @map("preferred_regions")
   originAddress        String?            @map("origin_address") @db.VarChar(500)
@@ -231,6 +231,7 @@ model AvailabilitySlot {
   day           Weekday
   startTime     DateTime @map("start_time") @db.Time(0)
   endTime       DateTime @map("end_time") @db.Time(0)
+  departureTime DateTime? @map("departure_time") @db.Time(0)
 
   preferences SearchPreferences @relation(fields: [preferencesId], references: [preferencesId], onDelete: Cascade)
 

@@ -28,7 +28,7 @@ Class-level detail (attributes, operations, multiplicities) is in [CD0–CD6](..
 | Non-functional requirements | SRS §5 | **Security:** 12.1 HTTPS everywhere; 12.2 passwords stay with the Identity Provider; 12.3/12.6 server-side role and ownership checks; 12.4 secrets stay on the server. **Maintainability:** 13.8 each provider behind a replaceable interface. **Reliability:** 11.2 provider failure never changes stored data; 13.6 recoverable retry state. **Performance:** 10.3–10.5 response-time targets (markers in 3 s, results in 5 s without routing and 15 s with routing), supported by 10.6's 10 s timeout on each journey request. |
 | Design principles | Lec 12 slide 17 | **Separation of concerns:** UI / logic / data. **Low coupling:** controls see only gateway interfaces. **High cohesion:** one subsystem per use-case group. **Open-Closed:** a new provider is a new adapter class. **Single responsibility:** one control per use-case group. |
 | Architectural styles | Lec 12 §5–6 | **Client–server** between browser and Express, because the browser must never hold secrets (12.4) or make authorisation decisions (12.6). **Strict 3-layer** inside the server: boundary → control → DAO/gateway, with downward calls only. **Repository (data-centred)** for persistent data in one PostgreSQL database. |
-| Constraints | SRS §2.5, Lab 2 technology report | TypeScript on both tiers; Express 5 on Node.js 24 LTS; React 19 + Vite; Supabase-hosted PostgreSQL and Auth; Prisma for migrations only; OneMap for Singapore geography; Google Places and Routes. |
+| Constraints | SRS §2.5, Lab 2 technology report | TypeScript on both tiers; Express 5 on Node.js 24 LTS; React 19 + Vite; Supabase-hosted PostgreSQL and Auth; Prisma for migrations only; OneMap for Singapore geography and default planned/approximate routing; optional Google Places and a retained non-default Google routing adapter. |
 
 ## Layering rules and how they are enforced
 
@@ -69,3 +69,7 @@ Edit the `.excalidraw` master in Excalidraw (or the VS Code extension) and expor
 cd excalidraw-diagram-skill/references
 uv run python render_excalidraw.py ../../lab3/design-model/architecture/System_Architecture.excalidraw --width 3400 --scale 1
 ```
+
+Revision 3.7 (20 October 2026) preserves the reviewed component/connector layout. The OneMap gateway component covers maps and routing with shared token renewal; Google Routes is explicitly retained, not the runtime default. Search Preferences declares departure readiness. LessonShortlistProvider retains private queue-time travel history, and comparison displays it without a separate travel page or routing. No database structure changes arise from this documentation revision.
+
+Revision 3.8 (21 October 2026) aligns the affected masters and exports with optional Search Preferences, Public Transport (bus/train), internal travel allowance/limit, matching-only concise cards and readable OneMap origin labels. Saved comparison history remains descriptive; no automatic comparison routing or child filtering is introduced. Reviewed geometry and unrelated model content remain unchanged.

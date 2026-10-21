@@ -238,6 +238,7 @@ describe(
         ["DELETE", `/shortlist/${id}`, ["PARENT"]],
         ["POST", "/shortlist/compare", ["PARENT"]],
         ["POST", "/shortlist/compare-modes", ["PARENT"]],
+        ["POST", "/shortlist/travel", ["PARENT"]],
         ["GET", "/workspace", ["TUITION_CENTRE"]],
         ["POST", "/workspace/drafts", ["TUITION_CENTRE"]],
         ["PUT", `/workspace/${id}/draft`, ["TUITION_CENTRE"]],
@@ -996,6 +997,138 @@ describe(
         latest.messages[0]!.message_id,
       );
     });
+    it("UC-06 persists and clears departure readiness without changing lesson windows", async () => {
+      const data = {
+        subject: "MATHEMATICS" as const,
+        budget: 300,
+        preferredRegions: ["CENTRAL" as const],
+        availabilitySlots: [
+          {
+            day: "MONDAY" as const,
+            startTime: "14:00",
+            endTime: "18:00",
+            departureTime: "13:15",
+          },
+        ],
+        origin: null,
+        primaryTransportMode: "PUBLIC_TRANSPORT" as const,
+        comparisonModes: ["PUBLIC_TRANSPORT" as const, "BUS" as const],
+      };
+      await app.preferences.savePreferences(parent, childId, data);
+      const saved = await app.preferences.loadPreferences(parent, childId);
+      assert.equal(saved.slots[0]!.departure_time, "13:15:00");
+      assert.equal(saved.slots[0]!.start_time, "14:00:00");
+      assert.equal(saved.slots[0]!.end_time, "18:00:00");
+      await app.preferences.savePreferences(parent, childId, {
+        ...data,
+        availabilitySlots: data.availabilitySlots.map((slot) => ({
+          ...slot,
+          departureTime: null,
+        })),
+      });
+      assert.equal(
+        (await app.preferences.loadPreferences(parent, childId)).slots[0]!
+          .departure_time,
+        null,
+      );
+    });
+    it("UC-13 exact-lesson travel revalidates public Sessions and owns multi-lesson selections", async () => {
+      const travelParent = await fixture("PARENT");
+      const child = await app.children.createChild(travelParent, {
+        name: "Travel child",
+        level: "P3",
+        subjects: ["MATHEMATICS"],
+      });
+      await app.preferences.savePreferences(travelParent, child.child_id, {
+        subject: "MATHEMATICS",
+        budget: 300,
+        preferredRegions: ["CENTRAL"],
+        origin: null,
+        primaryTransportMode: "PUBLIC_TRANSPORT",
+        comparisonModes: ["PUBLIC_TRANSPORT", "BUS"],
+        availabilitySlots: [
+          {
+            day: "MONDAY",
+            startTime: "00:00",
+            endTime: "23:59",
+            departureTime: "12:00",
+          },
+        ],
+      });
+      const [row] = await db.rows<{ session_id: string }>(
+        "SELECT session_id FROM sessions WHERE centre_id=$1 AND is_active LIMIT 1",
+        [centreId],
+      );
+      const noOrigin = await http("/shortlist/travel", travelParent, "POST", {
+        childId: child.child_id,
+        sessionIds: [row!.session_id],
+        modes: ["BUS", "CAR"],
+      });
+      assert.equal(noOrigin.status, 200);
+      assert.equal(
+        (noOrigin.body.journeys as { addOrigin: boolean }[])[0]!.addOrigin,
+        true,
+      );
+      assert.equal(
+        (
+          await http("/shortlist/travel", otherParent, "POST", {
+            childId: child.child_id,
+            sessionIds: [row!.session_id],
+            modes: ["BUS", "CAR"],
+          })
+        ).status,
+        404,
+      );
+      assert.equal(
+        (
+          await http("/shortlist/travel", travelParent, "POST", {
+            childId: child.child_id,
+            sessionIds: [row!.session_id, row!.session_id],
+            modes: ["BUS", "CAR"],
+          })
+        ).status,
+        400,
+      );
+      const [second] = await db.rows<{ session_id: string }>(
+        "INSERT INTO sessions(centre_id,day,start_time,end_time,subject,level,tutoring_type) VALUES($1,'FRIDAY','09:00','10:00','MATHEMATICS','P3','GROUP') RETURNING session_id",
+        [centreId],
+      );
+      assert.equal(
+        (
+          await http("/shortlist/travel", travelParent, "POST", {
+            childId: child.child_id,
+            sessionIds: [row!.session_id, second!.session_id],
+            modes: ["BUS", "CAR"],
+          })
+        ).status,
+        403,
+      );
+      await app.lessonShortlist.save(travelParent, row!.session_id, {});
+      await app.lessonShortlist.save(travelParent, second!.session_id, {});
+      const sameCentre = await app.shortlist.compareLessonModes(
+        travelParent,
+        child.child_id,
+        [row!.session_id, second!.session_id],
+        ["BUS", "CAR"],
+      );
+      assert.equal(sameCentre.journeys.length, 2);
+      assert.notEqual(
+        sameCentre.journeys[0]!.session.session_id,
+        sameCentre.journeys[1]!.session.session_id,
+      );
+      await db.rows("UPDATE sessions SET is_active=false WHERE session_id=$1", [
+        second!.session_id,
+      ]);
+      await assert.rejects(
+        app.shortlist.compareLessonModes(
+          travelParent,
+          child.child_id,
+          [second!.session_id],
+          ["BUS", "CAR"],
+        ),
+        (e) => e instanceof AppError && e.code === "LESSON_UNAVAILABLE",
+      );
+    });
     it("UC-13 compares the same lesson across modes without changing the primary mode", async () => {
       await app.preferences.savePreferences(parent, childId, {
         subject: "MATHEMATICS",
@@ -1024,7 +1157,7 @@ describe(
       assert.equal(estimates.length, 2);
       assert.equal(estimates[0]!.sessionId, estimates[1]!.sessionId);
       assert.equal(estimates[0]!.arrivalTime, estimates[1]!.arrivalTime);
-      assert.equal(estimates[0]!.effectiveMinutes, 25.25);
+      assert.equal(estimates[0]!.effectiveMinutes, 30.25);
       assert.equal(
         (await app.preferences.context(parent, childId)).preferences
           .primary_transport_mode,
@@ -1280,6 +1413,51 @@ describe(
         [centreId],
       );
       assert.equal(audit!.count, 1);
+    });
+    it("UC-06 subject-only preferences round-trip NULL budget and empty slots through HTTP", async () => {
+      const created = await http("/children", parent, "POST", {
+        name: "Optional filters",
+        level: "P3",
+        subjects: ["MATHEMATICS"],
+      });
+      const id = String(created.body.child_id);
+      const saved = await http(`/children/${id}/preferences`, parent, "PUT", {
+        subject: "MATHEMATICS",
+      });
+      assert.equal(saved.status, 200);
+      const loaded = await http(`/children/${id}/preferences`, parent);
+      assert.equal(loaded.body.budget, null);
+      assert.deepEqual(loaded.body.slots, []);
+      assert.equal((loaded.body.preferred_regions as string[]).length, 5);
+      assert.equal(
+        (await http(`/children/${id}/preferences`, otherParent)).status,
+        404,
+      );
+      const context = await app.preferences.context(parent, id);
+      assert.equal(context.preferences.budget, null);
+      const changed = await http(`/children/${id}/preferences`, parent, "PUT", {
+        subject: "MATHEMATICS",
+        budget: 40,
+        budgetUnit: "HOURLY",
+      });
+      assert.equal(changed.status, 200);
+      assert.equal(
+        (await app.preferences.context(parent, id)).preferences.budget,
+        40,
+      );
+      assert.equal(
+        (
+          await http(`/children/${id}/preferences`, parent, "PUT", {
+            subject: "MATHEMATICS",
+            budget: null,
+          })
+        ).status,
+        200,
+      );
+      assert.equal(
+        (await app.preferences.context(parent, id)).preferences.budget,
+        null,
+      );
     });
     it("UC-02 logout immediately revokes the bearer token; confirmed child deletion cascades", async () => {
       assert.equal(

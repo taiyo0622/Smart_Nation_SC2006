@@ -35,16 +35,29 @@ export const childData = z.strictObject({
 export const preferenceData = z
   .strictObject({
     subject: z.enum(subjects),
-    budget: z.number().int().min(1).max(2000),
+    budget: z.number().int().min(1).max(2000).nullable().default(null),
     budgetUnit: z.enum(["HOURLY", "MONTHLY"]).default("MONTHLY"),
-    preferredRegions: set(z.enum(regions), 1, 5),
-    availabilitySlots: z.array(slot).min(1).max(50),
+    preferredRegions: set(z.enum(regions), 1, 5).default([...regions]),
+    availabilitySlots: z
+      .array(
+        slot
+          .safeExtend({
+            departureTime: time.nullable().optional(),
+          })
+          .refine((v) => !v.departureTime || v.departureTime < v.endTime, {
+            message:
+              "Departure must be before the lesson availability window ends",
+            path: ["departureTime"],
+          }),
+      )
+      .max(50)
+      .default([]),
     origin: z
       .strictObject({
         address: text(500),
         ...coordinate.shape,
-        bufferMinutes: z.number().int().min(0).max(60),
-        maxTravelMinutes: z.number().int().min(5).max(120),
+        bufferMinutes: z.number().int().min(0).max(60).default(0),
+        maxTravelMinutes: z.number().int().min(5).max(120).default(60),
       })
       .nullable()
       .default(null),
@@ -57,7 +70,7 @@ export const preferenceData = z
     rankingPriorities: set(z.enum(priorities), 1, 3).optional(),
   })
   .superRefine((v, ctx) => {
-    if (v.budgetUnit === "MONTHLY" && v.budget < 50)
+    if (v.budgetUnit === "MONTHLY" && v.budget !== null && v.budget < 50)
       ctx.addIssue({
         code: "custom",
         path: ["budget"],

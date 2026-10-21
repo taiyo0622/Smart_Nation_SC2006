@@ -34,9 +34,8 @@ const environment = vi.hoisted(() => ({
   point: { latitude: 1.35, longitude: 103.82 },
   api: { request: vi.fn() },
 }));
-vi.mock("../src/components/ShortlistToggle", () => ({
-  ShortlistToggle: () => null,
-  ShortlistStatus: () => null,
+vi.mock("../src/components/LessonSaveButton", () => ({
+  LessonShortlistStatus: () => null,
 }));
 vi.mock("../src/contexts/AuthContext", () => ({ useAuth: () => environment }));
 vi.mock("../src/contexts/ChildContext", () => ({

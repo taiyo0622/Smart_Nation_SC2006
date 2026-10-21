@@ -83,13 +83,14 @@ export interface AvailabilitySlot extends Row {
   day: string;
   start_time: string;
   end_time: string;
+  departure_time?: string | null;
 }
 export interface Preferences extends Row {
   budget_unit?: "HOURLY" | "MONTHLY";
   preferences_id: string;
   child_id: string;
   subject: string;
-  budget: number;
+  budget: number | null;
   preferred_regions: string[];
   origin_address: string | null;
   origin_latitude: string | null;
@@ -168,6 +169,9 @@ export interface JourneyContext {
   destination: Coordinate;
   mode: Mode;
   arrivalTime: string;
+  departureTime?: string;
+  arrivalDeadline?: string;
+  automaticBuffer?: boolean;
 }
 export interface RouteOutcome {
   available: boolean;
@@ -175,8 +179,16 @@ export interface RouteOutcome {
   reason: string | null;
   honoursArrival: boolean;
   transitVehicles: string[];
+  timingBasis?: "DEPARTURE_TIMETABLE" | "GENERIC_ESTIMATE";
+  departureTime?: string;
+  estimatedArrivalTime?: string;
+  provider?: string;
 }
 export interface TravelEstimate extends RouteOutcome {
+  readyAt?: string;
+  arrivalDeadline?: string;
+  arrivalFeasible?: boolean;
+  maxTravelMinutes?: number | null;
   centreId: string;
   sessionId: string;
   mode: Mode;

@@ -1,11 +1,10 @@
-import { matchingFoundUsing } from "../shortlistProvenance";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useChildren } from "../contexts/ChildContext";
 import { usePreferences } from "../contexts/PreferenceContext";
 import { EmptyState, Notice, PageHeading } from "../components/ui";
 import { label } from "../api";
-import { ShortlistStatus } from "../components/ShortlistToggle";
+import { LessonShortlistStatus } from "../components/LessonSaveButton";
 import { ResultCard, slot, unit } from "../components/ResultCard";
 
 /** Screen 06 explains the backend's saved result snapshot without recreating matching rules. */
@@ -24,6 +23,7 @@ export function ResultsPage() {
     error: preferenceError,
     retryLoad,
     dirty,
+    originLabel,
   } = usePreferences();
   useEffect(() => {
     void ensureMatches();
@@ -31,7 +31,7 @@ export function ResultsPage() {
   const current = result && !stale && !rankingPending ? result : null;
   return (
     <>
-      <ShortlistStatus />
+      <LessonShortlistStatus />
       <PageHeading
         eyebrow={
           current
@@ -41,7 +41,7 @@ export function ResultsPage() {
               : "Your personalised search"
         }
         title="Matching results"
-        description="Clear reasons. Thoughtful choices. Based on your saved preferences."
+        description="Lessons that fit your saved search."
         action={
           <Link className="button" to="/preferences">
             Edit preferences
@@ -114,130 +114,96 @@ export function ResultsPage() {
         current && (
           <>
             <section
-              className="panel matching-summary"
-              aria-labelledby="constraints-heading"
+              className="matching-search-context"
+              aria-label="Saved search"
             >
-              <h2 id="constraints-heading">Saved constraints used</h2>
               <p>
-                Search scope: all published centres across Singapore. Origin
-                affects travel only.
+                <strong>
+                  {label(current.preferences.subject)} · {current.child.level}
+                </strong>{" "}
+                for {current.child.name}
               </p>
-              <dl className="matching-facts">
-                <div>
-                  <dt>Child</dt>
-                  <dd>
-                    {current.child.name} · {current.child.level}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Subject</dt>
-                  <dd>{label(current.preferences.subject)}</dd>
-                </div>
-                <div>
-                  <dt>Budget</dt>
-                  <dd>
-                    S${current.preferences.budget}/
-                    {unit(current.preferences.budget_unit)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Preferred regions</dt>
-                  <dd>
-                    {current.preferences.preferred_regions
-                      .map(label)
-                      .join(", ")}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Availability</dt>
-                  <dd>{current.preferences.slots.map(slot).join("; ")}</dd>
-                </div>
-                <div>
-                  <dt>Origin</dt>
-                  <dd>
-                    {current.preferences.origin_address
-                      ? `${current.preferences.origin_address} (${current.preferences.origin_latitude}, ${current.preferences.origin_longitude})`
-                      : "No origin saved; travel feasibility is not applied"}
-                  </dd>
-                </div>
-                {current.preferences.origin_address && (
-                  <>
-                    <div>
-                      <dt>Primary mode</dt>
-                      <dd>
-                        {label(current.preferences.primary_transport_mode)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Saved buffer</dt>
-                      <dd>
-                        {current.preferences.buffer_minutes == null
-                          ? "Unavailable"
-                          : `${current.preferences.buffer_minutes} min`}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Maximum effective journey</dt>
-                      <dd>
-                        {current.preferences.max_travel_minutes == null
-                          ? "Unavailable"
-                          : `${current.preferences.max_travel_minutes} min`}
-                      </dd>
-                    </div>
-                  </>
-                )}
-                <div>
-                  <dt>Applied ranking priorities</dt>
-                  <dd>{current.rankingPriorities.map(label).join(" → ")}</dd>
-                </div>
-              </dl>
-            </section>
-            {current.providerState !== "AVAILABLE" && (
-              <Notice>
-                Live Places information is unavailable. Ratings and
-                provider-only listings may be missing.
-              </Notice>
-            )}
-            {current.suggestion && (
-              <Notice>
-                {current.suggestion}.{" "}
-                <Link to="/preferences">Change preferences</Link>.
-              </Notice>
-            )}
-            {!current.counts.matches && !current.counts.nonMatches && (
-              <EmptyState title="No candidates nearby">
-                No published centres are available. Try again later or browse
-                the public catalogue.
-              </EmptyState>
-            )}
-            {(["matches", "nonMatches"] as const).map((group) => (
-              <section key={group} aria-labelledby={`${group}-heading`}>
-                <div className="results-heading">
-                  <h2 id={`${group}-heading`}>
-                    {group === "matches" ? "Matches" : "Non-matches"} (
-                    {current.counts[group]})
-                  </h2>
-                </div>
-                {current[group].length ? (
-                  <div className="results-grid">
-                    {current[group].map((entry) => (
-                      <ResultCard
-                        key={entry.centre.centre_id}
-                        entry={entry}
-                        preferences={current.preferences}
-                        context={matchingFoundUsing(current, entry)}
-                      />
-                    ))}
+              <details>
+                <summary>Saved search settings</summary>
+                <dl className="matching-facts">
+                  <div>
+                    <dt>Budget</dt>
+                    <dd>
+                      {current.preferences.budget === null
+                        ? "Any fee"
+                        : `S$${current.preferences.budget}/${unit(current.preferences.budget_unit)}`}
+                    </dd>
                   </div>
-                ) : (
+                  <div>
+                    <dt>Regions</dt>
+                    <dd>
+                      {current.preferences.preferred_regions.length === 5
+                        ? "All Singapore"
+                        : current.preferences.preferred_regions
+                            .map(label)
+                            .join(", ")}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Weekly times</dt>
+                    <dd>
+                      {current.preferences.slots.map(slot).join("; ") ||
+                        "Any weekly time"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>From</dt>
+                    <dd>
+                      {current.preferences.origin_address
+                        ? originLabel(
+                            current.preferences.origin_address,
+                            current.preferences.origin_latitude,
+                            current.preferences.origin_longitude,
+                          )
+                        : "No travel filter"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Order</dt>
+                    <dd>{current.rankingPriorities.map(label).join(" → ")}</dd>
+                  </div>
+                </dl>
+              </details>
+            </section>
+            <p className="matching-travel-note">
+              Travel times are approximate planning estimates for normal
+              conditions, not live bus/train arrivals or traffic. Check Google
+              Maps for an updated journey estimate.
+            </p>
+            <section aria-labelledby="matches-heading">
+              <div className="results-heading">
+                <h2 id="matches-heading">Matches ({current.counts.matches})</h2>
+              </div>
+              {current.matches.length ? (
+                <div className="results-grid">
+                  {current.matches.map((entry) => (
+                    <ResultCard
+                      key={entry.centre.centre_id}
+                      entry={entry}
+                      preferences={current.preferences}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState title="No matching lessons">
                   <p>
-                    {group === "matches"
-                      ? "No matching candidates."
-                      : "No non-matching candidates."}
+                    Try changing your subject, weekly times or departure time,
+                    or browse the public catalogue.
                   </p>
-                )}
-              </section>
-            ))}
+                  <Link className="button" to="/preferences">
+                    Change preferences
+                  </Link>
+                  <Link className="button" to="/">
+                    Browse centres
+                  </Link>
+                </EmptyState>
+              )}
+            </section>
           </>
         )
       )}

@@ -1,10 +1,14 @@
 import type { LessonShortlistControl } from "../controls/LessonShortlistControl.js";
-import { shortlistSaveData } from "../domain/shortlistContext.js";
+import {
+  savedTravelContextData,
+  shortlistSaveData,
+} from "../domain/shortlistContext.js";
 import { Router } from "express";
 import { z } from "zod";
 import type { AccountControl } from "../controls/AccountControl.js";
 import type { ShortlistControl } from "../controls/ShortlistControl.js";
 import { comparisonData, travelData, uuid } from "../domain/validation.js";
+import { modes } from "../domain/types.js";
 import { HttpBoundary } from "./HttpBoundary.js";
 
 /** ShortlistComparisonView → ShortlistControl/TravelControl (UC-08/09/13). */
@@ -33,6 +37,32 @@ export class ShortlistComparisonBoundary extends HttpBoundary {
    */
   register(): Router {
     const router = Router();
+    router.post(
+      "/travel",
+      this.protectedAction((actor, req) => {
+        const data = z
+          .strictObject({
+            childId: uuid,
+            sessionIds: z
+              .array(uuid)
+              .min(1)
+              .max(4)
+              .refine((v) => new Set(v).size === v.length),
+            modes: z
+              .array(z.enum(modes))
+              .min(2)
+              .max(4)
+              .refine((v) => new Set(v).size === v.length),
+          })
+          .parse(req.body);
+        return this.shortlist.compareLessonModes(
+          actor,
+          data.childId,
+          data.sessionIds,
+          data.modes,
+        );
+      }, "PARENT"),
+    );
     if (this.lessons) {
       const lessons = this.lessons;
       const childTags = z.array(uuid).max(100);
@@ -46,6 +76,7 @@ export class ShortlistComparisonBoundary extends HttpBoundary {
                   z.strictObject({
                     sessionId: uuid,
                     note: z.string().trim().max(200).optional(),
+                    travelContext: savedTravelContextData.optional(),
                     replaceEntryId: uuid.optional(),
                   }),
                 )
@@ -83,6 +114,7 @@ export class ShortlistComparisonBoundary extends HttpBoundary {
               z
                 .strictObject({
                   note: z.string().trim().max(200).optional(),
+                  travelContext: savedTravelContextData.optional(),
                   replaceEntryId: uuid.optional(),
                 })
                 .parse(req.body ?? {}),

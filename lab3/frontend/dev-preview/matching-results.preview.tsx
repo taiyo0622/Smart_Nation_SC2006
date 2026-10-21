@@ -14,7 +14,6 @@ import { ChildProvider } from "../src/contexts/ChildContext";
 import { DiscoveryProvider } from "../src/contexts/DiscoveryContext";
 import { PreferenceProvider } from "../src/contexts/PreferenceContext";
 import {
-  ShortlistProvider,
   type ShortlistEntry,
   type ShortlistResponse,
 } from "../src/contexts/ShortlistContext";
@@ -27,6 +26,17 @@ import "../src/styles.css";
 
 const scenario = new URLSearchParams(location.search).get("state") ?? "results";
 const response = matchingFixture();
+if (scenario === "preferences" || scenario === "results") {
+  response.preferences.primary_transport_mode = "PUBLIC_TRANSPORT";
+  response.preferences.comparison_modes = [
+    "PUBLIC_TRANSPORT",
+    "CAR",
+    "WALKING",
+  ];
+  response.preferences.slots[0]!.departure_time = "14:00:00";
+  response.matches[0]!.travel!.mode = "PUBLIC_TRANSPORT";
+}
+
 if (scenario === "empty") {
   response.matches = [];
   response.nonMatches = [];
@@ -253,27 +263,24 @@ createRoot(document.getElementById("root")!).render(
       <DiscoveryProvider>
         <ChildProvider>
           <PreferenceProvider>
-            <ShortlistProvider>
-              <LessonShortlistProvider>
-                <main className="main-container">
-                  <p>
-                    Synthetic UI preview · no account, provider or database
-                    access
-                  </p>
-                  <nav>
-                    <Link to="/results">Results</Link> ·{" "}
-                    <Link to="/shortlist">Shortlist</Link>
-                  </nav>
-                  <Routes>
-                    <Route path="/centres/:id" element={<DetailsPage />} />
-                    <Route path="/shortlist" element={<ShortlistPage />} />
-                    <Route path="/results" element={<ResultsPage />} />
-                    <Route path="/preferences" element={<PreferencesPage />} />
-                  </Routes>
-                </main>
-                <LessonCart />
-              </LessonShortlistProvider>
-            </ShortlistProvider>
+            <LessonShortlistProvider>
+              <main className="main-container">
+                <p>
+                  Synthetic UI preview · no account, provider or database access
+                </p>
+                <nav>
+                  <Link to="/results">Results</Link> ·{" "}
+                  <Link to="/shortlist">Shortlist</Link>
+                </nav>
+                <Routes>
+                  <Route path="/centres/:id" element={<DetailsPage />} />
+                  <Route path="/shortlist" element={<ShortlistPage />} />
+                  <Route path="/results" element={<ResultsPage />} />
+                  <Route path="/preferences" element={<PreferencesPage />} />
+                </Routes>
+              </main>
+              <LessonCart />
+            </LessonShortlistProvider>
           </PreferenceProvider>
         </ChildProvider>
       </DiscoveryProvider>

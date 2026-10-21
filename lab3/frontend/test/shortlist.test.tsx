@@ -26,9 +26,13 @@ const env = vi.hoisted(() => ({
     status: string;
   } | null,
   api: { request: vi.fn() },
+  captureTravelContext: vi.fn(),
 }));
 vi.mock("../src/contexts/AuthContext", () => ({
   useAuth: () => ({ ...env, loading: false }),
+}));
+vi.mock("../src/contexts/PreferenceContext", () => ({
+  usePreferences: () => ({ captureTravelContext: env.captureTravelContext }),
 }));
 let saved: LessonEntry[], failRead: boolean, failWrite: boolean;
 let state: ReturnType<typeof useLessonShortlist>;
@@ -113,6 +117,7 @@ async function mount() {
 afterEach(cleanup);
 beforeEach(() => {
   saved = [];
+  env.captureTravelContext.mockReset();
   failRead = false;
   failWrite = false;
   env.account = { account_id: "parent-a", role: "PARENT", status: "ACTIVE" };
@@ -194,6 +199,15 @@ beforeEach(() => {
           e = entry(id);
           saved.push(e);
         }
+        if (body.travelContext)
+          e.foundContexts.push({
+            id: `travel-${e.foundContexts.length}`,
+            capturedAt: new Date().toISOString(),
+            snapshot: {
+              source: "DETAILS",
+              travelContext: structuredClone(body.travelContext),
+            },
+          });
         return { entry: structuredClone(e), converted: !!legacy };
       }
       if (path === "/shortlist/compare-lessons") {
@@ -628,6 +642,7 @@ describe("Lesson shortlist and comparison", () => {
     await act(async () => state.setNote("new", "private"));
     await act(async () => state.select("entry-one"));
     saved = [];
+    env.captureTravelContext.mockReset();
     await act(async () => {
       state.queue("new", "centre-a", "Private lesson");
       state.setCartChildIds(["alex"]);
@@ -725,6 +740,7 @@ describe("Lesson shortlist and comparison", () => {
       pending = state.reload();
     });
     saved = [];
+    env.captureTravelContext.mockReset();
     env.account = { account_id: "parent-b", role: "PARENT", status: "ACTIVE" };
     tree.rerender(<Tree />);
     await waitFor(() => expect(state.loaded).toBe(true));
@@ -896,5 +912,95 @@ describe("Lesson shortlist and comparison", () => {
     await act(async () => {});
     expect(state.entries).toEqual([]);
     expect(env.api.request).not.toHaveBeenCalled();
+  });
+});
+
+describe("Historical travel in lesson comparison", () => {
+  const travel = (address = "Home", longitude = 103.85) => ({
+    capturedAt: "2026-10-20T06:00:00Z",
+    origin: { address, latitude: 1.33, longitude },
+    mode: "BUS" as const,
+    departureTime: "14:00",
+    estimate: {
+      requestedAt: "2026-10-20T05:59:00Z",
+      providerMinutes: 20,
+      bufferMinutes: 10,
+      effectiveMinutes: 30,
+      timingBasis: "DEPARTURE_TIMETABLE" as const,
+      readyAt: "2026-10-27T06:00:00Z",
+    },
+  });
+  function history(e: LessonEntry, t = travel()) {
+    e.foundContexts = [
+      {
+        id: "context",
+        capturedAt: t.capturedAt,
+        snapshot: { source: "DETAILS", travelContext: t },
+      },
+    ];
+    return e;
+  }
+  it("keeps queued origin/time through preference changes and atomic confirmation", async () => {
+    env.captureTravelContext.mockReturnValue(travel());
+    await mount();
+    act(() => state.queue("one", "centre-a", "First lesson"));
+    env.captureTravelContext.mockReturnValue(travel("School", 103.9));
+    act(() => state.queue("two", "centre-a", "Second lesson"));
+    await act(async () => state.confirmCart());
+    const write = env.api.request.mock.calls.find(
+      ([path]) => path === "/shortlist/lesson-cart",
+    )!;
+    const items = JSON.parse(write[1].body).items;
+    expect(items[0].travelContext.origin.address).toBe("Home");
+    expect(items[1].travelContext.origin.address).toBe("School");
+    expect(state.entries[0]!.foundContexts[0]!.snapshot).toMatchObject({
+      travelContext: { departureTime: "14:00", origin: { address: "Home" } },
+    });
+  });
+  it("warns for different origins and shows historical times without routing, matching or a child selector", async () => {
+    saved = [
+      history(entry("one")),
+      history(entry("two"), travel("School", 103.9)),
+    ];
+    await mount();
+    act(() => {
+      state.select("entry-one");
+      state.select("entry-two");
+    });
+    env.api.request.mockClear();
+    fireEvent.click(screen.getByText("Compare route"));
+    expect(await screen.findByText(/different origin locations/)).toBeTruthy();
+    expect(screen.getByText("Origin: Home")).toBeTruthy();
+    expect(screen.getByText("Origin: School")).toBeTruthy();
+    expect(screen.getAllByText(/Available to depart: 14:00/)).toHaveLength(2);
+    expect(screen.getAllByText(/Travel: approximately 20 min/)).toHaveLength(2);
+    expect(screen.queryByRole("combobox", { name: "For child" })).toBeNull();
+    expect(screen.queryByText(/Compare travel/)).toBeNull();
+    expect(
+      env.api.request.mock.calls.every(
+        ([p]) => p === "/shortlist/compare-lessons",
+      ),
+    ).toBe(true);
+  });
+  it("does not warn for matching coordinates with different address labels, and leaves old saves unknown", async () => {
+    saved = [
+      history(entry("one")),
+      history(entry("two"), travel("Home postal label")),
+    ];
+    await mount();
+    act(() => {
+      state.select("entry-one");
+      state.select("entry-two");
+    });
+    fireEvent.click(screen.getByText("Compare route"));
+    await screen.findByText("Origin: Home");
+    expect(screen.queryByText(/different origin locations/)).toBeNull();
+    saved[1]!.foundContexts = [];
+    await act(async () => state.reload());
+    await act(async () => state.compare());
+    expect(
+      await screen.findByText("Travel context not recorded."),
+    ).toBeTruthy();
+    expect(screen.getByText(/Origin history is missing/)).toBeTruthy();
   });
 });

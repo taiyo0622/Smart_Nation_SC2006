@@ -10,7 +10,7 @@ import type {
   RoutingGateway,
 } from "./gateways/ports.js";
 import { GooglePlacesGateway } from "./gateways/GooglePlacesGateway.js";
-import { GoogleRoutingGateway } from "./gateways/GoogleRoutingGateway.js";
+import { OneMapRoutingGateway } from "./gateways/OneMapRoutingGateway.js";
 import { OidcIdentityGateway } from "./gateways/OidcIdentityGateway.js";
 import { createIdentityGateway } from "./gateways/createIdentityGateway.js";
 import { AccountControl } from "./controls/AccountControl.js";
@@ -88,7 +88,13 @@ export class Application {
       new GooglePlacesGateway(process.env.GOOGLE_MAPS_API_KEY ?? "");
     const routing =
       dependencies.routing ??
-      new GoogleRoutingGateway(process.env.GOOGLE_MAPS_API_KEY ?? "");
+      new OneMapRoutingGateway(
+        process.env.MAP_API_TOKEN ?? process.env.ONEMAP_TOKEN ?? "",
+        {
+          email: process.env.ONE_MAP_ACC_EMAIL,
+          password: process.env.ONE_MAP_ACC_PASSWORD,
+        },
+      );
     const parents = new ParentRepository(database),
       centres = new CentreRepository(database);
     this.accounts = new AccountControl(

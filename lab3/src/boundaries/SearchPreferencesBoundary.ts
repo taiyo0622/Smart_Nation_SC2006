@@ -6,6 +6,7 @@ import type { MatchingControl } from "../controls/MatchingControl.js";
 import { modes, priorities } from "../domain/types.js";
 import { preferenceData, searchFilter } from "../domain/validation.js";
 import { HttpBoundary } from "./HttpBoundary.js";
+import { AppError } from "../domain/errors.js";
 
 /** SearchPreferencesView → PreferenceControl (UC-06), with explicit primary-mode confirmation. */
 export class SearchPreferencesBoundary extends HttpBoundary {
@@ -104,11 +105,25 @@ export class SearchPreferencesBoundary extends HttpBoundary {
           data.mode,
           data.confirmed,
         );
-        return this.matching.findMatches(
-          actor,
-          this.id(req),
-          data.searchArea ?? searchFilter.parse({}),
-        );
+        try {
+          return await this.matching.findMatches(
+            actor,
+            this.id(req),
+            data.searchArea ?? searchFilter.parse({}),
+          );
+        } catch (failure) {
+          // The preference transaction already committed: make retry semantics explicit.
+          if (
+            failure instanceof AppError &&
+            [401, 403, 404].includes(failure.status)
+          )
+            throw failure;
+          throw new AppError(
+            409,
+            "PRIMARY_MODE_SAVED_RECOMPUTE_FAILED",
+            "Primary mode was saved, but matching could not refresh. Reload saved preferences and retry matching without saving the mode again.",
+          );
+        }
       }, "PARENT"),
     );
     return router;

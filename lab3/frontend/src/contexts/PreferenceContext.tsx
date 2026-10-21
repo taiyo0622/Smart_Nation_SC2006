@@ -1,3 +1,4 @@
+import { automaticTravelBuffer } from "../../../src/domain/travelPolicy";
 import {
   createContext,
   useCallback,
@@ -8,6 +9,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type {
+  SavedTravelContext,
+  LessonSchedule,
+} from "../../../src/domain/shortlistContext";
 import { ApiError } from "../api";
 import { useAuth } from "./AuthContext";
 import { useChildren } from "./ChildContext";
@@ -45,6 +50,11 @@ interface PreferenceContextValue {
   useCurrentOrigin(): void;
   save(): Promise<boolean>;
   originQuery: string;
+  originLabel(
+    address: string,
+    latitude?: string | number | null,
+    longitude?: string | number | null,
+  ): string;
   setOriginQuery(query: string): void;
   originResults: MapAddress[];
   lookupOrigin(): Promise<void>;
@@ -59,20 +69,63 @@ interface PreferenceContextValue {
   ensureMatches(fresh?: boolean): Promise<void>;
   retryRanking(): Promise<void>;
   retryLoad(): void;
+  captureTravelContext(
+    sessionId: string,
+    centreId: string,
+    schedule?: LessonSchedule,
+  ): SavedTravelContext | undefined;
 }
+const deviceLabel = (address: string) =>
+  /^Current location(?:\s*\(\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\))?$/i.test(
+    address.trim(),
+  );
+const originKey = (
+  latitude: string | number | null | undefined,
+  longitude: string | number | null | undefined,
+) => `${Number(latitude)},${Number(longitude)}`;
 const Context = createContext<PreferenceContextValue | undefined>(undefined);
 const defaults = (subject = "MATHEMATICS"): PreferenceDraft => ({
   subject: subject as PreferenceDraft["subject"],
-  budget: 50,
+  budget: null,
   budgetUnit: "HOURLY",
   preferredRegions: [...regions],
-  availabilitySlots: [{ day: "TUESDAY", startTime: "16:00", endTime: "18:00" }],
+  availabilitySlots: [],
   origin: null,
   primaryTransportMode: "PUBLIC_TRANSPORT",
-  comparisonModes: ["PUBLIC_TRANSPORT", "CAR", "BUS"],
+  comparisonModes: ["PUBLIC_TRANSPORT", "CAR", "WALKING"],
   rankingPriorities: ["MONTHLY_FEE"],
 });
 
+function draftFromSaved(saved: Preferences): PreferenceDraft {
+  return {
+    subject: saved.subject as PreferenceDraft["subject"],
+    budget: saved.budget === null ? null : Number(saved.budget),
+    budgetUnit: saved.budget_unit ?? "MONTHLY",
+    preferredRegions:
+      saved.preferred_regions as PreferenceDraft["preferredRegions"],
+    availabilitySlots: saved.slots.map((slot) => ({
+      day: slot.day as PreferenceDraft["availabilitySlots"][number]["day"],
+      startTime: slot.start_time.slice(0, 5),
+      endTime: slot.end_time.slice(0, 5),
+      departureTime: slot.departure_time?.slice(0, 5) ?? null,
+    })),
+    origin:
+      saved.origin_address &&
+      saved.origin_latitude != null &&
+      saved.origin_longitude != null
+        ? {
+            address: saved.origin_address,
+            latitude: Number(saved.origin_latitude),
+            longitude: Number(saved.origin_longitude),
+            bufferMinutes: saved.buffer_minutes ?? 0,
+            maxTravelMinutes: saved.max_travel_minutes ?? 45,
+          }
+        : null,
+    primaryTransportMode: saved.primary_transport_mode,
+    comparisonModes: saved.comparison_modes,
+    rankingPriorities: saved.ranking_priorities,
+  };
+}
 /** Compare eligibility only: presentation priorities must never force classification. */
 function eligibility(value: PreferenceDraft) {
   const { rankingPriorities: _priorities, ...inputs } = value;
@@ -142,6 +195,90 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
   preferenceScopeRef.current = preferenceScope;
   const loadedScope = useRef<string | null>(null);
 
+  const [originLabels, setOriginLabels] = useState<Record<string, string>>({});
+  const labelRequests = useRef(new Set<string>());
+  useLayoutEffect(() => {
+    setOriginLabels({});
+    labelRequests.current.clear();
+  }, [preferenceScope]);
+  useEffect(() => {
+    const requestScope = preferenceScope;
+    const requestVersion = version.current;
+    const candidates = [
+      draft.origin
+        ? {
+            address: draft.origin.address,
+            latitude: draft.origin.latitude,
+            longitude: draft.origin.longitude,
+          }
+        : null,
+      result?.preferences.origin_address
+        ? {
+            address: result.preferences.origin_address,
+            latitude: result.preferences.origin_latitude,
+            longitude: result.preferences.origin_longitude,
+          }
+        : null,
+    ];
+    for (const candidate of candidates) {
+      if (
+        !candidate ||
+        !deviceLabel(candidate.address) ||
+        candidate.latitude == null ||
+        candidate.longitude == null
+      )
+        continue;
+      const latitude = Number(candidate.latitude),
+        longitude = Number(candidate.longitude);
+      if (
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        latitude < 1.14 ||
+        latitude > 1.5 ||
+        longitude < 103.5 ||
+        longitude > 104.5
+      )
+        continue;
+      const key = originKey(latitude, longitude);
+      if (labelRequests.current.has(key)) continue;
+      labelRequests.current.add(key);
+      void api
+        .request<{ address: string | null }>("/maps/reverse", {
+          method: "POST",
+          body: JSON.stringify({ latitude, longitude }),
+        })
+        .then((value) => {
+          if (
+            requestScope !== preferenceScopeRef.current ||
+            requestVersion !== version.current ||
+            !value.address
+          )
+            return;
+          setOriginLabels((labels) => ({
+            ...labels,
+            [key]: `Current location near ${value.address}`,
+          }));
+        })
+        .catch(() => {});
+    }
+  }, [
+    api,
+    preferenceScope,
+    draft.origin?.address,
+    draft.origin?.latitude,
+    draft.origin?.longitude,
+    result,
+  ]);
+  function originLabel(
+    address: string,
+    latitude?: string | number | null,
+    longitude?: string | number | null,
+  ): string {
+    return deviceLabel(address)
+      ? (originLabels[originKey(latitude, longitude)] ?? "Current location")
+      : address;
+  }
+
   /** Clear classifications and supersede any matching/ranking request. */
   const invalidateMatches = useCallback(() => {
     ++matchVersion.current;
@@ -205,37 +342,23 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
       )
       .then((saved) => {
         if (current !== version.current) return;
-        const restored: PreferenceDraft = {
-          subject: (selected.subjects.includes(saved.subject)
-            ? saved.subject
-            : selected.subjects[0]) as PreferenceDraft["subject"],
-          budget: Number(saved.budget),
-          budgetUnit: saved.budget_unit ?? "MONTHLY",
-          preferredRegions:
-            saved.preferred_regions as PreferenceDraft["preferredRegions"],
-          availabilitySlots: saved.slots.map((slot) => ({
-            day: slot.day as PreferenceDraft["availabilitySlots"][number]["day"],
-            startTime: slot.start_time.slice(0, 5),
-            endTime: slot.end_time.slice(0, 5),
-          })),
-          origin:
-            saved.origin_address &&
-            saved.origin_latitude != null &&
-            saved.origin_longitude != null
-              ? {
-                  address: saved.origin_address,
-                  latitude: Number(saved.origin_latitude),
-                  longitude: Number(saved.origin_longitude),
-                  bufferMinutes: saved.buffer_minutes ?? 0,
-                  maxTravelMinutes: saved.max_travel_minutes ?? 45,
-                }
-              : null,
-          primaryTransportMode: saved.primary_transport_mode,
-          comparisonModes: saved.comparison_modes,
-          rankingPriorities: saved.ranking_priorities,
-        };
-        updateDraft(restored);
+        const restored = draftFromSaved(saved);
+        if (!selected.subjects.includes(saved.subject))
+          restored.subject = selected.subjects[0] as PreferenceDraft["subject"];
         savedDraft.current = copy(restored);
+        if (restored.primaryTransportMode === "BUS") {
+          restored.primaryTransportMode = "PUBLIC_TRANSPORT";
+          if (!restored.comparisonModes.includes("PUBLIC_TRANSPORT"))
+            restored.comparisonModes = [
+              ...restored.comparisonModes,
+              "PUBLIC_TRANSPORT",
+            ];
+          setDirty(true);
+          setMessage(
+            "Bus is now included in Public Transport. Save to update your transport preference.",
+          );
+        }
+        updateDraft(restored);
         loadedScope.current = preferenceScope;
         explicitPriorities.current = true;
         updateOriginQuery(saved.origin_address ?? "");
@@ -262,7 +385,7 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
           setLoaded(true);
           loadedScope.current = preferenceScope;
           setMessage(
-            "Start with these suggested values, then save your preferences.",
+            "Choose a subject to start. Add only the filters you need, then save.",
           );
         } else
           setError(
@@ -596,8 +719,8 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
           address: address.address,
           latitude: address.latitude,
           longitude: address.longitude,
-          bufferMinutes: draft.origin?.bufferMinutes ?? 10,
-          maxTravelMinutes: draft.origin?.maxTravelMinutes ?? 45,
+          bufferMinutes: 0,
+          maxTravelMinutes: 60,
         },
       },
       false,
@@ -668,14 +791,37 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
           longitude > 104.5
         ) {
           setError("Choose an origin in Singapore.");
-        } else
-          chooseOrigin({
-            address: `Current location (${latitude.toFixed(6)}, ${longitude.toFixed(6)})`,
-            latitude,
-            longitude,
-            postalCode: null,
-          });
-        setBusy(false);
+          setBusy(false);
+        } else {
+          void api
+            .request<{ address: string | null }>("/maps/reverse", {
+              method: "POST",
+              body: JSON.stringify({ latitude, longitude }),
+            })
+            .then((result) => {
+              if (!isCurrent()) return;
+              chooseOrigin({
+                address: result.address
+                  ? `Current location near ${result.address}`
+                  : "Current location",
+                latitude,
+                longitude,
+                postalCode: null,
+              });
+            })
+            .catch(() => {
+              if (!isCurrent()) return;
+              chooseOrigin({
+                address: "Current location",
+                latitude,
+                longitude,
+                postalCode: null,
+              });
+            })
+            .finally(() => {
+              if (isCurrent()) setBusy(false);
+            });
+        }
       },
       () => {
         if (!isCurrent()) return;
@@ -686,6 +832,81 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
       },
       { timeout: 10000 },
     );
+  }
+  function captureTravelContext(
+    sessionId: string,
+    centreId: string,
+    schedule?: LessonSchedule,
+  ): SavedTravelContext | undefined {
+    const saved = savedDraft.current;
+    if (!saved || loadedScope.current !== preferenceScopeRef.current) return;
+    const window =
+      schedule &&
+      saved.availabilitySlots.find(
+        (s) =>
+          s.day === schedule.day &&
+          s.startTime <= schedule.start_time.slice(0, 5) &&
+          s.endTime >= schedule.end_time.slice(0, 5),
+      );
+    const match =
+      !stale && Date.now() < resultExpiresAt.current
+        ? [
+            ...(resultRef.current?.matches ?? []),
+            ...(resultRef.current?.nonMatches ?? []),
+          ].find(
+            (m) =>
+              m.centre.centre_id === centreId &&
+              m.session?.session_id === sessionId,
+          )
+        : undefined;
+    const estimate = match?.travel;
+    const origin = saved.origin;
+    const usable =
+      (!schedule ||
+        (match?.session?.day === schedule.day &&
+          match.session.start_time.slice(0, 5) ===
+            schedule.start_time.slice(0, 5) &&
+          match.session.end_time.slice(0, 5) ===
+            schedule.end_time.slice(0, 5))) &&
+      estimate?.available &&
+      estimate.providerMinutes != null &&
+      estimate.effectiveMinutes != null &&
+      origin &&
+      estimate.origin.latitude === origin.latitude &&
+      estimate.origin.longitude === origin.longitude &&
+      estimate.mode === saved.primaryTransportMode &&
+      estimate.bufferMinutes ===
+        automaticTravelBuffer(estimate.providerMinutes) &&
+      (!window?.departureTime ||
+        (estimate.readyAt &&
+          new Date(estimate.readyAt).toLocaleTimeString("en-GB", {
+            timeZone: "Asia/Singapore",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }) === window.departureTime));
+    return {
+      capturedAt: new Date().toISOString(),
+      origin: origin
+        ? {
+            address: origin.address,
+            latitude: origin.latitude,
+            longitude: origin.longitude,
+          }
+        : null,
+      mode: saved.primaryTransportMode,
+      departureTime: window?.departureTime ?? null,
+      estimate: usable
+        ? {
+            requestedAt: estimate.requestedAt,
+            providerMinutes: estimate.providerMinutes!,
+            bufferMinutes: estimate.bufferMinutes,
+            effectiveMinutes: estimate.effectiveMinutes!,
+            timingBasis: estimate.timingBasis ?? null,
+            readyAt: estimate.readyAt ?? null,
+          }
+        : null,
+    };
   }
   return (
     <Context.Provider
@@ -702,6 +923,7 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
         message,
         save,
         originQuery,
+        originLabel,
         setOriginQuery,
         originResults,
         lookupOrigin,
@@ -715,6 +937,7 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
         rankingPending,
         ensureMatches,
         retryRanking,
+        captureTravelContext,
         retryLoad: () => setLoadAttempt((value) => value + 1),
       }}
     >

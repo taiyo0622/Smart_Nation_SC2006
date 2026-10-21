@@ -2,6 +2,61 @@ import { z } from "zod";
 import { levels, subjects, regions, modes, priorities } from "./types.js";
 import { slot, coordinate } from "./validation.js";
 
+/** Private historical annotation, never current eligibility or routing input. */
+export const savedTravelContextData = z.strictObject({
+  capturedAt: z.iso.datetime(),
+  origin: z
+    .strictObject({
+      address: z.string().trim().min(1).max(500),
+      ...coordinate.shape,
+    })
+    .nullable(),
+  mode: z.enum(modes),
+  departureTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .nullable(),
+  estimate: z
+    .strictObject({
+      requestedAt: z.iso.datetime(),
+      providerMinutes: z.number().nonnegative().max(10080),
+      bufferMinutes: z.number().int().min(0).max(60),
+      effectiveMinutes: z.number().nonnegative().max(10140),
+      timingBasis: z
+        .enum(["DEPARTURE_TIMETABLE", "GENERIC_ESTIMATE"])
+        .nullable(),
+      readyAt: z.iso.datetime().nullable(),
+    })
+    .nullable(),
+});
+export type SavedTravelContext = z.infer<typeof savedTravelContextData>;
+export type LessonSchedule = {
+  day: string;
+  start_time: string;
+  end_time: string;
+};
+export function latestTravelContext(
+  contexts: FoundUsingContext[],
+): SavedTravelContext | null {
+  return (
+    contexts
+      .filter(
+        (c) => c.snapshot.source === "DETAILS" && c.snapshot.travelContext,
+      )
+      .map(
+        (c) =>
+          (c.snapshot as Extract<FoundUsingSnapshot, { source: "DETAILS" }>)
+            .travelContext!,
+      )
+      .sort((a, b) => Date.parse(b.capturedAt) - Date.parse(a.capturedAt))[0] ??
+    null
+  );
+}
+export function travelOriginKey(context: SavedTravelContext): string | null {
+  return context.origin
+    ? `${context.origin.latitude.toFixed(6)},${context.origin.longitude.toFixed(6)}`
+    : null;
+}
 const nullableLevel = z.enum(levels).nullable();
 const scope = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("REGION"), region: z.enum(regions) }),
@@ -21,11 +76,11 @@ export const foundUsingData = z.discriminatedUnion("source", [
     }),
     subject: z.enum(subjects),
     budget: z.strictObject({
-      amount: z.number().nonnegative().max(2000),
+      amount: z.number().nonnegative().max(2000).nullable(),
       unit: z.enum(["HOURLY", "MONTHLY"]),
     }),
     regions: z.array(z.enum(regions)).min(1).max(5),
-    availability: z.array(slot).min(1).max(50),
+    availability: z.array(slot).max(50),
     travel: z
       .strictObject({
         address: z.string().min(1).max(500),
@@ -50,6 +105,7 @@ export const foundUsingData = z.discriminatedUnion("source", [
   }),
   z.strictObject({
     source: z.literal("DETAILS"),
+    travelContext: savedTravelContextData.optional(),
     note: z.string().trim().min(1).max(200).optional(),
   }),
 ]);

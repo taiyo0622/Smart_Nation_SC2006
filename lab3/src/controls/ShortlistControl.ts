@@ -13,6 +13,7 @@ import type {
   MatchResult,
 } from "../domain/types.js";
 import { SHORTLIST_LIMIT } from "../domain/shortlist.js";
+import { days } from "../domain/types.js";
 import { AccountRepository } from "../repositories/AccountRepository.js";
 import { CentreRepository } from "../repositories/CentreRepository.js";
 import type { Database } from "../repositories/Database.js";
@@ -358,7 +359,10 @@ export class ShortlistControl {
       "COMPARISON_SIZE",
       "Select two to four distinct centres",
     );
-    const entries = await this.entries(parentId);
+    const entries = await this.db.rows<{ centre_id: string }>(
+      "SELECT e.centre_id FROM shortlist_entries e JOIN shortlists l USING(shortlist_id) WHERE l.parent_id=$1",
+      [parentId],
+    );
     requireCondition(
       ids.every((id) => entries.some((e) => e.centre_id === id)),
       403,
@@ -437,7 +441,8 @@ export class ShortlistControl {
             .compatibleSessions(context, c)
             .sort(
               (a, b) =>
-                a.day.localeCompare(b.day) ||
+                days.indexOf(a.day as (typeof days)[number]) -
+                  days.indexOf(b.day as (typeof days)[number]) ||
                 a.start_time.localeCompare(b.start_time) ||
                 a.session_id.localeCompare(b.session_id),
             );
@@ -450,6 +455,97 @@ export class ShortlistControl {
           );
         }),
       ),
+    };
+  }
+
+  /** Explicit exact-lesson travel; child preferences supply travel settings only. */
+  async compareLessonModes(
+    actor: ActorContext,
+    childId: string,
+    sessionIds: string[],
+    modes: Mode[],
+  ) {
+    const parent = await this.accounts.parentId(actor);
+    requireCondition(
+      sessionIds.length >= 1 &&
+        sessionIds.length <= 4 &&
+        new Set(sessionIds).size === sessionIds.length,
+      400,
+      "COMPARISON_SIZE",
+      "Select one to four distinct lessons",
+    );
+    const load = async () => {
+      if (sessionIds.length > 1) {
+        const owned = await this.db.rows<{ session_id: string }>(
+          "SELECT e.session_id FROM shortlist_entries e JOIN shortlists l USING(shortlist_id) WHERE l.parent_id=$1 AND e.session_id=ANY($2::uuid[])",
+          [parent, sessionIds],
+        );
+        requireCondition(
+          sessionIds.every((id) => owned.some((e) => e.session_id === id)),
+          403,
+          "NOT_SHORTLISTED",
+          "Select lessons from your own shortlist",
+        );
+      }
+      const rows = await this.db.rows<{
+        session_id: string;
+        centre_id: string;
+      }>(
+        "SELECT s.session_id,s.centre_id FROM sessions s JOIN tuition_centres c USING(centre_id) WHERE s.session_id=ANY($1::uuid[]) AND s.is_active AND c.is_public",
+        [sessionIds],
+      );
+      requireCondition(
+        rows.length === sessionIds.length,
+        409,
+        "LESSON_UNAVAILABLE",
+        "A lesson is no longer published; refresh your selection",
+      );
+      return Promise.all(
+        sessionIds.map(async (id) => {
+          const centre = await this.centres.byId(
+            rows.find((r) => r.session_id === id)!.centre_id,
+          );
+          const session = centre.sessions.find((s) => s.session_id === id);
+          requireCondition(
+            session,
+            409,
+            "LESSON_UNAVAILABLE",
+            "A selected lesson is unavailable",
+          );
+          return { centre: this.discovery.publicProjection(centre), session };
+        }),
+      );
+    };
+    const context = await this.preferences.context(actor, childId);
+    const lessons = await load();
+    const journeys = await Promise.all(
+      lessons.map(async ({ centre, session }) => ({
+        centre,
+        session,
+        ...(await this.travel.compareModes(
+          context.preferences,
+          centre,
+          [session],
+          modes,
+        )),
+      })),
+    );
+    // Routing may take seconds. Never return a stale/hidden lesson or superseded origin.
+    const current = await load();
+    const latest = await this.preferences.context(actor, childId);
+    requireCondition(
+      JSON.stringify(current) === JSON.stringify(lessons) &&
+        JSON.stringify(latest) === JSON.stringify(context),
+      409,
+      "TRAVEL_STALE",
+      "Lessons or saved settings changed; request travel again",
+    );
+    return {
+      capturedAt: new Date().toISOString(),
+      child: context.child,
+      preferences: context.preferences,
+      capabilities: this.travel.reportCapabilities(),
+      journeys,
     };
   }
 }

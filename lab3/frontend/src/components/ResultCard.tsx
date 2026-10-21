@@ -1,7 +1,6 @@
-import type { FoundUsingSnapshot } from "../../../src/domain/shortlistContext";
 import { Link } from "react-router-dom";
 import { label } from "../api";
-
+import { journeyTime } from "../travelTime";
 import type {
   AvailabilitySlot,
   MatchResult,
@@ -19,152 +18,121 @@ export function slot(value: AvailabilitySlot) {
 export const unit = (value: "HOURLY" | "MONTHLY" | undefined) =>
   value === "HOURLY" ? "hour" : "month";
 
-/** A presentation leaf: all selection, classification and ranking remain server-owned. */
+/** A user-activated external route check; never implicitly use the device location. */
+export function googleDirections(
+  entry: MatchResult,
+  preferences: Preferences,
+): string | null {
+  const origin =
+    entry.travel?.origin ??
+    (preferences.origin_latitude != null && preferences.origin_longitude != null
+      ? {
+          latitude: Number(preferences.origin_latitude),
+          longitude: Number(preferences.origin_longitude),
+        }
+      : null);
+  const destination = {
+    latitude: Number(entry.centre.latitude),
+    longitude: Number(entry.centre.longitude),
+  };
+  if (
+    !preferences.origin_address ||
+    !origin ||
+    entry.centre.latitude == null ||
+    entry.centre.longitude == null ||
+    ![
+      origin.latitude,
+      origin.longitude,
+      destination.latitude,
+      destination.longitude,
+    ].every(Number.isFinite)
+  )
+    return null;
+  const mode = entry.travel?.mode ?? preferences.primary_transport_mode;
+  const query = new URLSearchParams({
+    api: "1",
+    origin: `${origin.latitude},${origin.longitude}`,
+    destination: `${destination.latitude},${destination.longitude}`,
+    travelmode:
+      mode === "CAR" ? "driving" : mode === "WALKING" ? "walking" : "transit",
+  });
+  return `https://www.google.com/maps/dir/?${query}`;
+}
+
+/** Compact centre discovery card. Exact lesson choice still happens in centre details. */
 export function ResultCard({
   entry,
   preferences,
 }: {
   entry: MatchResult;
   preferences: Preferences;
-  context?: FoundUsingSnapshot | undefined;
 }) {
   const fee = entry.fee ?? entry.monthlyFee;
   const travel = entry.travel;
-  const hasOrigin = !!preferences.origin_address;
+  const directions = googleDirections(entry, preferences);
   return (
     <article className="panel matching-card">
-      <span className={`badge ${entry.matches ? "approved" : "neutral"}`}>
-        {entry.matches ? "✓ Match" : "✕ Not a match"}
-      </span>
-      <h3>{entry.centre.name}</h3>
-      <p>
-        {entry.failure?.message ??
-          (entry.matches
-            ? "Fits your saved academic, budget, region and availability rules."
-            : "Explanation unavailable.")}
+      <header className="matching-card-heading">
+        <h3>{entry.centre.name}</h3>
+        {entry.rating != null && (
+          <span className="matching-rating">★ {entry.rating}/5</span>
+        )}
+      </header>
+      {entry.session && (
+        <p className="matching-lesson">
+          {entry.session.level} · {label(entry.session.subject)}
+          {entry.session.tutoring_type
+            ? ` · ${label(entry.session.tutoring_type)} tuition`
+            : ""}
+          <br />
+          {slot(entry.session)}
+        </p>
+      )}
+      <p className="matching-card-meta">
+        <strong>
+          {fee == null ? "Fee not listed" : `S$${fee}/${unit(entry.feeUnit)}`}
+        </strong>
+        {entry.centre.region && <span>{label(entry.centre.region)}</span>}
       </p>
-      <dl className="matching-facts">
-        <div>
-          <dt>Selected lesson</dt>
-          <dd>
-            {entry.session
-              ? `${entry.session.level} · ${label(entry.session.subject)}${entry.session.tutoring_type ? ` · ${label(entry.session.tutoring_type)} tuition` : ""} · ${slot(entry.session)}`
-              : "No selected lesson supplied"}
-          </dd>
-        </div>
-        <div>
-          <dt>Matched availability</dt>
-          <dd>
-            {entry.availability
-              ? slot(entry.availability)
-              : "No matched availability supplied"}
-          </dd>
-        </div>
-        <div>
-          <dt>{entry.session ? "Lesson fee" : "Candidate fee for ranking"}</dt>
-          <dd>
-            {fee == null
-              ? "Fee unavailable"
-              : `S$${fee}/${unit(entry.feeUnit)}`}
-          </dd>
-        </div>
-        <div>
-          <dt>Region</dt>
-          <dd>
-            {entry.centre.region
-              ? label(entry.centre.region)
-              : "Region unavailable"}
-          </dd>
-        </div>
-        <div>
-          <dt>Provider rating</dt>
-          <dd>
-            {entry.rating == null ? "Rating unavailable" : `${entry.rating}/5`}
-          </dd>
-        </div>
-        <div>
-          <dt>Platform approval</dt>
-          <dd>
-            {entry.centre.approved
-              ? "Approved centre — registration reviewed"
-              : "Not approved on this platform"}
-          </dd>
-        </div>
-        <div>
-          <dt>Travel</dt>
-          <dd>
-            {!hasOrigin
-              ? "Not applied — no origin saved"
-              : !travel
-                ? "Travel estimate unavailable or not evaluated for this candidate"
-                : !travel.available
-                  ? `Unavailable: ${label(travel.status)}${travel.reason ? ` (${label(travel.reason)})` : ""}`
-                  : "Primary-mode journey"}
-          </dd>
-        </div>
-        {hasOrigin && (
-          <>
+      {preferences.origin_address && (
+        <div className="matching-journey">
+          <dl>
             <div>
-              <dt>Primary mode</dt>
+              <dt>Estimated arrival</dt>
               <dd>
-                {label(travel?.mode ?? preferences.primary_transport_mode)}
+                {travel?.available && travel.estimatedArrivalTime
+                  ? journeyTime(travel.estimatedArrivalTime)
+                  : "Not available"}
               </dd>
             </div>
             <div>
-              <dt>Starting location</dt>
-              <dd>
-                {preferences.origin_address} (
-                {travel?.origin.latitude ?? preferences.origin_latitude},{" "}
-                {travel?.origin.longitude ?? preferences.origin_longitude})
-              </dd>
-            </div>
-            <div>
-              <dt>Provider estimate</dt>
+              <dt>Total travel time</dt>
               <dd>
                 {travel?.available && travel.providerMinutes != null
-                  ? `${travel.providerMinutes} min`
-                  : "Unavailable"}
+                  ? `${Math.ceil(travel.providerMinutes)} min`
+                  : "Not available"}
               </dd>
             </div>
-            <div>
-              <dt>Buffer</dt>
-              <dd>
-                {travel
-                  ? `${travel.bufferMinutes} min`
-                  : "No applied buffer supplied"}
-              </dd>
-            </div>
-            <div>
-              <dt>Effective journey</dt>
-              <dd>
-                {entry.effectiveMinutes == null
-                  ? "Unavailable"
-                  : `${entry.effectiveMinutes} min including buffer`}
-              </dd>
-            </div>
-            {travel && (
-              <div>
-                <dt>Lesson arrival (Singapore)</dt>
-                <dd>
-                  {new Date(travel.arrivalTime).toLocaleString("en-SG", {
-                    timeZone: "Asia/Singapore",
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                    hour12: true,
-                  })}
-                </dd>
-              </div>
-            )}
-          </>
-        )}
-      </dl>
-      {entry.feeComments && <p>Fee notes: {entry.feeComments}</p>}
-      <Link className="button" to={`/centres/${entry.centre.centre_id}`}>
-        View lessons to save
-      </Link>
-      <Link className="inline-button" to={`/centres/${entry.centre.centre_id}`}>
-        View centre →
-      </Link>
+          </dl>
+          {directions && (
+            <a
+              className="matching-directions"
+              href={directions}
+              target="_blank"
+              rel="noopener noreferrer"
+              referrerPolicy="no-referrer"
+              title="Opens Google Maps. Set your travel date and time there."
+            >
+              Check in Google Maps ↗
+            </a>
+          )}
+        </div>
+      )}
+      <div className="matching-card-actions">
+        <Link className="button" to={`/centres/${entry.centre.centre_id}`}>
+          View centre →
+        </Link>
+      </div>
     </article>
   );
 }
