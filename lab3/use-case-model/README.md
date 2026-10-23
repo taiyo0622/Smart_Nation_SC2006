@@ -35,3 +35,6 @@ After changing the diagram, replace the Appendix A figure in `Use_Case_Descripti
 Every «include» and «extend» drawn on the diagram must also appear in the Includes field of the matching description, and the other way round.
 
 Revision 3.8 (21 October 2026) aligns the affected masters and exports with optional Search Preferences, Public Transport (bus/train), internal travel allowance/limit, matching-only concise cards and readable OneMap origin labels. Saved comparison history remains descriptive; no automatic comparison routing or child filtering is introduced. Reviewed geometry and unrelated model content remain unchanged.
+
+
+The descriptions are revision 3.9 (23 October 2026): UC-12 now includes visible-page periodic updates, preserved drafts/history, read acknowledgement after display and bounded failure recovery. Stable identifiers, template fields, actors and include/extend relationships are preserved. The use-case graph has no semantic change and retains its existing master/exports; current design status is shown in CD5 and the reviewed dialog map. The refreshed Word/PDF pair is included in the 128-page coursework rendering/integrity review. No implementation, schema or database change is made in this documentation cycle.

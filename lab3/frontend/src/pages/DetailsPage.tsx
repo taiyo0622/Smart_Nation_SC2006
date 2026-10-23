@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useConversations } from "../contexts/ConversationContext";
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { Notice, PageHeading } from "../components/ui";
@@ -206,6 +207,9 @@ export function DetailsPage() {
                     Claim this local listing for review
                   </Link>
                 )}
+              {centre?.approved && (
+                <MessageCentreAction centreId={centre.centre_id} />
+              )}
               <p>{centre?.address ?? place?.address}</p>
               <p className="fine-print">
                 Offerings are published local information. Ratings are live
@@ -219,5 +223,51 @@ export function DetailsPage() {
         </>
       )}
     </>
+  );
+}
+
+/** The backend rechecks approval; this action does not infer permissions from a label. */
+function MessageCentreAction({ centreId }: { centreId: string }) {
+  const { account } = useAuth();
+  if (!account)
+    return (
+      <Link className="button secondary" to="/auth">
+        Log in to message centre
+      </Link>
+    );
+  return account.role === "PARENT" ? (
+    <ParentMessageAction centreId={centreId} />
+  ) : null;
+}
+function ParentMessageAction({ centreId }: { centreId: string }) {
+  const chat = useConversations(),
+    navigate = useNavigate();
+  const current = useRef(centreId),
+    mounted = useRef(true);
+  current.current = centreId;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  return (
+    <div className="message-centre-action">
+      <button
+        className="button secondary"
+        disabled={chat.opening}
+        onClick={() => {
+          void chat.open(centreId).then((id) => {
+            if (id && mounted.current && current.current === centreId)
+              navigate(`/messages/${id}`);
+          });
+        }}
+      >
+        {chat.opening ? "Opening…" : "Message centre"}
+      </button>
+      {chat.openingCentreId === centreId && chat.openError && (
+        <Notice kind="error">{chat.openError}</Notice>
+      )}
+    </div>
   );
 }

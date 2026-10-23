@@ -6,7 +6,7 @@ These are the Lab 3 working copies of the coursework documents. Lab 2 originals 
 
 - [Complete use-case model](../use-case-model/README.md): the reviewed diagram, descriptions and their editable/exported copies now live together in `../use-case-model/`. The former copies in this folder were removed during that move.
 - [Design model](../design-model/README.md): the reviewed Lab 3 design class diagrams, dialog map and architecture are the current graphical design. The copied analysis diagrams below retain their historical structure with scoped Parent amendments; they do not replace the reviewed design model.
-- [Software Requirements Specification](Software_Requirements_Specification.docx) and [PDF](Software_Requirements_Specification.pdf): revision 3.8 combines the reviewed actor/registration corrections with the implemented lesson cart, optional multiple-child tags and same-subject/year comparison contract. Stable requirement and use-case identifiers are retained.
+- [Software Requirements Specification](Software_Requirements_Specification.docx) and [PDF](Software_Requirements_Specification.pdf): revision 3.9 retains the reviewed actor/registration corrections with the implemented lesson cart, optional multiple-child tags and same-subject/year comparison contract. Stable requirement and use-case identifiers are retained.
 
 Revision 3.8 reconciles SRS 9.8, UC-09, the design/dialog notes, saved departure readiness and the OneMap planning policy with the [current comparison guide](../docs/LESSON_COMPARISON.md). Comparison shows every selected lesson and historical origin/departure/duration/timestamp fields, warns for differing origins, and runs no matching/routing. Child filtering belongs only on Shortlist; a separate UC-13 frontend remains deferred.
 
@@ -36,3 +36,12 @@ This closes the scoped optional-filter, compact-results, readable-origin, compar
 - Historical AI exchanges in the technology report are preserved; they do not substitute for the manual’s fresh Lab 3 AI comparison/evaluation or skeleton exercise.
 
 Diagram edits retain the reviewed UML notation, sans-serif typography, clean strokes, restrained fills and straight/orthogonal connectors. Exported and embedded figures must be regenerated from the matching editable master when that model changes.
+
+
+## Messaging reconciliation
+
+Revision 3.9 (23 October 2026) reviews all eight Lab 3 Word files and fifteen editable diagram masters. Seven current Word/PDF pairs now record the implemented participant inbox/thread, context-owned safe retries/read acknowledgement, five-second thread/fifteen-second inbox checks, visibility cleanup, metadata fingerprints and sequential forward catch-up. The historical technology report in `../completed-documents/` remains unchanged; the current technology report records the subsequent implementation decision after its original AI material.
+
+Four design masters and matching PNGs are updated: CD0, CD5, the reviewed dialog map and System Architecture. UI-09/UI-10 now show implemented MessagesPage states with solid borders; ConversationRepository and unrelated planned work retain their labels. The SRS embeds the refreshed dialog map. No entity schema or use-case relationship changes are necessary, so those masters and exports remain unchanged. All reviewed positions, dimensions, element IDs and connector geometry are preserved.
+
+Verification: eight valid Word packages, seven refreshed PDF pairs with 128 rendered pages, all existing use-case template field labels retained, fifteen valid masters and readable PNGs, and a byte-identical SRS embedded dialog-map image. Protected application/test/schema/migration files, Lab1/2 originals and historical AI content are unchanged. This closes the scoped messaging export/status gap; broader D01, human-account, performance and production acceptance remain separate. No database or production action was performed.

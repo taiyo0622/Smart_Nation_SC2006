@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { createClient } from "@supabase/supabase-js";
+import { ConversationProvider } from "./contexts/ConversationContext";
 import { App } from "./App";
 import { AUTH_STORAGE_KEY } from "./authStorage";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -56,7 +57,9 @@ async function start() {
               <PreferenceProvider>
                 <LessonShortlistProvider>
                   <CentreProvider>
-                    <App />
+                    <ConversationProvider>
+                      <App />
+                    </ConversationProvider>
                   </CentreProvider>
                 </LessonShortlistProvider>
               </PreferenceProvider>

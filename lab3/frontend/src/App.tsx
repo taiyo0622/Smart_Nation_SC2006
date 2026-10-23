@@ -61,6 +61,9 @@ const RegistrationReviewPage = lazy(() =>
     default: module.RegistrationReviewPage,
   })),
 );
+const MessagesPage = lazy(() =>
+  import("./pages/MessagesPage").then((m) => ({ default: m.MessagesPage })),
+);
 export function App() {
   const { pathname } = useLocation();
   const { account, logout } = useAuth(),
@@ -101,6 +104,9 @@ export function App() {
                   : "My centres"}
               </NavLink>
             )}
+            {account && ["PARENT", "TUITION_CENTRE"].includes(account.role) && (
+              <NavLink to="/messages">Messages</NavLink>
+            )}
           </nav>
           <div className="account-nav">
             {account ? (
@@ -133,7 +139,9 @@ export function App() {
       </header>
       {account?.role === "PARENT" &&
         selected &&
-        !/^\/shortlist(?:\/compare)?\/?$/.test(pathname) && (
+        !/^\/(?:shortlist(?:\/compare)?|messages(?:\/.*)?)\/?$/.test(
+          pathname,
+        ) && (
           <div className="child-strip">
             <div>
               <span>Searching for</span>
@@ -164,6 +172,22 @@ export function App() {
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/centres/:id" element={<DetailsPage />} />
             <Route path="/places/:placeId" element={<DetailsPage />} />
+            <Route
+              path="/messages"
+              element={
+                <RoleGate roles={["PARENT", "TUITION_CENTRE"]}>
+                  <MessagesPage />
+                </RoleGate>
+              }
+            />
+            <Route
+              path="/messages/:id"
+              element={
+                <RoleGate roles={["PARENT", "TUITION_CENTRE"]}>
+                  <MessagesPage />
+                </RoleGate>
+              }
+            />
             <Route
               path="/children"
               element={

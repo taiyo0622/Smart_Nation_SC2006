@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { OneMapGateway } from "../src/gateways/OneMapGateway.js";
@@ -56,7 +57,6 @@ it("keeps no-result and provider-failure outcomes distinct", async () => {
 });
 it("validates the reverse proxy and returns no-store labels without exposing coordinates", async () => {
   const { createApp } = await import("../src/app.js");
-  const { once } = await import("node:events");
   let calls = 0;
   const server = createApp({
     maps: {

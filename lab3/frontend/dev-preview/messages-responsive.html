@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Messaging responsive checks</title>
+    <style>
+      body {
+        font-family: system-ui;
+        margin: 16px;
+      }
+      iframe {
+        border: 1px solid #ddd;
+        height: 1050px;
+        display: block;
+        margin-bottom: 30px;
+        max-width: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Synthetic messaging responsive checks</h1>
+    <script>
+      for (const w of [320, 375, 414, 768]) {
+        const h = document.createElement("h2");
+        h.textContent = w + " px";
+        document.body.append(h);
+        const f = document.createElement("iframe");
+        f.width = String(w);
+        f.title = w + " px messaging";
+        f.src = "messages.html";
+        document.body.append(f);
+      }
+    </script>
+  </body>
+</html>

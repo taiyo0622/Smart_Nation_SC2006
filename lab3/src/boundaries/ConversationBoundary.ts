@@ -46,6 +46,55 @@ export class ConversationBoundary extends HttpBoundary {
         ["PARENT", "TUITION_CENTRE"],
       ),
     );
+    router.get(
+      "/changes",
+      this.protectedAction(
+        async (actor, req, res) => {
+          z.strictObject({}).parse(req.query);
+          res.set("Cache-Control", "no-store");
+          return this.conversations.changes(actor);
+        },
+        ["PARENT", "TUITION_CENTRE"],
+      ),
+    );
+    router.get(
+      "/:id/changes",
+      this.protectedAction(
+        async (actor, req, res) => {
+          z.strictObject({}).parse(req.query);
+          res.set("Cache-Control", "no-store");
+          return this.conversations.changes(actor, this.id(req));
+        },
+        ["PARENT", "TUITION_CENTRE"],
+      ),
+    );
+    router.get(
+      "/:id/updates",
+      this.protectedAction(
+        async (actor, req, res) => {
+          const q = z
+            .strictObject({
+              limit: z.coerce.number().int().min(1).max(100).default(50),
+              after: z.iso.datetime().optional(),
+              afterMessageId: uuid.optional(),
+            })
+            .refine(
+              (v) => Boolean(v.after) === Boolean(v.afterMessageId),
+              "Supply both after and afterMessageId",
+            )
+            .parse(req.query);
+          res.set("Cache-Control", "no-store");
+          return this.conversations.updates(
+            actor,
+            this.id(req),
+            q.limit,
+            q.after,
+            q.afterMessageId,
+          );
+        },
+        ["PARENT", "TUITION_CENTRE"],
+      ),
+    );
     // POST / — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.post(
       "/",

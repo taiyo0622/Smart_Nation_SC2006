@@ -66,7 +66,7 @@ The original Lab 2 submission remains unchanged. Copied analysis diagrams in `..
 2. Move the remaining inline SQL in `AccountControl` (token revocation, account list and update), `ChildProfileControl` and `PreferenceControl` into the existing repositories (the `†` operations).
 3. Add `MapControl` so that `MapBoundary` stops calling `MapsGateway` directly.
 4. Route OIDC `beginLogin` / `completeLogin` through `AccountControl`.
-5. Review the implemented lesson Shortlist / Compare Lessons cycle with the Parent, then separately review travel, Messages Inbox / Thread and Manage Accounts. Current verification and remaining acceptance limits are recorded in the feature guides.
+5. Review the implemented lesson Shortlist / Compare Lessons cycle with the Parent, then separately review the remaining travel and Manage Accounts scope. Messages Inbox / Thread and periodic updates are locally implemented; human-account acceptance remains open. Current verification and remaining acceptance limits are recorded in the feature guides.
 
 ## Regenerating PNGs
 
@@ -75,3 +75,6 @@ Open the `.excalidraw` file in Excalidraw (or the VS Code Excalidraw extension) 
 - **20 Oct 2026, revision 3.7:** reviewed all fifteen masters and revised ten while preserving nodes, positions, dimensions, connectors and unrelated layouts. Comparison always shows all selected lessons; child filtering remains on Shortlist. CD0/CD2 and architecture show default OneMap routing and retained Google adapters; CD6 and the analysis entity figure include optional saved departureTime. Dialog/class notes describe historical travel snapshots and origin warnings without a travel page or automatic routing. PNGs, the Parent analysis crop, embedded Word figures and matching PDFs were regenerated and checked. Five unaffected masters and genuine historical AI material remain unchanged; broader D01 acceptance is separate.
 
 Revision 3.8 (21 October 2026) aligns the affected masters and exports with optional Search Preferences, Public Transport (bus/train), internal travel allowance/limit, matching-only concise cards and readable OneMap origin labels. Saved comparison history remains descriptive; no automatic comparison routing or child filtering is introduced. Reviewed geometry and unrelated model content remain unchanged.
+
+
+Revision 3.9 (23 October 2026) reconciles T06 messaging: CD0 records periodic HTTP updating without Observer/push; CD5 includes metadata fingerprints, forward paging, context-owned drafts/retries and visibility/backoff rules. The dialog map marks UI-09/UI-10 implemented, uses MessagesPage for both routes and retains only unrelated planned screens. Architecture includes Messages inbox/thread, ConversationProvider and metadata/forward-paging control responsibilities. Four PNGs are regenerated with the original export dimensions; all fifteen masters retain node IDs, positions, sizes and connector geometry. ConversationRepository remains planned; entity/schema and use-case relationships are unchanged. Seven affected Word/PDF pairs are refreshed at revision 3.9; broader D01 and human-account/performance acceptance remain open.

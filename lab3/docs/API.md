@@ -277,15 +277,22 @@ The complete example above is for approved-owner `PUT /workspace/:centreId/profi
 
 ## Conversations (UC-12)
 
-| Method | Path                                   | Request / behaviour                                                             |
-| ------ | -------------------------------------- | ------------------------------------------------------------------------------- |
-| GET    | `/conversations?limit=50&offset=0`     | Participant inbox with unread count/can_send                                    |
-| POST   | `/conversations`                       | Parent; `{ "centreId": "uuid" }`; opens/reuses one approved-centre conversation |
-| GET    | `/conversations/:id/messages?limit=50` | Participant history, oldest-to-newest within page                               |
-| POST   | `/conversations/:id/messages`          | `{ "body": "Hello", "clientSendKey": "client-generated-uuid" }`                 |
-| POST   | `/conversations/:id/read`              | `{ "throughMessageId": "uuid" }`; acknowledges that viewed message              |
+| Method | Path                                   | Request / behaviour                                                                             |
+| ------ | -------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| GET    | `/conversations?limit=50&offset=0`     | Participant inbox with unread count/can_send                                                    |
+| GET    | `/conversations/changes`               | Participant inbox metadata fingerprint; no message bodies or unread count calculation           |
+| GET    | `/conversations/:id/changes`           | Participant thread activity/access fingerprint                                                  |
+| GET    | `/conversations/:id/updates?limit=50`  | Forward chronological catch-up; optional paired `after` UTC timestamp and `afterMessageId` UUID |
+| POST   | `/conversations`                       | Parent; `{ "centreId": "uuid" }`; opens/reuses one approved-centre conversation                 |
+| GET    | `/conversations/:id/messages?limit=50` | Participant history, oldest-to-newest within page                                               |
+| POST   | `/conversations/:id/messages`          | `{ "body": "Hello", "clientSendKey": "client-generated-uuid" }`                                 |
+| POST   | `/conversations/:id/read`              | `{ "throughMessageId": "uuid" }`; acknowledges that viewed message                              |
 
-History returns `nextCursor: { before, beforeMessageId }`; send both query fields together to retrieve older messages. The cursor preserves PostgreSQL microseconds and the message-ID tie-breaker. Send body is 1–2,000 trimmed plain-text characters. Retrying an identical sender/key/body/conversation returns the same message with `replayed: true`; reusing a key for different content returns `SEND_KEY_CONFLICT`. New sends require active participants, current ownership and effective approval. Administrators have no message-content privilege.
+Automatic-update endpoints require current active Parent/centre authentication and participant ownership/approval; admins have no content or thread-fingerprint bypass. They send `Cache-Control: no-store`, reject unknown query fields and cap update pages at 100 (default 50). `/changes` returns only an opaque SHA-256 `version`, computed from authorised conversation activity, names, account/approval/ownership metadata; inbox versions also include the requesting side’s read marker. Change checks never select message bodies or calculate unread counts, but still perform authentication and metadata queries.
+
+History and forward updates include `version`. Updates include `messages`, `conversation`, `canSend` and `nextAfter` (paired `after`/`afterMessageId`, or null). Without a cursor, updates start at the beginning; otherwise they select strictly after the composite timestamp/ID in ascending order. Preserve timestamp microseconds. The client advances a separate sequential catch-up cursor, rather than skipping to its latest own send. Background cycles fetch up to ten pages then resume on the next check; loading older history does not acknowledge unseen newer activity. Manual Refresh reloads the recent window.
+
+History includes authorised `conversation.centre_name` and `conversation.parent_name`. History/send/replay `sent_at` values retain six fractional digits in UTC. New sends advance their conversation activity timestamp to that message time and are strictly later than prior messages under the existing send lock, without rewriting historical rows. History returns `nextCursor: { before, beforeMessageId }`; send both query fields together to retrieve older messages. The cursor preserves PostgreSQL microseconds and the message-ID tie-breaker. Send body is 1–2,000 trimmed plain-text characters. Retrying an identical sender/key/body/conversation returns the same message with `replayed: true`; reusing a key for different content returns `SEND_KEY_CONFLICT`. New sends require active participants, current ownership and effective approval. Administrators have no message-content privilege.
 
 ## Account administration (UC-15)
 
@@ -325,3 +332,5 @@ UI scope correction verification (20 October 2026): separate travel page/provide
 Tiong Bahru investigation (20 October 2026): read-only development inspection found two public KRTC Tiong Bahru records, each with one active lesson: P1 Additional Mathematics (Wednesday 19:30–21:30), and P1 History (Monday 10:00–12:00). No catalogue data was changed. These stored schedules/academic fields can fail eligibility before routing. Null travel with an early matching failure is not evidence of provider failure. Separate live probes from public one-north coordinates to one listing for 27 October 14:00 SGT succeeded: Public Transport 17.5833 provider minutes (planned SUBWAY/SUBWAY), Car 10.1667 minutes (generic approximate duration). This two-request sample does not verify a Parent's saved origin/time, all modes or broad route coverage. Synthetic regression checks verify zero routing calls for all early eligibility failures and distinguish skipped/missing/provider-failed presentation.
 
 POST `/api/maps/reverse` accepts strict Singapore `{ latitude, longitude }` and returns `{ address: string | null }` using OneMap WGS84 reverse geocoding within 100 metres. No-store response, no gateway caching, fixed host and server token. The frontend uses the nearby address as a label only; device coordinates remain the routing origin. Empty/provider failure falls back to a generic device-location label; no automatic geolocation, preference write or migration.
+
+T06 participant UI and acceptance: [Messaging](MESSAGING.md). Inbox centre-owner access now uses the same active-owner/applicant/approval predicates as history. Backend/native approval, send replay, read-marker ordering and cursor checks are separate from synthetic browser evidence; no real-user message or production acceptance is claimed.

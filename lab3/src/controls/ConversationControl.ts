@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { requireCondition } from "../domain/errors.js";
 import type { ActorContext, Row } from "../domain/types.js";
 import { AccountRepository } from "../repositories/AccountRepository.js";
@@ -14,6 +15,8 @@ interface Conversation extends Row {
   parent_status: string;
   owner_status: string | null;
   approved: boolean;
+  centre_name: string;
+  parent_name: string;
 }
 /** UC-12. Participant privacy, current-owner access and sender-scoped retry idempotency. */
 export class ConversationControl {
@@ -42,7 +45,7 @@ export class ConversationControl {
   ): Promise<Conversation> {
     this.accounts.authorise(actor.account, ["PARENT", "TUITION_CENTRE"]);
     const [conversation] = await db.rows<Conversation>(
-      `SELECT v.*,p.account_id AS parent_account_id,c.owner_account_id,pa.status AS parent_status,oa.status AS owner_status,
+      `SELECT v.*,c.name AS centre_name,pa.display_name AS parent_name,to_char(v.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS activity_version,p.account_id AS parent_account_id,c.owner_account_id,pa.status AS parent_status,oa.status AS owner_status,
       (c.is_public AND r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND oa.role='TUITION_CENTRE' AND oa.status='ACTIVE') IS TRUE AS approved
       FROM conversations v JOIN parents p ON p.parent_id=v.parent_id JOIN accounts pa ON pa.account_id=p.account_id JOIN tuition_centres c ON c.centre_id=v.centre_id LEFT JOIN accounts oa ON oa.account_id=c.owner_account_id LEFT JOIN centre_registrations r ON r.registration_id=c.current_approved_registration_id
       WHERE v.conversation_id=$1 AND (($2='PARENT' AND p.account_id=$3) OR ($2='TUITION_CENTRE' AND c.owner_account_id=$3))`,
@@ -114,9 +117,78 @@ export class ConversationControl {
       (c.is_public AND r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND oa.status='ACTIVE' AND oa.role='TUITION_CENTRE' AND pa.status='ACTIVE') IS TRUE AS can_send,
       (SELECT count(*)::int FROM messages m WHERE m.conversation_id=v.conversation_id AND m.sender_account_id<>$1 AND m.sent_at>COALESCE(CASE WHEN $2='PARENT' THEN v.parent_last_read_at ELSE v.centre_last_read_at END,'-infinity')) AS unread_count
       FROM conversations v JOIN parents p ON p.parent_id=v.parent_id JOIN accounts pa ON pa.account_id=p.account_id JOIN tuition_centres c ON c.centre_id=v.centre_id LEFT JOIN accounts oa ON oa.account_id=c.owner_account_id LEFT JOIN centre_registrations r ON r.registration_id=c.current_approved_registration_id
-      WHERE ($2='PARENT' AND p.account_id=$1) OR ($2='TUITION_CENTRE' AND c.owner_account_id=$1 AND c.is_public AND r.status='APPROVED' AND oa.status='ACTIVE') ORDER BY v.updated_at DESC,v.conversation_id LIMIT $3 OFFSET $4`,
+      WHERE ($2='PARENT' AND p.account_id=$1) OR ($2='TUITION_CENTRE' AND c.owner_account_id=$1 AND c.is_public AND r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND oa.role='TUITION_CENTRE' AND oa.status='ACTIVE') ORDER BY v.updated_at DESC,v.conversation_id LIMIT $3 OFFSET $4`,
       [actor.account.account_id, actor.account.role, limit, offset],
     );
+  }
+
+  private version(value: unknown): string {
+    return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  }
+
+  private threadVersion(conversation: Conversation): string {
+    return this.version([
+      conversation.activity_version,
+      conversation.approved,
+      conversation.parent_status,
+      conversation.owner_status,
+      conversation.owner_account_id,
+      conversation.centre_name,
+      conversation.parent_name,
+    ]);
+  }
+
+  /** Cheap metadata-only checks: no message scan or unread-count query. */
+  async changes(actor: ActorContext, id?: string) {
+    if (id)
+      return {
+        version: this.threadVersion(await this.participant(this.db, actor, id)),
+      };
+    this.accounts.authorise(actor.account, ["PARENT", "TUITION_CENTRE"]);
+    const rows = await this.db.rows(
+      `SELECT v.conversation_id,
+      v.updated_at::text AS activity, CASE WHEN $2='PARENT' THEN v.parent_last_read_at::text ELSE v.centre_last_read_at::text END AS last_read,
+      c.name,pa.display_name,c.owner_account_id,pa.status AS parent_status,oa.status AS owner_status,
+      (c.is_public AND r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND oa.status='ACTIVE' AND oa.role='TUITION_CENTRE') IS TRUE AS approved
+      FROM conversations v JOIN parents p ON p.parent_id=v.parent_id JOIN accounts pa ON pa.account_id=p.account_id
+      JOIN tuition_centres c ON c.centre_id=v.centre_id LEFT JOIN accounts oa ON oa.account_id=c.owner_account_id
+      LEFT JOIN centre_registrations r ON r.registration_id=c.current_approved_registration_id
+      WHERE ($2='PARENT' AND p.account_id=$1) OR ($2='TUITION_CENTRE' AND c.owner_account_id=$1 AND c.is_public
+      AND r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND oa.role='TUITION_CENTRE' AND oa.status='ACTIVE')
+      ORDER BY v.conversation_id`,
+      [actor.account.account_id, actor.account.role],
+    );
+    return { version: this.version(rows) };
+  }
+
+  /** Forward paging lets periodic updates append every new message without removing older pages. */
+  async updates(
+    actor: ActorContext,
+    id: string,
+    limit: number,
+    after?: string,
+    afterMessageId?: string,
+  ) {
+    const conversation = await this.participant(this.db, actor, id);
+    const rows = await this.db.rows(
+      `SELECT message_id,conversation_id,sender_account_id,body,
+      to_char(sent_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS sent_at
+      FROM messages WHERE conversation_id=$1 AND ($2::timestamptz IS NULL OR (sent_at,message_id)>($2::timestamptz,$3::uuid))
+      ORDER BY sent_at,message_id LIMIT $4`,
+      [id, after ?? null, afterMessageId ?? null, limit + 1],
+    );
+    const messages = rows.slice(0, limit),
+      last = messages.at(-1);
+    return {
+      conversation,
+      canSend: conversation.approved && conversation.parent_status === "ACTIVE",
+      version: this.threadVersion(conversation),
+      messages,
+      nextAfter:
+        rows.length > limit && last
+          ? { after: last.sent_at, afterMessageId: last.message_id }
+          : null,
+    };
   }
 
   /**
@@ -135,7 +207,7 @@ export class ConversationControl {
   ) {
     const conversation = await this.participant(this.db, actor, id);
     const rows = await this.db.rows(
-      "SELECT message_id,conversation_id,sender_account_id,body,sent_at,client_send_key,to_char(sent_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS cursor_time FROM messages WHERE conversation_id=$1 AND ($2::timestamptz IS NULL OR (sent_at,message_id)<($2::timestamptz,$3::uuid)) ORDER BY sent_at DESC,message_id DESC LIMIT $4",
+      "SELECT message_id,conversation_id,sender_account_id,body,to_char(sent_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS sent_at,client_send_key,to_char(sent_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS cursor_time FROM messages WHERE conversation_id=$1 AND ($2::timestamptz IS NULL OR (sent_at,message_id)<($2::timestamptz,$3::uuid)) ORDER BY sent_at DESC,message_id DESC LIMIT $4",
       [id, before ?? null, beforeMessageId ?? null, limit],
     );
     // Preserve the next-page cursor before reversing the rows into display order.
@@ -145,6 +217,7 @@ export class ConversationControl {
       .map(({ cursor_time: _cursor, ...message }) => message);
     return {
       conversation,
+      version: this.threadVersion(conversation),
       messages,
       canSend: conversation.approved && conversation.parent_status === "ACTIVE",
       nextCursor: oldest
@@ -207,7 +280,7 @@ export class ConversationControl {
       );
       // Retry keys are scoped to the sender and may replay only the same conversation/body.
       const [previous] = await db.rows(
-        "SELECT * FROM messages WHERE sender_account_id=$1 AND client_send_key=$2",
+        "SELECT *,to_char(sent_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS sent_at FROM messages WHERE sender_account_id=$1 AND client_send_key=$2",
         [actor.account.account_id, data.clientSendKey],
       );
       if (previous) {
@@ -221,12 +294,12 @@ export class ConversationControl {
       }
       // Insert and activity timestamp advance together, or neither is committed.
       const [message] = await db.rows(
-        "INSERT INTO messages(conversation_id,sender_account_id,body,client_send_key) VALUES($1,$2,$3,$4) RETURNING *",
+        "INSERT INTO messages(conversation_id,sender_account_id,body,client_send_key,sent_at) VALUES($1,$2,$3,$4,GREATEST(clock_timestamp(),COALESCE((SELECT max(sent_at)+interval '1 microsecond' FROM messages WHERE conversation_id=$1),clock_timestamp()))) RETURNING *,to_char(sent_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS sent_at",
         [id, actor.account.account_id, data.body, data.clientSendKey],
       );
       await db.rows(
-        "UPDATE conversations SET updated_at=now() WHERE conversation_id=$1",
-        [id],
+        "UPDATE conversations SET updated_at=(SELECT sent_at FROM messages WHERE message_id=$2) WHERE conversation_id=$1",
+        [id, message!.message_id],
       );
       return { message, replayed: false };
     });

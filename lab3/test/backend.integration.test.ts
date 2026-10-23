@@ -144,7 +144,11 @@ describe(
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
-      return { status: response.status, body: (await response.json()) as Row };
+      return {
+        status: response.status,
+        headers: response.headers,
+        body: (await response.json()) as Row,
+      };
     }
     before(async () => {
       assert.ok(
@@ -256,6 +260,9 @@ describe(
         ["GET", `/admin/registrations/${id}`, ["SYSTEM_ADMIN"]],
         ["POST", `/admin/registrations/${id}/decision`, ["SYSTEM_ADMIN"]],
         ["GET", "/conversations", ["PARENT", "TUITION_CENTRE"]],
+        ["GET", "/conversations/changes", ["PARENT", "TUITION_CENTRE"]],
+        ["GET", `/conversations/${id}/changes`, ["PARENT", "TUITION_CENTRE"]],
+        ["GET", `/conversations/${id}/updates`, ["PARENT", "TUITION_CENTRE"]],
         ["POST", "/conversations", ["PARENT"]],
         ["GET", `/conversations/${id}/messages`, ["PARENT", "TUITION_CENTRE"]],
         ["POST", `/conversations/${id}/messages`, ["PARENT", "TUITION_CENTRE"]],
@@ -996,6 +1003,198 @@ describe(
         older.messages[0]!.message_id,
         latest.messages[0]!.message_id,
       );
+    });
+    it("UC-12 keeps new messages unread after acknowledgement within one transaction", async () => {
+      const first = await app.conversations.sendMessage(
+        parent,
+        conversationId,
+        { body: "Read this first", clientSendKey: randomUUID() },
+      );
+      await app.conversations.markRead(
+        owner,
+        conversationId,
+        String(first.message!.message_id),
+      );
+      const second = await app.conversations.sendMessage(
+        parent,
+        conversationId,
+        { body: "New after read", clientSendKey: randomUUID() },
+      );
+      assert.ok(
+        String(second.message!.sent_at) > String(first.message!.sent_at),
+      );
+      const inbox = await app.conversations.inbox(owner, 50, 0);
+      assert.equal(
+        inbox.find((c) => c.conversation_id === conversationId)!.unread_count,
+        1,
+      );
+      const history = await app.conversations.readHistory(
+        parent,
+        conversationId,
+        50,
+      );
+      assert.equal(history.conversation.centre_name, profile.name);
+      assert.ok(history.conversation.parent_name);
+      assert.match(String(history.messages.at(-1)!.sent_at), /\.\d{6}Z$/);
+    });
+    it("UC-12 metadata checks and forward updates preserve privacy and precise paging", async () => {
+      const before = await app.conversations.changes(parent, conversationId);
+      assert.deepEqual(
+        await app.conversations.changes(parent, conversationId),
+        before,
+      );
+      const inboxBefore = await app.conversations.changes(owner);
+      const sent = await app.conversations.sendMessage(parent, conversationId, {
+        body: "Automatic update fixture",
+        clientSendKey: randomUUID(),
+      });
+      const changed = await app.conversations.changes(parent, conversationId);
+      assert.notEqual(changed.version, before.version);
+      assert.notEqual(
+        (await app.conversations.changes(owner)).version,
+        inboxBefore.version,
+      );
+      const history = await app.conversations.readHistory(
+        parent,
+        conversationId,
+        100,
+      );
+      assert.equal(history.version, changed.version);
+      const collected: string[] = [];
+      let after: string | undefined, afterId: string | undefined;
+      for (let page = 0; page < 100; page++) {
+        const next = await app.conversations.updates(
+          parent,
+          conversationId,
+          1,
+          after,
+          afterId,
+        );
+        collected.push(...next.messages.map((m) => String(m.message_id)));
+        assert.equal(next.version, changed.version);
+        if (!next.nextAfter) break;
+        after = String(next.nextAfter.after);
+        afterId = String(next.nextAfter.afterMessageId);
+        assert.match(after, /\.\d{6}Z$/);
+      }
+      assert.deepEqual(
+        collected,
+        history.messages.map((m) => String(m.message_id)),
+      );
+      assert.equal(new Set(collected).size, collected.length);
+      const empty = await app.conversations.updates(
+        parent,
+        conversationId,
+        50,
+        String(sent.message!.sent_at),
+        String(sent.message!.message_id),
+      );
+      assert.deepEqual(empty.messages, []);
+      const ownerBeforeRead = await app.conversations.changes(owner);
+      const parentBeforeRead = await app.conversations.changes(parent);
+      await app.conversations.markRead(
+        owner,
+        conversationId,
+        String(sent.message!.message_id),
+      );
+      assert.notEqual(
+        (await app.conversations.changes(owner)).version,
+        ownerBeforeRead.version,
+      );
+      assert.equal(
+        (await app.conversations.changes(parent)).version,
+        parentBeforeRead.version,
+      );
+      assert.equal(
+        (await app.conversations.changes(parent, conversationId)).version,
+        changed.version,
+      );
+      for (const path of [
+        "/changes",
+        `/${conversationId}/changes`,
+        `/${conversationId}/updates`,
+      ]) {
+        assert.equal((await http(`/conversations${path}`, admin)).status, 403);
+        if (path !== "/changes")
+          assert.equal(
+            (await http(`/conversations${path}`, otherParent)).status,
+            404,
+          );
+        const response = await http(`/conversations${path}`, parent);
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get("cache-control"), "no-store");
+        assert.equal(
+          (await http(`/conversations${path}?unexpected=true`, parent)).status,
+          400,
+        );
+      }
+      assert.equal(
+        (
+          await http(
+            `/conversations/${conversationId}/updates?after=${encodeURIComponent(String(sent.message!.sent_at))}`,
+            parent,
+          )
+        ).status,
+        400,
+      );
+      assert.equal(
+        (
+          await http(
+            `/conversations/${conversationId}/updates?limit=101`,
+            parent,
+          )
+        ).status,
+        400,
+      );
+    });
+    it("UC-12 inbox and thread consistently deny stale centre approval while Parent history remains read-only", async () => {
+      const [original] = await db.rows(
+        "SELECT applicant_account_id FROM centre_registrations WHERE registration_id=$1",
+        [registrationId],
+      );
+      try {
+        await db.rows(
+          "UPDATE centre_registrations SET applicant_account_id=$1 WHERE registration_id=$2",
+          [otherParent.account.account_id, registrationId],
+        );
+        assert.equal(
+          (await app.conversations.inbox(owner, 50, 0)).some(
+            (c) => c.conversation_id === conversationId,
+          ),
+          false,
+        );
+        await assert.rejects(
+          app.conversations.readHistory(owner, conversationId, 50),
+          (e: unknown) =>
+            e instanceof AppError && e.code === "CENTRE_NOT_APPROVED",
+        );
+        assert.equal(
+          (await app.conversations.updates(parent, conversationId, 50)).canSend,
+          false,
+        );
+        for (const action of [
+          () => app.conversations.changes(owner, conversationId),
+          () => app.conversations.updates(owner, conversationId, 50),
+        ]) {
+          await assert.rejects(
+            action,
+            (e: unknown) =>
+              e instanceof AppError && e.code === "CENTRE_NOT_APPROVED",
+          );
+        }
+        const history = await app.conversations.readHistory(
+          parent,
+          conversationId,
+          50,
+        );
+        assert.equal(history.canSend, false);
+        assert.ok(history.messages.length);
+      } finally {
+        await db.rows(
+          "UPDATE centre_registrations SET applicant_account_id=$1 WHERE registration_id=$2",
+          [original!.applicant_account_id, registrationId],
+        );
+      }
     });
     it("UC-06 persists and clears departure readiness without changing lesson windows", async () => {
       const data = {
