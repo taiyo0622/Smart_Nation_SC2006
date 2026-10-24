@@ -8,11 +8,11 @@ import type { AccountControl } from "./AccountControl.js";
 
 interface Conversation extends Row {
   conversation_id: string;
-  parent_id: string;
+  parent_id: string | null;
   centre_id: string;
-  parent_account_id: string;
+  parent_account_id: string | null;
   owner_account_id: string | null;
-  parent_status: string;
+  parent_status: string | null;
   owner_status: string | null;
   approved: boolean;
   centre_name: string;
@@ -45,9 +45,9 @@ export class ConversationControl {
   ): Promise<Conversation> {
     this.accounts.authorise(actor.account, ["PARENT", "TUITION_CENTRE"]);
     const [conversation] = await db.rows<Conversation>(
-      `SELECT v.*,c.name AS centre_name,pa.display_name AS parent_name,to_char(v.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS activity_version,p.account_id AS parent_account_id,c.owner_account_id,pa.status AS parent_status,oa.status AS owner_status,
+      `SELECT v.*,c.name AS centre_name,COALESCE(pa.display_name,'Deleted parent') AS parent_name,to_char(v.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS activity_version,p.account_id AS parent_account_id,c.owner_account_id,pa.status AS parent_status,oa.status AS owner_status,
       (c.is_public AND r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND oa.role='TUITION_CENTRE' AND oa.status='ACTIVE') IS TRUE AS approved
-      FROM conversations v JOIN parents p ON p.parent_id=v.parent_id JOIN accounts pa ON pa.account_id=p.account_id JOIN tuition_centres c ON c.centre_id=v.centre_id LEFT JOIN accounts oa ON oa.account_id=c.owner_account_id LEFT JOIN centre_registrations r ON r.registration_id=c.current_approved_registration_id
+      FROM conversations v LEFT JOIN parents p ON p.parent_id=v.parent_id LEFT JOIN accounts pa ON pa.account_id=p.account_id JOIN tuition_centres c ON c.centre_id=v.centre_id LEFT JOIN accounts oa ON oa.account_id=c.owner_account_id LEFT JOIN centre_registrations r ON r.registration_id=c.current_approved_registration_id
       WHERE v.conversation_id=$1 AND (($2='PARENT' AND p.account_id=$3) OR ($2='TUITION_CENTRE' AND c.owner_account_id=$3))`,
       [id, actor.account.role, actor.account.account_id],
     );
@@ -113,10 +113,10 @@ export class ConversationControl {
       "Administrators cannot access private conversations",
     );
     return this.db.rows(
-      `SELECT v.*,c.name AS centre_name,pa.display_name AS parent_name,
+      `SELECT v.*,c.name AS centre_name,COALESCE(pa.display_name,'Deleted parent') AS parent_name,
       (c.is_public AND r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND oa.status='ACTIVE' AND oa.role='TUITION_CENTRE' AND pa.status='ACTIVE') IS TRUE AS can_send,
-      (SELECT count(*)::int FROM messages m WHERE m.conversation_id=v.conversation_id AND m.sender_account_id<>$1 AND m.sent_at>COALESCE(CASE WHEN $2='PARENT' THEN v.parent_last_read_at ELSE v.centre_last_read_at END,'-infinity')) AS unread_count
-      FROM conversations v JOIN parents p ON p.parent_id=v.parent_id JOIN accounts pa ON pa.account_id=p.account_id JOIN tuition_centres c ON c.centre_id=v.centre_id LEFT JOIN accounts oa ON oa.account_id=c.owner_account_id LEFT JOIN centre_registrations r ON r.registration_id=c.current_approved_registration_id
+      (SELECT count(*)::int FROM messages m WHERE m.conversation_id=v.conversation_id AND m.sender_account_id IS DISTINCT FROM $1 AND m.sent_at>COALESCE(CASE WHEN $2='PARENT' THEN v.parent_last_read_at ELSE v.centre_last_read_at END,'-infinity')) AS unread_count
+      FROM conversations v LEFT JOIN parents p ON p.parent_id=v.parent_id LEFT JOIN accounts pa ON pa.account_id=p.account_id JOIN tuition_centres c ON c.centre_id=v.centre_id LEFT JOIN accounts oa ON oa.account_id=c.owner_account_id LEFT JOIN centre_registrations r ON r.registration_id=c.current_approved_registration_id
       WHERE ($2='PARENT' AND p.account_id=$1) OR ($2='TUITION_CENTRE' AND c.owner_account_id=$1 AND c.is_public AND r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND oa.role='TUITION_CENTRE' AND oa.status='ACTIVE') ORDER BY v.updated_at DESC,v.conversation_id LIMIT $3 OFFSET $4`,
       [actor.account.account_id, actor.account.role, limit, offset],
     );
@@ -150,7 +150,7 @@ export class ConversationControl {
       v.updated_at::text AS activity, CASE WHEN $2='PARENT' THEN v.parent_last_read_at::text ELSE v.centre_last_read_at::text END AS last_read,
       c.name,pa.display_name,c.owner_account_id,pa.status AS parent_status,oa.status AS owner_status,
       (c.is_public AND r.status='APPROVED' AND r.applicant_account_id=c.owner_account_id AND oa.status='ACTIVE' AND oa.role='TUITION_CENTRE') IS TRUE AS approved
-      FROM conversations v JOIN parents p ON p.parent_id=v.parent_id JOIN accounts pa ON pa.account_id=p.account_id
+      FROM conversations v LEFT JOIN parents p ON p.parent_id=v.parent_id LEFT JOIN accounts pa ON pa.account_id=p.account_id
       JOIN tuition_centres c ON c.centre_id=v.centre_id LEFT JOIN accounts oa ON oa.account_id=c.owner_account_id
       LEFT JOIN centre_registrations r ON r.registration_id=c.current_approved_registration_id
       WHERE ($2='PARENT' AND p.account_id=$1) OR ($2='TUITION_CENTRE' AND c.owner_account_id=$1 AND c.is_public

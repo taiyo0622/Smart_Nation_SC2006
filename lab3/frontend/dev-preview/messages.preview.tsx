@@ -7,6 +7,8 @@ import "../src/styles.css";
 const query = new URLSearchParams(location.search),
   centre = query.get("role") === "centre",
   state = query.get("state");
+const deletedParent = state === "deleted-parent";
+const canSend = state !== "readonly" && !deletedParent;
 const account = {
   account_id: centre ? "owner" : "parent",
   role: centre ? "TUITION_CENTRE" : "PARENT",
@@ -17,16 +19,22 @@ const conversation = {
   conversation_id: "one",
   centre_id: "centre-one",
   centre_name: "Tiong Bahru Learning Centre",
-  parent_name: "Alex Tan",
+  parent_name: deletedParent ? "Deleted parent" : "Alex Tan",
   updated_at: "2026-10-21T08:35:00.000001Z",
   unread_count: 1,
-  can_send: state !== "readonly",
+  can_send: canSend,
 };
-let messages = [
+let messages: Array<{
+  message_id: string;
+  conversation_id: string;
+  sender_account_id: string | null;
+  body: string;
+  sent_at: string;
+}> = [
   {
     message_id: "first",
     conversation_id: "one",
-    sender_account_id: "parent",
+    sender_account_id: deletedParent ? null : "parent",
     body: "Hello! Is the Primary 4 Mathematics class on Monday still accepting new students?",
     sent_at: "2026-10-21T08:30:00.000001Z",
   },
@@ -58,7 +66,7 @@ const api = {
       return {
         conversation,
         version: String(version),
-        canSend: state !== "readonly",
+        canSend,
         messages: messages.slice(index + 1),
         nextAfter: null,
       };
@@ -83,7 +91,7 @@ const api = {
       conversation,
       version: String(version),
       messages,
-      canSend: state !== "readonly",
+      canSend,
       nextCursor: null,
     };
   },

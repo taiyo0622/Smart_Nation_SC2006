@@ -5,7 +5,7 @@ import type { CentreRegistrationControl } from "../controls/CentreRegistrationCo
 import { roles, statuses } from "../domain/types.js";
 import {
   accountAction,
-  accountContact,
+  accountEdit,
   invitationData,
   centreDetailsData,
   registrationData,
@@ -54,6 +54,20 @@ export class AccountAdministrationBoundary extends HttpBoundary {
         return this.accounts.listAccounts(actor, query);
       }, "SYSTEM_ADMIN"),
     );
+    router.get(
+      "/accounts/options",
+      this.protectedAction(async (actor, req, res) => {
+        const query = z
+          .strictObject({
+            keyword: z.string().trim().max(160).optional(),
+            role: z.enum(roles).optional(),
+            status: z.enum(statuses).optional(),
+          })
+          .parse(req.query);
+        res.set("Cache-Control", "no-store");
+        return this.accounts.accountOptions(actor, query);
+      }, "SYSTEM_ADMIN"),
+    );
     // POST /accounts — Stakeholders: SYSTEM_ADMIN. Token/role checks run before input parsing.
     router.post(
       "/accounts",
@@ -81,7 +95,7 @@ export class AccountAdministrationBoundary extends HttpBoundary {
           this.accounts.updateAccount(
             actor,
             this.id(req),
-            accountContact.parse(req.body),
+            accountEdit.parse(req.body),
           ),
         "SYSTEM_ADMIN",
       ),
@@ -110,6 +124,7 @@ export class AccountAdministrationBoundary extends HttpBoundary {
             representativeName: registrationData.shape.representativeName,
             authorityEvidence: registrationData.shape.authorityEvidence,
             confirmed: z.literal(true),
+            expectedOwnerId: uuid.optional(),
           })
           .parse(req.body);
         res.status(201);
@@ -120,6 +135,7 @@ export class AccountAdministrationBoundary extends HttpBoundary {
           data.profile,
           data,
           data.confirmed,
+          data.expectedOwnerId,
         );
       }, "SYSTEM_ADMIN"),
     );

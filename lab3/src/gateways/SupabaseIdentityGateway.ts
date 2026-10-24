@@ -1,6 +1,6 @@
 import { AppError, requireCondition } from "../domain/errors.js";
 import type { IdentityAssertion } from "../domain/types.js";
-import type { IdentityGateway } from "./ports.js";
+import type { IdentityGateway, IdentityRemovalTarget } from "./ports.js";
 
 /** Supabase verifies the bearer token remotely; local roles never come from user metadata. */
 export class SupabaseIdentityGateway implements IdentityGateway {
@@ -14,6 +14,7 @@ export class SupabaseIdentityGateway implements IdentityGateway {
     private readonly url: string,
     private readonly publicKey: string,
     private readonly serviceKey: string,
+    private readonly invitationRedirect = "",
   ) {}
 
   /**
@@ -40,13 +41,41 @@ export class SupabaseIdentityGateway implements IdentityGateway {
       const response = await fetch(`${this.url}/auth/v1/${path}`, {
         method,
         headers: {
-          apikey: path === "invite" ? this.serviceKey : this.publicKey,
+          apikey:
+            path.startsWith("invite") || path.startsWith("admin/users/")
+              ? this.serviceKey
+              : this.publicKey,
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(10000),
       });
+      if (path.startsWith("admin/users/") && !response.ok) {
+        // Only a specific missing-user response confirms an idempotent deletion.
+        if (response.status === 404) {
+          const failure = (await response.json().catch(() => ({}))) as Record<
+            string,
+            unknown
+          >;
+          if (
+            failure.code === "user_not_found" ||
+            failure.error_code === "user_not_found"
+          )
+            return {};
+        }
+        throw new AppError(
+          503,
+          "AUTH_REMOVAL_FAILED",
+          "Supabase sign-in deletion could not be confirmed. Retry after checking provider configuration or Storage ownership.",
+        );
+      }
+      if (!response.ok && path.startsWith("invite"))
+        throw new AppError(
+          response.status === 422 || response.status === 409 ? 409 : 503,
+          "INVITATION_PROVIDER_FAILED",
+          "The provider could not confirm this invitation. Reconcile its status before sending again.",
+        );
       if (!response.ok)
         throw new AppError(
           response.status === 401 || response.status === 403 ? 401 : 503,
@@ -112,6 +141,27 @@ export class SupabaseIdentityGateway implements IdentityGateway {
    * acceptance can bind the intended identity. Never expose that key to browser
    * responses.
    */
+  invitationConfigured(): boolean {
+    try {
+      const url = new URL(this.invitationRedirect);
+      return (
+        !!this.serviceKey &&
+        !!this.url &&
+        !!this.publicKey &&
+        (url.protocol === "https:" ||
+          (url.protocol === "http:" &&
+            process.env.NODE_ENV !== "production" &&
+            ["127.0.0.1", "localhost"].includes(url.hostname))) &&
+        !url.username &&
+        !url.password &&
+        !url.search &&
+        !url.hash &&
+        url.pathname === "/app/invitation"
+      );
+    } catch {
+      return false;
+    }
+  }
   async invite(email: string): Promise<{ subject: string }> {
     requireCondition(
       this.serviceKey,
@@ -119,9 +169,36 @@ export class SupabaseIdentityGateway implements IdentityGateway {
       "INVITATIONS_NOT_CONFIGURED",
       "Configure the server-only Supabase service key for invitations",
     );
-    const user = await this.request("invite", this.serviceKey, "POST", {
-      email,
-    });
+    let redirect: URL;
+    try {
+      redirect = new URL(this.invitationRedirect);
+    } catch {
+      throw new AppError(
+        503,
+        "INVITATIONS_NOT_CONFIGURED",
+        "Configure the invitation redirect URL before sending invitations",
+      );
+    }
+    requireCondition(
+      (redirect.protocol === "https:" ||
+        (redirect.protocol === "http:" &&
+          process.env.NODE_ENV !== "production" &&
+          ["127.0.0.1", "localhost"].includes(redirect.hostname))) &&
+        !redirect.username &&
+        !redirect.password &&
+        !redirect.search &&
+        !redirect.hash &&
+        redirect.pathname === "/app/invitation",
+      503,
+      "INVITATIONS_NOT_CONFIGURED",
+      "Use a safe /app/invitation redirect URL",
+    );
+    const user = await this.request(
+      `invite?redirect_to=${encodeURIComponent(redirect.href)}`,
+      this.serviceKey,
+      "POST",
+      { email },
+    );
     requireCondition(
       typeof user.id === "string",
       503,
@@ -129,6 +206,49 @@ export class SupabaseIdentityGateway implements IdentityGateway {
       "Provider invitation did not return an identity",
     );
     return { subject: user.id };
+  }
+
+  private removalSubject(target: IdentityRemovalTarget): string {
+    requireCondition(
+      this.url && this.publicKey && this.serviceKey,
+      503,
+      "AUTH_REMOVAL_NOT_CONFIGURED",
+      "Configure the server-only Supabase service key before removing accounts.",
+    );
+    const bound = target.issuer !== null || target.subject !== null;
+    requireCondition(
+      !bound ||
+        (target.issuer === `${this.url.replace(/\/$/, "")}/auth/v1` &&
+          !!target.subject),
+      409,
+      "AUTH_REMOVAL_UNSUPPORTED",
+      "This account is not bound to the configured Supabase Auth project.",
+    );
+    const subject = bound ? target.subject : target.invitedSubject;
+    requireCondition(
+      subject &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          subject,
+        ),
+      409,
+      "ACCOUNT_IDENTITY_MISSING",
+      "A verified Supabase user binding is required; contact email cannot identify a deletion target.",
+    );
+    return subject;
+  }
+
+  assertIdentityRemoval(target: IdentityRemovalTarget): void {
+    this.removalSubject(target);
+  }
+
+  async removeIdentity(target: IdentityRemovalTarget): Promise<void> {
+    const subject = this.removalSubject(target);
+    await this.request(
+      `admin/users/${encodeURIComponent(subject)}`,
+      this.serviceKey,
+      "DELETE",
+      { should_soft_delete: false },
+    );
   }
 
   /**

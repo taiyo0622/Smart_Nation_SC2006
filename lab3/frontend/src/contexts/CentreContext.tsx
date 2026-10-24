@@ -20,7 +20,7 @@ import type { TuitionCentre, MapAddress } from "../types";
 export interface RegistrationRecord {
   registration_id: string;
   centre_id: string;
-  applicant_account_id: string;
+  applicant_account_id: string | null;
   application_type: string;
   status: "PENDING" | "APPROVED" | "DENIED";
   version: number;

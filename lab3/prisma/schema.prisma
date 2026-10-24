@@ -315,9 +315,9 @@ model CentreDraft {
 model CentreRegistration {
   registrationId         String             @id @default(dbgenerated("gen_random_uuid()")) @map("registration_id") @db.Uuid
   centreId               String             @map("centre_id") @db.Uuid
-  applicantAccountId     String             @map("applicant_account_id") @db.Uuid
+  applicantAccountId     String?             @map("applicant_account_id") @db.Uuid
   applicationType        RegistrationType   @map("application_type")
-  initiatedByAccountId   String             @map("initiated_by_account_id") @db.Uuid
+  initiatedByAccountId   String?             @map("initiated_by_account_id") @db.Uuid
   submittedProfile       Json               @map("submitted_profile") @db.JsonB
   representativeName     String             @map("representative_name") @db.VarChar(160)
   authorityEvidence      String             @map("authority_evidence") @db.Text
@@ -331,9 +331,9 @@ model CentreRegistration {
   expectedOwnerAccountId String?            @map("expected_owner_account_id") @db.Uuid
 
   centre               TuitionCentre        @relation("CentreRegistrations", fields: [centreId], references: [centreId], onDelete: Restrict)
-  applicant            Account              @relation("RegistrationApplicant", fields: [applicantAccountId], references: [accountId], onDelete: Restrict)
-  initiator            Account              @relation("RegistrationInitiator", fields: [initiatedByAccountId], references: [accountId], onDelete: Restrict)
-  decidedBy            Account?             @relation("RegistrationReviewer", fields: [decidedByAccountId], references: [accountId], onDelete: Restrict)
+  applicant            Account?              @relation("RegistrationApplicant", fields: [applicantAccountId], references: [accountId], onDelete: SetNull)
+  initiator            Account?              @relation("RegistrationInitiator", fields: [initiatedByAccountId], references: [accountId], onDelete: SetNull)
+  decidedBy            Account?             @relation("RegistrationReviewer", fields: [decidedByAccountId], references: [accountId], onDelete: SetNull)
   previousRegistration CentreRegistration?  @relation("RegistrationRevision", fields: [previousRegistrationId], references: [registrationId], onDelete: Restrict)
   revisions            CentreRegistration[] @relation("RegistrationRevision")
   approvedForCentre    TuitionCentre?       @relation("CurrentApprovedRegistration")
@@ -379,14 +379,14 @@ model ShortlistEntry {
 
 model Conversation {
   conversationId   String    @id @default(dbgenerated("gen_random_uuid()")) @map("conversation_id") @db.Uuid
-  parentId         String    @map("parent_id") @db.Uuid
+  parentId         String?    @map("parent_id") @db.Uuid
   centreId         String    @map("centre_id") @db.Uuid
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   parentLastReadAt DateTime? @map("parent_last_read_at") @db.Timestamptz(6)
   centreLastReadAt DateTime? @map("centre_last_read_at") @db.Timestamptz(6)
 
-  parent   Parent        @relation(fields: [parentId], references: [parentId], onDelete: Restrict)
+  parent   Parent?        @relation(fields: [parentId], references: [parentId], onDelete: SetNull)
   centre   TuitionCentre @relation(fields: [centreId], references: [centreId], onDelete: Restrict)
   messages Message[]
 
@@ -398,13 +398,13 @@ model Conversation {
 model Message {
   messageId       String   @id @default(dbgenerated("gen_random_uuid()")) @map("message_id") @db.Uuid
   conversationId  String   @map("conversation_id") @db.Uuid
-  senderAccountId String   @map("sender_account_id") @db.Uuid
+  senderAccountId String?   @map("sender_account_id") @db.Uuid
   body            String   @db.Text
   sentAt          DateTime @default(now()) @map("sent_at") @db.Timestamptz(6)
   clientSendKey   String   @map("client_send_key") @db.VarChar(128)
 
   conversation Conversation @relation(fields: [conversationId], references: [conversationId], onDelete: Restrict)
-  sender       Account      @relation("MessageSender", fields: [senderAccountId], references: [accountId], onDelete: Restrict)
+  sender       Account?      @relation("MessageSender", fields: [senderAccountId], references: [accountId], onDelete: SetNull)
 
   @@unique([senderAccountId, clientSendKey], map: "messages_sender_client_send_key_key")
   @@index([conversationId, sentAt, messageId], map: "messages_conversation_order_idx")
@@ -413,15 +413,15 @@ model Message {
 
 model AuditLog {
   auditId         String          @id @default(dbgenerated("gen_random_uuid()")) @map("audit_id") @db.Uuid
-  actorAccountId  String          @map("actor_account_id") @db.Uuid
+  actorAccountId  String?          @map("actor_account_id") @db.Uuid
   targetType      AuditTargetType @map("target_type")
-  targetId        String          @map("target_id") @db.Uuid
+  targetId        String?          @map("target_id") @db.Uuid
   action          AuditAction
   occurredAt      DateTime        @default(now()) @map("occurred_at") @db.Timestamptz(6)
   changedMetadata Json            @map("changed_metadata") @db.JsonB
   reason          String?         @db.Text
 
-  actor Account @relation("AuditActor", fields: [actorAccountId], references: [accountId], onDelete: Restrict)
+  actor Account? @relation("AuditActor", fields: [actorAccountId], references: [accountId], onDelete: SetNull)
 
   @@index([actorAccountId, occurredAt], map: "audit_logs_actor_occurred_at_idx")
   @@index([targetType, targetId, occurredAt], map: "audit_logs_target_occurred_at_idx")

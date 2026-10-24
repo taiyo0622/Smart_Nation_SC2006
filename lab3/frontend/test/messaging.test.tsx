@@ -338,3 +338,32 @@ it("shows access loss during read acknowledgement and clears private thread cont
   expect(screen.queryByText("Hello")).toBeNull();
   expect(screen.queryByRole("textbox")).toBeNull();
 });
+
+it("labels anonymised senders without showing a composer for a deleted Parent", async () => {
+  env.account = {
+    account_id: "owner",
+    role: "TUITION_CENTRE",
+    status: "ACTIVE",
+  };
+  const deleted = {
+    ...history(),
+    conversation: {
+      conversation_id: "one",
+      centre_name: "Learning Centre",
+      parent_name: "Deleted parent",
+    },
+    messages: [{ ...msg("latest"), sender_account_id: null }],
+    canSend: false,
+  };
+  env.api.request.mockImplementation(async (p: string) =>
+    p.startsWith("/conversations?")
+      ? [{ ...row, parent_name: "Deleted parent", can_send: false }]
+      : p.endsWith("/read")
+        ? undefined
+        : deleted,
+  );
+  render(<App />);
+  await screen.findByText("Deleted account");
+  expect(screen.getByRole("heading", { name: "Deleted parent" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Send message" })).toBeNull();
+});

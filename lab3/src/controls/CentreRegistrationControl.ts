@@ -16,8 +16,8 @@ import type { CentreLocationControl } from "./CentreLocationControl.js";
 interface Registration extends Row {
   registration_id: string;
   centre_id: string;
-  applicant_account_id: string;
-  initiated_by_account_id: string;
+  applicant_account_id: string | null;
+  initiated_by_account_id: string | null;
   status: string;
   version: number;
   submitted_profile: unknown;
@@ -282,6 +282,7 @@ export class CentreRegistrationControl {
     profile: CentreIdentityData,
     details: { representativeName: string; authorityEvidence: string },
     confirmed: boolean,
+    expectedOwnerId?: string,
   ) {
     requireCondition(
       confirmed,
@@ -293,6 +294,12 @@ export class CentreRegistrationControl {
       const centres = new CentreRepository(db);
       await centres.lock(centreId);
       const centre = await centres.byId(centreId, false);
+      requireCondition(
+        !expectedOwnerId || centre.owner_account_id === expectedOwnerId,
+        409,
+        "OWNERSHIP_CHANGED",
+        "Centre ownership changed. Refresh before proposing a transfer.",
+      );
       const applicant = await new AccountRepository(db).byId(applicantId, true);
       requireCondition(
         applicant &&
@@ -398,6 +405,12 @@ export class CentreRegistrationControl {
       const centres = new CentreRepository(db);
       await centres.lock(registration.centre_id);
       const centre = await centres.byId(registration.centre_id, false);
+      requireCondition(
+        registration.applicant_account_id,
+        409,
+        "APPLICANT_DELETED",
+        "The applicant account has been deleted; this application cannot be approved.",
+      );
       const applicant = await new AccountRepository(db).byId(
         registration.applicant_account_id,
         true,

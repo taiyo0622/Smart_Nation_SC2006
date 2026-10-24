@@ -116,6 +116,11 @@ export class AccountAccessBoundary extends HttpBoundary {
           ),
         );
     });
+    router.get("/invitation", async (req, res) => {
+      z.strictObject({}).parse(req.query);
+      res.set("Cache-Control", "no-store");
+      res.json(await this.accounts.invitation(this.bearer(req)));
+    });
     // POST /accept-invitation — Provider/browser operation; see the checks inside this handler.
     router.post("/accept-invitation", async (req, res) => {
       res.json(await this.accounts.acceptInvitation(this.bearer(req)));

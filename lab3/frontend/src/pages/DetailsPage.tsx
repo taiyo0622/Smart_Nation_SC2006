@@ -6,11 +6,10 @@ import { useAuth } from "../contexts/AuthContext";
 import { Notice, PageHeading } from "../components/ui";
 import { label } from "../api";
 import type { CentreDetails, PlacesSnapshot } from "../types";
-import {
-  LessonSaveButton,
-  LessonShortlistStatus,
-} from "../components/LessonSaveButton";
-import { sessionOffering, lowestHourlyRate } from "../../../src/domain/pricing";
+import { LessonShortlistStatus } from "../components/LessonSaveButton";
+import { lowestHourlyRate } from "../../../src/domain/pricing";
+
+import { CentreLessonTable } from "../components/CentreLessonTable";
 
 /** Screen 02 public details; do not invent fee/curriculum/approval for provider-only places. */
 export function DetailsPage() {
@@ -117,77 +116,7 @@ export function DetailsPage() {
                 </div>
               </dl>
               <h2>Session timetable</h2>
-              {centre?.offerings?.length ? (
-                <section>
-                  <h3>Offered lessons and hourly fees</h3>
-                  {centre.offerings.map((offering, i) => (
-                    <article key={i}>
-                      <h4>
-                        {offering.level} · {label(offering.subject)} ·{" "}
-                        {label(offering.tutoringType)}
-                      </h4>
-                      <p>
-                        S${offering.hourlyRate?.toFixed(2) ?? "Unavailable"} /
-                        hour
-                      </p>
-                      {offering.feeComments && (
-                        <p>Fee notes: {offering.feeComments}</p>
-                      )}
-                    </article>
-                  ))}
-                </section>
-              ) : null}
-              {centre?.sessions.length ? (
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Subject</th>
-                        <th>Level</th>
-                        <th>Day</th>
-                        <th>Time</th>
-                        <th>Format / fee</th>
-                        <th>Save lesson</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {centre.sessions.map((session) => (
-                        <tr key={session.session_id}>
-                          <td>{label(session.subject)}</td>
-                          <td>{session.level}</td>
-                          <td>{label(session.day)}</td>
-                          <td>
-                            {session.start_time}–{session.end_time}
-                          </td>
-                          <td>
-                            {session.tutoring_type
-                              ? label(session.tutoring_type)
-                              : "Format unavailable"}
-                            <br />
-                            {sessionOffering(centre, session)?.hourlyRate !=
-                            null
-                              ? `S$${sessionOffering(centre, session)!.hourlyRate}/hour`
-                              : !centre.offerings?.length &&
-                                  centre.fee_per_month != null
-                                ? `S$${centre.fee_per_month}/month (legacy)`
-                                : "Fee unavailable"}
-                          </td>
-                          <td>
-                            <LessonSaveButton
-                              summary={`${centre.name} · ${label(session.subject)} · ${session.level} · ${label(session.day)} ${session.start_time.slice(0, 5)}–${session.end_time.slice(0, 5)}`}
-                              centreId={centre.centre_id}
-                              sessionId={session.session_id}
-                              schedule={session}
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p>No published timetable available.</p>
-              )}
+              {centre && <CentreLessonTable centre={centre} />}
             </section>
             <aside className="panel">
               <MapPin size={26} />

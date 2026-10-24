@@ -7,6 +7,10 @@ export function createIdentityGateway() {
     (process.env.SUPABASE_URL ?? "").replace(/\/$/, ""),
     process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY ?? "",
     process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
+    process.env.AUTH_INVITE_REDIRECT_URL ??
+      (process.env.NODE_ENV === "production"
+        ? ""
+        : "http://127.0.0.1:5173/app/invitation"),
   );
   return process.env.OIDC_DISCOVERY
     ? new OidcIdentityGateway(

@@ -3,6 +3,11 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { createClient } from "@supabase/supabase-js";
 import { ConversationProvider } from "./contexts/ConversationContext";
+import { AdminAccountsProvider } from "./contexts/AdminAccountsContext";
+import {
+  initialiseInvitationSession,
+  takeInvitationCallback,
+} from "./invitationCallback";
 import { App } from "./App";
 import { AUTH_STORAGE_KEY } from "./authStorage";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -19,6 +24,7 @@ import "./styles.css";
  * refresh; each API call retrieves its current token. Session storage is tab-scoped.
  */
 async function start() {
+  const invitationCallback = takeInvitationCallback();
   // Canonicalise the app root without dropping an Auth query or hash callback.
   if (window.location.pathname === "/app")
     window.history.replaceState(
@@ -43,11 +49,12 @@ async function start() {
             persistSession: true,
             storage: window.sessionStorage,
             storageKey: AUTH_STORAGE_KEY,
-            detectSessionInUrl: true,
+            detectSessionInUrl: window.location.pathname !== "/app/invitation",
             flowType: "pkce",
           },
         })
       : null;
+  await initialiseInvitationSession(client, invitationCallback);
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <BrowserRouter basename="/app/">
@@ -58,7 +65,9 @@ async function start() {
                 <LessonShortlistProvider>
                   <CentreProvider>
                     <ConversationProvider>
-                      <App />
+                      <AdminAccountsProvider>
+                        <App />
+                      </AdminAccountsProvider>
                     </ConversationProvider>
                   </CentreProvider>
                 </LessonShortlistProvider>

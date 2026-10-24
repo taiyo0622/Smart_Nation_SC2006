@@ -14,6 +14,21 @@ const BrowsePage = lazy(() =>
     default: module.BrowsePage,
   })),
 );
+const AdminAccountPage = lazy(() =>
+  import("./pages/AdminAccountsPage").then((module) => ({
+    default: module.AdminAccountPage,
+  })),
+);
+const AdminAccountsPage = lazy(() =>
+  import("./pages/AdminAccountsPage").then((module) => ({
+    default: module.AdminAccountsPage,
+  })),
+);
+const InvitationPage = lazy(() =>
+  import("./pages/InvitationPage").then((module) => ({
+    default: module.InvitationPage,
+  })),
+);
 const AuthPage = lazy(() =>
   import("./pages/AuthPage").then((module) => ({ default: module.AuthPage })),
 );
@@ -107,6 +122,9 @@ export function App() {
             {account && ["PARENT", "TUITION_CENTRE"].includes(account.role) && (
               <NavLink to="/messages">Messages</NavLink>
             )}
+            {account?.role === "SYSTEM_ADMIN" && (
+              <NavLink to="/admin/accounts">Accounts</NavLink>
+            )}
           </nav>
           <div className="account-nav">
             {account ? (
@@ -170,6 +188,23 @@ export function App() {
           <Routes>
             <Route path="/" element={<BrowsePage />} />
             <Route path="/auth" element={<AuthPage />} />
+            <Route path="/invitation" element={<InvitationPage />} />
+            <Route
+              path="/admin/accounts"
+              element={
+                <RoleGate roles={["SYSTEM_ADMIN"]}>
+                  <AdminAccountsPage />
+                </RoleGate>
+              }
+            />
+            <Route
+              path="/admin/accounts/:id"
+              element={
+                <RoleGate roles={["SYSTEM_ADMIN"]}>
+                  <AdminAccountPage />
+                </RoleGate>
+              }
+            />
             <Route path="/centres/:id" element={<DetailsPage />} />
             <Route path="/places/:placeId" element={<DetailsPage />} />
             <Route

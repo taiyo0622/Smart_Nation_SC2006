@@ -673,8 +673,10 @@ describe("Approved centre management revision 3.3", () => {
         ),
       ).toBeTruthy(),
     );
-    expect(screen.getByTestId("path").textContent).toBe(
-      "/workspace/centres/details",
+    await waitFor(() =>
+      expect(screen.getByTestId("path").textContent).toBe(
+        "/workspace/centres/details",
+      ),
     );
     fireEvent.click(
       screen.getByRole("button", { name: "Dismiss notification" }),

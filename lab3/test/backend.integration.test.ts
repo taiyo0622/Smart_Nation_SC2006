@@ -8,6 +8,7 @@ import { Pool, type PoolClient, type QueryResultRow } from "pg";
 import { createApp } from "../src/app.js";
 import { Application } from "../src/Application.js";
 import type { Database } from "../src/repositories/Database.js";
+import { seedDeletionHistory } from "./account-deletion.fixture.js";
 import { AccountRepository } from "../src/repositories/AccountRepository.js";
 import type {
   Account,
@@ -15,7 +16,10 @@ import type {
   IdentityAssertion,
   Row,
 } from "../src/domain/types.js";
-import type { IdentityGateway } from "../src/gateways/ports.js";
+import type {
+  IdentityGateway,
+  IdentityRemovalTarget,
+} from "../src/gateways/ports.js";
 import { AppError } from "../src/domain/errors.js";
 import { profileData, centreDetailsData } from "../src/domain/validation.js";
 import { TestPlacesGateway, TestRoutingGateway } from "./fixtures.js";
@@ -51,14 +55,24 @@ class RollbackDatabase implements Database {
 }
 class TestIdentity implements IdentityGateway {
   identities = new Map<string, IdentityAssertion>();
+  removalError = false;
+  deletedSubjects = new Set<string>();
+  removedIdentities: IdentityRemovalTarget[] = [];
+  nextInviteSubject: string | undefined;
+  assertIdentityRemoval() {}
+  async removeIdentity(target: IdentityRemovalTarget) {
+    this.removedIdentities.push(target);
+    if (this.removalError) throw new Error("Synthetic provider unavailable");
+    this.deletedSubjects.add((target.subject ?? target.invitedSubject)!);
+  }
   async authenticate(token: string) {
     const identity = this.identities.get(token);
-    if (!identity)
+    if (!identity || this.deletedSubjects.has(identity.subject))
       throw new AppError(401, "INVALID_TOKEN", "Invalid test token");
     return identity;
   }
   async invite() {
-    return { subject: randomUUID() };
+    return { subject: this.nextInviteSubject ?? randomUUID() };
   }
   async terminateSession() {}
 }
@@ -251,6 +265,7 @@ describe(
         ["GET", `/workspace/registrations/${id}`, ["TUITION_CENTRE"]],
         ["PUT", `/workspace/${id}/lessons/draft`, ["TUITION_CENTRE"]],
         ["GET", "/admin/accounts", ["SYSTEM_ADMIN"]],
+        ["GET", "/admin/accounts/options", ["SYSTEM_ADMIN"]],
         ["POST", "/admin/accounts", ["SYSTEM_ADMIN"]],
         ["GET", `/admin/accounts/${id}`, ["SYSTEM_ADMIN"]],
         ["PUT", `/admin/accounts/${id}`, ["SYSTEM_ADMIN"]],
@@ -349,12 +364,157 @@ describe(
         action: "REMOVE",
         confirmed: true,
       });
-      assert.equal((await http("/auth/me", fresh)).status, 403);
+      assert.equal((await http("/auth/me", fresh)).status, 401);
       const expired = await fixture("PARENT");
       identity.identities.get(expired.token)!.expiresAt = new Date(
         Date.now() - 1000,
       );
       assert.equal((await http("/children", expired)).status, 401);
+    });
+    it("commits local removal on provider failure and explicitly retries without rewriting history", async () => {
+      const target = await fixture("PARENT");
+      const id = target.account.account_id;
+      const before = identity.removedIdentities.length;
+      await assert.rejects(
+        app.accounts.changeStatus(admin, id, {
+          action: "REMOVE",
+          confirmed: false,
+        }),
+        (e: unknown) =>
+          e instanceof AppError && e.code === "CONFIRMATION_REQUIRED",
+      );
+      assert.equal(identity.removedIdentities.length, before);
+      identity.removalError = true;
+      try {
+        await assert.rejects(
+          app.accounts.changeStatus(admin, id, {
+            action: "REMOVE",
+            confirmed: true,
+          }),
+          (e: unknown) =>
+            e instanceof AppError && e.code === "ACCOUNT_AUTH_REMOVAL_PENDING",
+        );
+      } finally {
+        identity.removalError = false;
+      }
+      const [removed] = await db.rows<Account>(
+        "SELECT * FROM accounts WHERE account_id=$1",
+        [id],
+      );
+      assert.equal(removed!.status, "REMOVED");
+      assert.equal((await http("/auth/me", target)).status, 403);
+      const latest = identity.removedIdentities.at(-1)!;
+      assert.equal(latest.subject, target.account.identity_subject);
+      assert.equal(latest.issuer, target.account.identity_issuer);
+      const [audit] = await db.rows<{ audit_id: string }>(
+        "SELECT audit_id FROM audit_logs WHERE target_id=$1 AND action='ACCOUNT_REMOVED'",
+        [id],
+      );
+      const synced = await app.accounts.changeStatus(admin, id, {
+        action: "REMOVE",
+        confirmed: true,
+        expectedUpdatedAt: (removed!.updated_at as Date).toISOString(),
+      });
+      assert.deepEqual(synced, { deleted: true, accountId: id });
+      assert.equal(
+        (await db.rows("SELECT * FROM accounts WHERE account_id=$1", [id]))
+          .length,
+        0,
+      );
+      const [retained] = await db.rows(
+        "SELECT * FROM audit_logs WHERE audit_id=$1",
+        [audit!.audit_id],
+      );
+      assert.equal(retained!.target_id, null);
+      assert.deepEqual(retained!.changed_metadata, { accountDeleted: true });
+      const attempts = identity.removedIdentities.length;
+      assert.deepEqual(
+        await app.accounts.changeStatus(admin, id, {
+          action: "REMOVE",
+          confirmed: true,
+        }),
+        { deleted: true, accountId: id },
+      );
+      assert.equal(identity.removedIdentities.length, attempts);
+    });
+    it("removes pending invitation identities and prevents onboarding or invitations reusing their removed subject", async () => {
+      const invited = await app.accounts.inviteAccount(admin, {
+        displayName: "Removal invite fixture",
+        contactEmail: `remove-${randomUUID()}@example.test`,
+        role: "PARENT",
+      });
+      const [stored] = await db.rows<Account>(
+        "SELECT * FROM accounts WHERE account_id=$1",
+        [invited.account_id],
+      );
+      const subject = stored!.invited_identity_subject as string;
+      identity.removalError = true;
+      try {
+        await assert.rejects(
+          app.accounts.changeStatus(admin, invited.account_id, {
+            action: "REMOVE",
+            confirmed: true,
+          }),
+          (e: unknown) =>
+            e instanceof AppError && e.code === "ACCOUNT_AUTH_REMOVAL_PENDING",
+        );
+      } finally {
+        identity.removalError = false;
+      }
+      assert.deepEqual(identity.removedIdentities.at(-1), {
+        issuer: null,
+        subject: null,
+        invitedSubject: subject,
+      });
+      const token = randomUUID();
+      identity.identities.set(token, {
+        issuer: "https://test.identity",
+        subject,
+        email: invited.contact_email,
+        emailVerified: true,
+        issuedAt: new Date(),
+        expiresAt: new Date(Date.now() + 3600000),
+      });
+      await assert.rejects(
+        app.accounts.register(token, "Do not reactivate", "PARENT"),
+        (e: unknown) => e instanceof AppError && e.code === "ACCOUNT_REMOVED",
+      );
+      identity.nextInviteSubject = subject;
+      try {
+        await assert.rejects(
+          app.accounts.inviteAccount(admin, {
+            displayName: "Reused fixture",
+            contactEmail: invited.contact_email,
+            role: "PARENT",
+          }),
+          (e: unknown) =>
+            e instanceof AppError && e.code === "REMOVED_IDENTITY_REUSED",
+        );
+      } finally {
+        identity.nextInviteSubject = undefined;
+      }
+      await app.accounts.changeStatus(admin, invited.account_id, {
+        action: "REMOVE",
+        confirmed: true,
+      });
+      assert.equal(
+        (
+          await db.rows("SELECT 1 FROM accounts WHERE account_id=$1", [
+            invited.account_id,
+          ])
+        ).length,
+        0,
+      );
+      await assert.rejects(
+        app.accounts.register(token, "Deleted identity", "PARENT"),
+        (e: unknown) => e instanceof AppError && e.code === "INVALID_TOKEN",
+      );
+      const fresh = await app.accounts.inviteAccount(admin, {
+        displayName: "Fresh identity",
+        contactEmail: invited.contact_email,
+        role: "PARENT",
+      });
+      assert.notEqual(fresh.account_id, invited.account_id);
     });
     it("UC-05/06 persists a child and preferences while blocking another Parent and admins", async () => {
       const created = await http("/children", parent, "POST", {
@@ -1535,6 +1695,133 @@ describe(
         0,
       );
     });
+    it("UC-15 administrative projections, dependent filters, duplicate contacts and stale writes stay scoped", async () => {
+      const viewed = await app.accounts.viewAccount(
+        admin,
+        owner.account.account_id,
+      );
+      assert.ok(viewed.centres.some((c) => c.centre_id === centreId));
+      const projected = viewed.centres.find((c) => c.centre_id === centreId)!;
+      assert.equal(
+        (projected.profile as Record<string, unknown>).businessIdentifier,
+        profile.businessIdentifier,
+      );
+      assert.ok(
+        !("offerings" in (projected.profile as Record<string, unknown>)),
+      );
+      const options = await http(
+        "/admin/accounts/options?role=TUITION_CENTRE",
+        admin,
+      );
+      assert.equal(options.status, 200);
+      assert.equal(options.headers.get("cache-control"), "no-store");
+      assert.ok(Array.isArray(options.body.roles));
+      assert.ok(Array.isArray(options.body.statuses));
+      assert.equal(
+        (await http("/admin/accounts/options?unexpected=1", admin)).status,
+        400,
+      );
+      assert.equal((await http("/auth/invitation")).status, 401);
+      const target = await fixture("PARENT");
+      await assert.rejects(
+        app.accounts.updateAccount(admin, target.account.account_id, {
+          displayName: "Duplicate",
+          contactEmail: parent.account.contact_email,
+        }),
+        (e: unknown) => e instanceof AppError && e.code === "DUPLICATE_ACCOUNT",
+      );
+      await assert.rejects(
+        app.accounts.updateAccount(admin, target.account.account_id, {
+          displayName: "Stale",
+          contactEmail: target.account.contact_email,
+          expectedUpdatedAt: new Date(0).toISOString(),
+        }),
+        (e: unknown) => e instanceof AppError && e.code === "ACCOUNT_STALE",
+      );
+      const fresh = await app.accounts.viewAccount(
+        admin,
+        target.account.account_id,
+      );
+      const observed = new Date(String(fresh.account.updated_at)).toISOString();
+      // Preserve pg's millisecond value, rather than its human-readable Date string.
+      const timestamp =
+        fresh.account.updated_at instanceof Date
+          ? fresh.account.updated_at.toISOString()
+          : observed;
+      const updated = await app.accounts.updateAccount(
+        admin,
+        target.account.account_id,
+        {
+          displayName: "Updated fixture",
+          contactEmail: target.account.contact_email,
+          expectedUpdatedAt: timestamp,
+        },
+      );
+      assert.equal(updated.display_name, "Updated fixture");
+      await assert.rejects(
+        app.accounts.changeStatus(admin, target.account.account_id, {
+          action: "SUSPEND",
+          confirmed: true,
+          expectedUpdatedAt: new Date(0).toISOString(),
+        }),
+        (e: unknown) => e instanceof AppError && e.code === "ACCOUNT_STALE",
+      );
+      await assert.rejects(
+        app.registrations.initiateOwnershipTransfer(
+          admin,
+          centreId,
+          owner.account.account_id,
+          profile,
+          { representativeName: "Stale", authorityEvidence: "Fixture" },
+          true,
+          randomUUID(),
+        ),
+        (e: unknown) => e instanceof AppError && e.code === "OWNERSHIP_CHANGED",
+      );
+    });
+    it("UC-15 invitation lookup and repeated acceptance bind only the intended verified identity", async () => {
+      const invited = await app.accounts.inviteAccount(admin, {
+        displayName: "Invitation fixture",
+        contactEmail: `${randomUUID()}@example.test`,
+        role: "PARENT",
+      });
+      const [stored] = await db.rows(
+        "SELECT invited_identity_subject FROM accounts WHERE account_id=$1",
+        [invited.account_id],
+      );
+      const token = randomUUID();
+      identity.identities.set(token, {
+        issuer: "urn:tuitionfinder:acceptance-test",
+        subject: String(stored!.invited_identity_subject),
+        email: invited.contact_email,
+        emailVerified: true,
+        issuedAt: new Date(),
+        expiresAt: new Date(Date.now() + 3600000),
+      });
+      const pending = await app.accounts.invitation(token);
+      assert.equal(pending.status, "INVITED");
+      assert.equal(pending.role, "PARENT");
+      assert.ok(!("invited_identity_subject" in pending));
+      await assert.rejects(
+        app.accounts.invitation(otherParent.token),
+        (e: unknown) =>
+          e instanceof AppError && e.code === "INVITATION_NOT_FOUND",
+      );
+      assert.equal(
+        (await app.accounts.acceptInvitation(token)).account_id,
+        invited.account_id,
+      );
+      assert.equal(
+        (await app.accounts.acceptInvitation(token)).account_id,
+        invited.account_id,
+      );
+      assert.equal((await app.accounts.invitation(token)).status, "ACTIVE");
+      const [count] = await db.rows<{ count: number }>(
+        "SELECT count(*)::int AS count FROM parents p JOIN shortlists s ON s.parent_id=p.parent_id WHERE p.account_id=$1",
+        [invited.account_id],
+      );
+      assert.equal(count!.count, 1);
+    });
     it("UC-15/16 ownership transfer keeps prior ownership until reviewed approval", async () => {
       // Resolve the outstanding identity proposal by denial before initiating a separate transfer.
       const [pending] = await db.rows<{
@@ -1703,6 +1990,163 @@ describe(
         ],
       );
       assert.equal(state!.secure, true);
+    });
+    it("permanently purges private data while native shared history remains anonymous, private and read-only", async () => {
+      const a = {
+        admin,
+        owner: await fixture("TUITION_CENTRE"),
+        parent: await fixture("PARENT"),
+        other: await fixture("PARENT"),
+        former: await fixture("TUITION_CENTRE"),
+        reviewer: await fixture("SYSTEM_ADMIN"),
+      };
+      const d = await seedDeletionHistory(db, a);
+      const before = identity.removedIdentities.length;
+      const blocked = await http(
+        `/admin/accounts/${a.owner.account.account_id}/actions`,
+        admin,
+        "POST",
+        { action: "REMOVE", confirmed: true },
+      );
+      assert.equal(blocked.status, 409);
+      assert.equal(
+        (blocked.body.error as Row).code,
+        "CENTRE_TRANSFER_REQUIRED",
+      );
+      assert.equal(identity.removedIdentities.length, before);
+      const removal = await http(
+        `/admin/accounts/${a.parent.account.account_id}/actions`,
+        admin,
+        "POST",
+        { action: "REMOVE", confirmed: true },
+      );
+      assert.equal(removal.status, 200);
+      assert.deepEqual(removal.body, {
+        deleted: true,
+        accountId: a.parent.account.account_id,
+      });
+      for (const [table, key, id] of [
+        ["accounts", "account_id", a.parent.account.account_id],
+        ["parents", "parent_id", d.parentId],
+        ["child_profiles", "child_id", d.childId],
+        ["search_preferences", "preferences_id", d.preferencesId],
+        ["availability_slots", "preferences_id", d.preferencesId],
+        ["shortlists", "parent_id", d.parentId],
+        ["shortlist_entries", "entry_id", d.entryId],
+        ["shortlist_entry_children", "child_id", d.childId],
+      ])
+        assert.equal(
+          (await db.rows(`SELECT 1 FROM ${table} WHERE ${key}=$1`, [id]))
+            .length,
+          0,
+          table,
+        );
+      const inbox = await app.conversations.inbox(a.owner, 50, 0);
+      const item = inbox.find((r) => r.conversation_id === d.conversationId)!;
+      assert.equal(item.parent_name, "Deleted parent");
+      assert.equal(item.can_send, false);
+      assert.equal(item.unread_count, 1);
+      const messages = await http(
+        `/conversations/${d.conversationId}/messages`,
+        a.owner,
+      );
+      assert.equal(messages.status, 200);
+      assert.equal(messages.body.canSend, false);
+      assert.equal(
+        (messages.body.messages as Row[]).find(
+          (m) => m.body === "Preserved parent question",
+        )!.sender_account_id,
+        null,
+      );
+      assert.equal(
+        (await http(`/conversations/${d.conversationId}/messages`, a.other))
+          .status,
+        404,
+      );
+      assert.equal(
+        (await http(`/conversations/${d.conversationId}/messages`, admin))
+          .status,
+        403,
+      );
+      assert.equal(
+        (
+          await http(
+            `/conversations/${d.conversationId}/messages`,
+            a.owner,
+            "POST",
+            { body: "No recipient", clientSendKey: randomUUID() },
+          )
+        ).status,
+        409,
+      );
+      await app.accounts.changeStatus(admin, a.former.account.account_id, {
+        action: "REMOVE",
+        confirmed: true,
+      });
+      await app.accounts.changeStatus(admin, a.reviewer.account.account_id, {
+        action: "REMOVE",
+        confirmed: true,
+      });
+      const [old] = await db.rows(
+        "SELECT * FROM centre_registrations WHERE registration_id=$1",
+        [d.historyId],
+      );
+      assert.equal(old!.applicant_account_id, null);
+      assert.equal(old!.representative_name, "Account deleted");
+      assert.equal(old!.authority_evidence, "Account deleted");
+      const [pending] = await db.rows(
+        "SELECT * FROM centre_registrations WHERE registration_id=$1",
+        [d.pendingId],
+      );
+      assert.equal(pending!.status, "DENIED");
+      assert.equal(pending!.applicant_account_id, null);
+      const [current] = await db.rows(
+        "SELECT * FROM centre_registrations WHERE registration_id=$1",
+        [d.approvedId],
+      );
+      assert.equal(current!.status, "APPROVED");
+      assert.equal(current!.previous_registration_id, d.historyId);
+      assert.equal(current!.decided_by_account_id, null);
+      assert.ok(current!.decided_at);
+      const [centre] = await db.rows(
+        "SELECT * FROM tuition_centres WHERE centre_id=$1",
+        [d.centreId],
+      );
+      assert.equal(centre!.owner_account_id, a.owner.account.account_id);
+      assert.equal(centre!.current_approved_registration_id, d.approvedId);
+      assert.equal(
+        (
+          await app.conversations.readHistory(
+            a.owner,
+            d.otherConversationId,
+            50,
+          )
+        ).canSend,
+        true,
+      );
+      const [audit] = await db.rows(
+        "SELECT * FROM audit_logs WHERE audit_id=$1",
+        [d.auditId],
+      );
+      assert.equal(audit!.actor_account_id, null);
+      assert.equal(audit!.target_id, null);
+      assert.deepEqual(audit!.changed_metadata, { accountDeleted: true });
+      assert.equal(
+        (await http(`/admin/accounts/${a.parent.account.account_id}`, admin))
+          .status,
+        404,
+      );
+      assert.deepEqual(
+        (
+          await http(
+            `/admin/accounts/${a.parent.account.account_id}/actions`,
+            admin,
+            "POST",
+            { action: "REMOVE", confirmed: true },
+          )
+        ).body,
+        { deleted: true, accountId: a.parent.account.account_id },
+      );
     });
   },
 );

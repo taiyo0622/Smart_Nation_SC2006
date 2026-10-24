@@ -6,8 +6,9 @@ import { ClipboardCheck, RefreshCw } from "lucide-react";
 import "../styles.centres.css";
 import "../styles.centre-form.css";
 import "../styles.workspace-review.css";
+import "../styles.admin-tables.css";
 
-/** UI-13 / UC-16: a compact queue and immutable selected record, not nested cards.
+/** UI-13 / UC-16: a table queue above the immutable selected record.
  * Review/version/authority rules stay in CentreContext and the existing API controls. */
 export function RegistrationReviewPage() {
   const state = useCentres();
@@ -68,31 +69,65 @@ export function RegistrationReviewPage() {
               <p>No registrations awaiting review on this page.</p>
             </div>
           )}
-          <ul className="review-queue-list">
-            {queue.map((r) => (
-              <li key={r.registration_id}>
-                <button
-                  className="review-queue-item"
-                  aria-current={
-                    record?.registration_id === r.registration_id
-                      ? "true"
-                      : undefined
-                  }
-                  disabled={busy}
-                  aria-label={"Review " + r.submitted_profile.name}
-                  onClick={() => void state.openReview(r.registration_id)}
-                >
-                  <strong>{r.submitted_profile.name}</strong>
-                  <span>
-                    {label(r.application_type)} · Version {r.version}
-                  </span>
-                  <span className="queue-address">
-                    {r.submitted_profile.address}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <p className="admin-table-hint">
+            Scroll the table to see all columns.
+          </p>
+          <div
+            className="admin-table-frame"
+            role="region"
+            aria-label="Centre applications table"
+            tabIndex={0}
+          >
+            <table className="admin-data-table applications-table">
+              <caption className="sr-only">
+                Centre applications awaiting review
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Centre and address</th>
+                  <th scope="col">Application type</th>
+                  <th scope="col">Version</th>
+                  <th scope="col">
+                    <span className="sr-only">Action</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {queue.map((r) => (
+                  <tr
+                    key={r.registration_id}
+                    data-selected={
+                      record?.registration_id === r.registration_id
+                    }
+                  >
+                    <th scope="row">
+                      <strong>{r.submitted_profile.name}</strong>
+                      <span className="admin-table-secondary">
+                        {r.submitted_profile.address}
+                      </span>
+                    </th>
+                    <td>{label(r.application_type)}</td>
+                    <td>{r.version}</td>
+                    <td>
+                      <button
+                        className="admin-table-action"
+                        aria-current={
+                          record?.registration_id === r.registration_id
+                            ? "true"
+                            : undefined
+                        }
+                        disabled={busy}
+                        aria-label={"Review " + r.submitted_profile.name}
+                        onClick={() => void state.openReview(r.registration_id)}
+                      >
+                        Review
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <nav className="review-pagination" aria-label="Application pages">
             <button
               disabled={busy || loading || !state.queueOffset}
@@ -163,7 +198,9 @@ export function RegistrationReviewPage() {
                     </div>
                     <div>
                       <dt>Applicant account</dt>
-                      <dd>{record.applicant_account_id}</dd>
+                      <dd>
+                        {record.applicant_account_id ?? "Deleted account"}
+                      </dd>
                     </div>
                   </dl>
                 </details>
@@ -227,14 +264,22 @@ export function RegistrationReviewPage() {
                 <div className="review-decision-actions">
                   <button
                     className="review-approve"
-                    disabled={busy || record.status !== "PENDING"}
+                    disabled={
+                      busy ||
+                      record.status !== "PENDING" ||
+                      !record.applicant_account_id
+                    }
                     onClick={() => void state.decide("APPROVED")}
                   >
                     {busy ? "Saving decision…" : "Approve registration"}
                   </button>
                   <button
                     className="review-reject"
-                    disabled={busy || record.status !== "PENDING"}
+                    disabled={
+                      busy ||
+                      record.status !== "PENDING" ||
+                      !record.applicant_account_id
+                    }
                     onClick={() => void state.decide("DENIED")}
                   >
                     Reject registration

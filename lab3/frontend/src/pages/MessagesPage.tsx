@@ -203,11 +203,13 @@ export function MessagesPage() {
                   className={`message-bubble${message.sender_account_id === account?.account_id ? " own" : ""}`}
                 >
                   <span className="message-sender">
-                    {message.sender_account_id === account?.account_id
-                      ? "You"
-                      : parent
-                        ? history.conversation.centre_name
-                        : history.conversation.parent_name}
+                    {message.sender_account_id === null
+                      ? "Deleted account"
+                      : message.sender_account_id === account?.account_id
+                        ? "You"
+                        : parent
+                          ? history.conversation.centre_name
+                          : history.conversation.parent_name}
                   </span>
                   <p>{message.body}</p>
                   <time dateTime={message.sent_at}>

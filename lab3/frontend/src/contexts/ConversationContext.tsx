@@ -23,7 +23,7 @@ export interface ConversationSummary {
 export interface ChatMessage {
   message_id: string;
   conversation_id: string;
-  sender_account_id: string;
+  sender_account_id: string | null;
   body: string;
   sent_at: string;
 }

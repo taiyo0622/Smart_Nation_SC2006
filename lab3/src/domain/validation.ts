@@ -369,9 +369,13 @@ export const accountContact = z.strictObject({
     .max(320)
     .transform((v) => v.toLowerCase()),
 });
+export const accountEdit = accountContact.extend({
+  expectedUpdatedAt: z.iso.datetime().optional(),
+});
 export const invitationData = accountContact.extend({ role: z.enum(roles) });
 export const accountAction = z.strictObject({
   action: z.enum(["SUSPEND", "REACTIVATE", "REMOVE", "CHANGE_ROLE"]),
+  expectedUpdatedAt: z.iso.datetime().optional(),
   confirmed: z.boolean().default(false),
   role: z.enum(roles).optional(),
 });

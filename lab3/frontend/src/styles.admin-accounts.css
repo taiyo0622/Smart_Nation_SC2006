@@ -1,0 +1,132 @@
+/* Hallmark · existing soft system · account workbench
+ * Pre-emit critique: Philosophy 4 · Hierarchy 4 · Execution 4 · Specificity 5 · Restraint 5 · Variety 4
+ * Existing Inter/system typography, blue/muted/border palette and motion-cut stance retained. */
+.accounts-workspace {
+  --account-paper: #fff;
+  --account-selected: #f0f5ff;
+  --account-danger: #a02c37;
+  --account-overlay: rgb(25 44 60 / 0.4);
+}
+.accounts-heading,
+.accounts-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.accounts-heading {
+  margin-bottom: 24px;
+}
+.accounts-heading h1 {
+  margin-bottom: 6px;
+}
+.accounts-actions {
+  justify-content: flex-start;
+}
+.accounts-filters {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px 0;
+  border-block: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+.accounts-filters label {
+  margin: 0;
+  min-width: 160px;
+}
+.accounts-filters label:first-child {
+  flex: 1;
+  min-width: 230px;
+}
+.accounts-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.accounts-list {
+  min-width: 0;
+}
+.accounts-list h2 {
+  font-size: 17px;
+}
+.accounts-detail {
+  background: var(--account-paper);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: clamp(18px, 3vw, 30px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.accounts-detail h2 {
+  margin-top: 0;
+}
+.accounts-detail form,
+.accounts-detail section {
+  padding-block: 20px;
+  border-top: 1px solid var(--border);
+}
+.accounts-detail > form {
+  padding: 0;
+  border: 0;
+}
+.accounts-detail label {
+  display: grid;
+  gap: 6px;
+  margin-block: 16px;
+}
+.accounts-detail input,
+.accounts-detail select,
+.accounts-detail textarea {
+  width: 100%;
+  min-width: 0;
+}
+.accounts-detail textarea {
+  min-height: 110px;
+}
+.account-danger {
+  color: var(--account-danger);
+}
+.account-confirmation {
+  max-width: 600px;
+  width: calc(100% - 32px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.account-confirmation::backdrop {
+  background: var(--account-overlay);
+}
+.accounts-placeholder {
+  padding-block: 24px;
+}
+.invitation-page {
+  max-width: 580px;
+  margin: 40px auto;
+}
+.invitation-page label {
+  display: grid;
+  gap: 6px;
+  margin-block: 18px;
+}
+@media (max-width: 760px) {
+  .accounts-workbench {
+    grid-template-columns: 1fr;
+  }
+  .accounts-filters {
+    align-items: stretch;
+  }
+  .accounts-filters label,
+  .accounts-filters label:first-child {
+    min-width: 0;
+    flex: 1 1 160px;
+  }
+  .accounts-heading > .accounts-actions {
+    width: 100%;
+  }
+}

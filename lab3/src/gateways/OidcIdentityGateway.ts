@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { AppError, requireCondition } from "../domain/errors.js";
 import type { IdentityAssertion } from "../domain/types.js";
-import type { IdentityGateway } from "./ports.js";
+import type { IdentityGateway, IdentityRemovalTarget } from "./ports.js";
 
 export interface OidcConfiguration {
   discoveryUrl: string;
@@ -315,6 +315,22 @@ export class OidcIdentityGateway implements IdentityGateway {
    * OAuth login verification and provider invitation administration are separate
    * responsibilities; the delegated gateway owns its server-only credentials.
    */
+  invitationConfigured(): boolean {
+    return this.invitations.invitationConfigured?.() ?? true;
+  }
+  assertIdentityRemoval(target: IdentityRemovalTarget): void {
+    requireCondition(
+      this.invitations.assertIdentityRemoval && this.invitations.removeIdentity,
+      503,
+      "AUTH_REMOVAL_NOT_CONFIGURED",
+      "Identity deletion is not configured.",
+    );
+    this.invitations.assertIdentityRemoval(target);
+  }
+  async removeIdentity(target: IdentityRemovalTarget): Promise<void> {
+    this.assertIdentityRemoval(target);
+    await this.invitations.removeIdentity!(target);
+  }
   async invite(email: string) {
     return this.invitations.invite(email);
   }

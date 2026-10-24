@@ -13,6 +13,7 @@ Public map/list search: [Discovery](DISCOVERY.md), including radius and full-reg
 | Academic years, hourly prices, budgets and migrations                  | [Hourly offerings](HOURLY_OFFERINGS.md)         |
 | Preferences, matching presentation, cached ranking and stale recovery  | [Preference and ranking](PREFERENCE_RANKING.md) |
 | Shared lesson cart/list, child tags, legacy history and lesson filters | [Shortlist](SHORTLIST.md)                       |
+| Administrator Accounts, invitations and transfer proposals             | [Administrator accounts](ADMIN_ACCOUNTS.md)     |
 | Roles, ownership and access checks                                     | [Authorization](AUTHORIZATION.md)               |
 | OneMap credentials and automatic token renewal                         | [OneMap authentication](ONEMAP_AUTH.md)         |
 | Official regions, geometry, highlights and caching                     | [Region boundaries](REGION_BOUNDARIES.md)       |
@@ -36,7 +37,11 @@ The subsequent 20 October Search Preferences refinements support subject-only se
 
 The stack is OOP TypeScript Node/Express, Supabase PostgreSQL/Auth, Prisma migrations and React contexts, without Docker. Express serves compiled frontend assets in production. Boundaries mediate interaction, controls coordinate business logic, entity records represent persistent data, repositories persist records and gateways isolate providers. This is not a runtime class-with-methods claim for every conceptual entity. Google address verification, automatic approval and review-text import remain deferred.
 
-[Parent and centre messaging](MESSAGING.md), T06 / UC-12, is implemented with local/native verification; human-account acceptance remains open. T07 administrator account management is the next feature review.
-
+[Parent and centre messaging](MESSAGING.md), T06 / UC-12, is implemented with local/native verification; human-account acceptance remains open. [T07 administrator account management](ADMIN_ACCOUNTS.md) is implemented with local/native verification. Invitation configuration/live delivery and human acceptance remain open; scoped T07 coursework reconciliation is complete at revision 3.10. T08 Discovery completeness is the next feature review.
 
 Revision 3.9 reconciles completed T06 messaging and periodic updating across seven affected Word/PDF pairs and four design masters/PNGs, including the SRS embedded dialog map. The scoped messaging status-label gap is closed; unchanged entity/use-case relationships and historical material are preserved. See [messaging reconciliation](../completed-documents-ver-2/README.md#messaging-reconciliation) for the 128-page render/package/geometry verification and remaining acceptance limits.
+
+T07 permanent removal now purges the application account/private Parent data and deletes the bound Auth identity; shared history remains with account references anonymised. Suspension retains the account. Development migration `20261023120000_account_deletion_history` is applied with all twelve migrations current and sixteen application table checksums/counts preserved. [Administrator accounts](ADMIN_ACCOUNTS.md) records 163 backend / 261 frontend / 32 rollback-only native checks and separate synthetic/live-provider/export limits. No real user purge or production action occurred in verification.
+
+
+T07 account navigation and revision 3.10 reconciliation (24 October 2026): View opens a dedicated account page with contact/access controls and centre registrations; the Accounts table has no registration summary column. Public incomplete signup remains Auth-only. Provider-owned filters/loaded results survive Back. 263 frontend tests and frontend type checks/build pass. Seven Word/PDF pairs, nine diagram masters/PNG exports and six embedded figures are reconciled with intended invitations and permanent deletion/anonymised history; all fifteen master geometries and historical AI/Lab1/2/migrations are preserved. 129 pages rendered; scoped T07 export follow-up is closed. Earlier native/provider-mock evidence is not a new live verification; actual provider delivery/deletion and human acceptance remain open. No database/schema/migration, provider or production action in this cycle.

@@ -1,3 +1,4 @@
+import { ConversationProvider } from "../src/contexts/ConversationContext";
 import { ChildProvider } from "../src/contexts/ChildContext";
 import { PreferenceProvider } from "../src/contexts/PreferenceContext";
 import { LessonCart } from "../src/components/LessonCart";
@@ -67,26 +68,29 @@ createRoot(document.getElementById("root")!).render(
         <ChildProvider>
           <PreferenceProvider>
             <LessonShortlistProvider>
-              <main className="main-container">
-                <p className="fine-print">
-                  Synthetic UI preview · no account, provider or database access
-                </p>
-                <nav>
-                  <Link to="/shortlist">Saved lessons</Link> ·{" "}
-                  <Link to={`/centres/${centre.centre_id}`}>
-                    Centre lessons
-                  </Link>
-                </nav>
-                <Routes>
-                  <Route path="/shortlist" element={<ShortlistPage />} />
-                  <Route
-                    path="/shortlist/compare"
-                    element={<LessonComparisonPage />}
-                  />
-                  <Route path="/centres/:id" element={<DetailsPage />} />
-                </Routes>
-              </main>
-              <LessonCart />
+              <ConversationProvider>
+                <main className="main-container">
+                  <p className="fine-print">
+                    Synthetic UI preview · no account, provider or database
+                    access
+                  </p>
+                  <nav>
+                    <Link to="/shortlist">Saved lessons</Link> ·{" "}
+                    <Link to={`/centres/${centre.centre_id}`}>
+                      Centre lessons
+                    </Link>
+                  </nav>
+                  <Routes>
+                    <Route path="/shortlist" element={<ShortlistPage />} />
+                    <Route
+                      path="/shortlist/compare"
+                      element={<LessonComparisonPage />}
+                    />
+                    <Route path="/centres/:id" element={<DetailsPage />} />
+                  </Routes>
+                </main>
+                <LessonCart />
+              </ConversationProvider>
             </LessonShortlistProvider>
           </PreferenceProvider>
         </ChildProvider>
