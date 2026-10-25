@@ -114,6 +114,32 @@ export const searchFilter = z.strictObject({
   region: z.enum(regions).optional(),
   maxFee: z.coerce.number().int().nonnegative().optional(),
 });
+/** Map keywords resolve only published centres; address lookup is a separate endpoint. */
+export const mapSearchFilter = searchFilter
+  .omit({ location: true })
+  .extend({
+    zoom: z.coerce.number().int().min(9).max(18).default(9),
+    west: z.coerce.number().min(-180).max(180).optional(),
+    south: z.coerce.number().min(-85).max(85).optional(),
+    east: z.coerce.number().min(-180).max(180).optional(),
+    north: z.coerce.number().min(-85).max(85).optional(),
+    group: z.string().min(1).max(160).optional(),
+    offset: z.coerce.number().int().min(0).max(1000000).default(0),
+  })
+  .refine(
+    (v) => {
+      const values = [v.west, v.south, v.east, v.north];
+      return (
+        values.every((x) => x === undefined) ||
+        (values.every((x) => x !== undefined) &&
+          v.west! <= v.east! &&
+          v.south! <= v.north!)
+      );
+    },
+    { message: "Provide complete, ordered viewport bounds" },
+  );
+export type MapSearchFilter = z.infer<typeof mapSearchFilter>;
+
 export const sessionData = z
   .strictObject({
     sessionId: uuid.optional(),

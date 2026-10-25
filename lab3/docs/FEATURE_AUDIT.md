@@ -37,7 +37,7 @@ Primary code evidence: `frontend/src/App.tsx`, `src/Application.ts`, `src/bounda
 
 ### G01/G02 — Resolved preference/ranking correctness
 
-Defaults and ordering-only updates are implemented. See [Preference and ranking](PREFERENCE_RANKING.md) for the current contract/evidence. G03 presentation is also implemented locally; G04 and later gaps remain open.
+Defaults and ordering-only updates are implemented. See [Preference and ranking](PREFERENCE_RANKING.md) for the current contract/evidence. G03 presentation and G04/G05 discovery interactions are implemented locally; their acceptance limits and later gaps remain open.
 
 ### G03 — Matching presentation implemented locally
 
@@ -47,17 +47,19 @@ The API retains separate groups/counts and first-failure diagnostics. Parent Res
 
 Evidence: `frontend/src/pages/ResultsPage.tsx`, `frontend/src/contexts/PreferenceContext.tsx`, `frontend/test/results-presentation.test.tsx` and `frontend/test/preference-ranking.test.tsx`.
 
-### G04 — Map movement does not change the search area
+### G04 — Map-area search and marker summaries implemented locally
 
-**Priority: medium.** UC-03 and SRS 3.6 refer to the current map centre. Leaflet supports pan/zoom, but `CentreMap` does not register moveend/zoomend handlers or expose a Search this area action. The dotted radius circle explicitly shows the retained search point, and whole-region mode uses its boundary. Panning alone does not update that scope. A visibly moved map can therefore still represent results from the previous search point. Marker selection navigates directly to details; its tooltip contains only the name, not the requested rating/distance summary (3.8). Rating/distance do appear for local results in the separate list.
+T08 (24 October 2026) adds explicit Search this area after user panning. The applied origin/radius and eligibility scope remain unchanged until activation; viewport requests refresh groups while retaining that scope. Whole-region mode remains whole-region. DiscoveryProvider retains filters, pending/applied points and viewport across navigation; stale responses cannot replace a newer search. Marker activation opens name, available rating and straight-line distance; only View centre navigates. Programmatic fit, popup opening and resize do not trigger a false pending prompt.
 
-Evidence: `frontend/src/components/CentreMap.tsx:38`, `frontend/src/pages/BrowsePage.tsx`, `frontend/src/contexts/DiscoveryContext.tsx`.
+Server clustering adds all-eligible counts without the old map cap, viewport groups, paged dense-location selection and a 200-item coarsening safeguard. It uses published database centres and cached boundary geometry, not external address search. Revision 3.11 reconciles SRS NFR/performance wording and coursework exports; measured load/performance acceptance remains pending.
 
-### G05 — No keyword filter in the public frontend
+Evidence: `frontend/src/components/CentreMap.tsx`, `frontend/src/pages/BrowsePage.tsx`, `frontend/src/contexts/DiscoveryContext.tsx` and `frontend/test/map-navigation.test.tsx`. See [Discovery](DISCOVERY.md#verification) for synthetic browser/test evidence and live-provider/human acceptance limits.
 
-**Priority: medium.** SRS 3.11 includes keyword as well as level, subject, region and maximum fee. The backend accepts keyword, but `SearchFilters`, `DiscoveryFilters` and `DiscoveryContext.search()` do not provide/send it. The location textbox searches addresses; it is not a centre-name keyword filter.
+### G05 — Optional public keyword filter implemented locally
 
-Evidence: `frontend/src/types.ts` SearchFilters, `frontend/src/components/DiscoveryFilters.tsx`, `src/controls/DiscoveryControl.ts`.
+T08 exposes Centre name or keyword separately from address lookup. Browse uses the database-only map API: centre names, addresses and postal codes; it never returns address-catalogue suggestions. It combines with academic, region, radius and fee filters; whitespace-only values are omitted. Guest searches create no saved Parent preferences or database changes.
+
+Evidence: `frontend/src/types.ts`, `frontend/src/components/DiscoveryFilters.tsx`, `frontend/src/contexts/DiscoveryContext.tsx`, `src/controls/DiscoveryControl.ts` and [Discovery](DISCOVERY.md).
 
 ### G06 — Details do not render all available data/actions
 
@@ -143,9 +145,16 @@ Compact results refinement (20 October 2026): Parent Results now shows matching 
 
 T06 messaging (21 October 2026): implemented and locally verified under [Messaging](MESSAGING.md). Native fixtures reproduce/fix stale centre-approval listing and timestamp read-marker issues without schema changes. 150 backend / 227 frontend / 26 rollback-only native tests, type checks/builds and responsive synthetic browser checks pass. No real-user messages or production work. The subsequent revision 3.9 coursework review reconciles messaging runtime/status labels in four design masters and seven Word/PDF pairs; broader D01, human-account and release gates remain separate.
 
-T07 / UC-15 local implementation (23 October 2026): **152 backend / 256 frontend / 29 rollback-only native PostgreSQL tests**, type checks and full builds pass. Scoped synthetic browser checks are distinct from real-account/provider acceptance. All eleven development migrations were current; no schema/migration or production change. [Administrator accounts](ADMIN_ACCOUNTS.md) records configuration gaps, invitation side-effect/retry limits and the open Word/diagram status reconciliation. T08 is next for review.
+T07 / UC-15 local implementation (23 October 2026): **152 backend / 256 frontend / 29 rollback-only native PostgreSQL tests**, type checks and full builds pass. Scoped synthetic browser checks are distinct from real-account/provider acceptance. All eleven development migrations were current; no schema/migration or production change. [Administrator accounts](ADMIN_ACCOUNTS.md) records configuration gaps, invitation side-effect/retry limits and the open Word/diagram status reconciliation. T08 was subsequently implemented locally on 24 October; T09 is next for feature review.
 
 T07 permanent-deletion refinement (23 October 2026): successful Remove physically deletes the application/Auth account and private Parent data; Suspend retains them. Shared messages/registration/audit history survive with account links/identifying metadata cleared, peer-only read-only access, and no tombstone account. Ownership transfer is required first. Partial failure keeps a Pending deletion checkpoint for explicit retry. **163 backend / 261 frontend / 32 rollback-only native development tests**, validation/type checks/builds and synthetic recovery/history browser checks pass. Development migration `20261023120000_account_deletion_history` is applied; all twelve migrations current and all sixteen table counts/checksums preserved. Actual Auth deletion/human-account acceptance and T07 coursework reconciliation remain open. No real deletion, production action or bulk cleanup was performed. ADMIN_ACCOUNTS.md governs the current contract.
 
 
 T07 account navigation and revision 3.10 reconciliation (24 October 2026): View opens a dedicated account page with contact/access controls and centre registrations; the Accounts table has no registration summary column. Public incomplete signup remains Auth-only. Provider-owned filters/loaded results survive Back. 263 frontend tests and frontend type checks/build pass. Seven Word/PDF pairs, nine diagram masters/PNG exports and six embedded figures are reconciled with intended invitations and permanent deletion/anonymised history; all fifteen master geometries and historical AI/Lab1/2/migrations are preserved. 129 pages rendered; scoped T07 export follow-up is closed. Earlier native/provider-mock evidence is not a new live verification; actual provider delivery/deletion and human acceptance remain open. No database/schema/migration, provider or production action in this cycle.
+
+
+## Discovery and API performance reconciliation — revision 3.11, 24 October 2026
+
+Seven current Word/PDF pairs and four reviewed diagram masters/PNG exports now describe database-only centre keywords, full eligible counts, ≤200 map items, 20-centre pages, one optional coarse-to-local expansion and flat centre-detail links. Viewport refresh retains applied geography; Search this area alone applies the panned origin. Diagram geometry and historical AI/Lab1/2 originals are preserved. Transient map DTOs introduce no persistent entity or schema change.
+
+SRS 10.3/10.10–10.12 set P2 acceptance targets: 10,000 published synthetic centres, 10 concurrent users, p95 successful API response ≤1 s, visible map ≤3 s and uncompressed JSON ≤512 KiB. Cached geometry eliminates per-centre provider calls; map reads omit Session collections. Candidate scanning remains, so **load performance is unverified**. No database/schema/migration/production change is included. The scoped T08 coursework/NFR wording gap is closed; broader D01, human/live-provider and load acceptance remain open. See the current Discovery guide and SRS for benchmark conditions and measurement requirements. Existing 177 backend/276 frontend checks are synthetic functional evidence, not a load benchmark.

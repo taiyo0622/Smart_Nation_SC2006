@@ -38,6 +38,12 @@ export interface CentreResult {
   distanceKm: number;
 }
 export interface DiscoveryResult {
+  mapItems?: import("../../src/domain/mapClusters").MapItem[];
+  totalCount?: number;
+  visibleCount?: number;
+  groupCount?: number | null;
+  hasMore?: boolean;
+  nextOffset?: number | null;
   mapCentre: Coordinate;
   searchScope?: "RADIUS" | "REGION";
   radiusKm?: number | null;
@@ -58,6 +64,7 @@ export interface CentreDetails {
 }
 export interface SearchFilters {
   location: string;
+  keyword: string;
   level: string;
   subject: string;
   region: string;

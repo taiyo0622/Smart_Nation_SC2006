@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import type { DiscoveryControl } from "../controls/DiscoveryControl.js";
-import { searchFilter, uuid } from "../domain/validation.js";
+import { mapSearchFilter, searchFilter, uuid } from "../domain/validation.js";
 
 /** DiscoveryView → DiscoveryControl. Public requests contain only transient filters. */
 export class DiscoveryBoundary {
@@ -26,6 +26,12 @@ export class DiscoveryBoundary {
     router.get("/", async (req, res) => {
       res.json(
         await this.discovery.searchPublicCentres(searchFilter.parse(req.query)),
+      );
+    });
+    // GET /map — Public database-centre map groups and paged group members.
+    router.get("/map", async (req, res) => {
+      res.json(
+        await this.discovery.searchMap(mapSearchFilter.parse(req.query)),
       );
     });
     // GET /places/:placeId — Public read; the control must not expose private drafts or evidence.

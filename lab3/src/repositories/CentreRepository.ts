@@ -33,6 +33,14 @@ export class CentreRepository {
     );
   }
 
+  /** Read published map candidates without collecting lesson/session rows. */
+  async publicMapCentres(): Promise<TuitionCentre[]> {
+    return this.db.rows<TuitionCentre>(
+      `SELECT c.*,c.levels_offered::text[] AS levels_offered,c.subjects_offered::text[] AS subjects_offered,
+      '[]'::jsonb AS sessions FROM tuition_centres c WHERE c.is_public ORDER BY c.centre_id`,
+    );
+  }
+
   /**
    * Load a centre with public-only access by default.
    *

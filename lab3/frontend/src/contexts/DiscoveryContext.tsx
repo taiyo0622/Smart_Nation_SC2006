@@ -1,9 +1,11 @@
+import type { MapCluster, MapCentre } from "../../../src/domain/mapClusters";
 import {
   foundUsingData,
   type FoundUsingSnapshot,
 } from "../../../src/domain/shortlistContext";
 import {
   createContext,
+  useCallback,
   useEffect,
   useContext,
   useRef,
@@ -19,7 +21,31 @@ import type {
 } from "../types";
 import type { RegionBoundaryCollection } from "../../../src/domain/regionBoundaries";
 
+import {
+  straightLineKm,
+  validMapPoint,
+  type DiscoveryMapView,
+} from "../mapLocation";
+
+interface ClusterSelection {
+  label: string;
+  group: MapCluster;
+  items: MapCentre[];
+  total: number;
+  offset: number;
+  hasMore: boolean;
+  loading: boolean;
+  error: string;
+}
 interface DiscoveryContextValue {
+  clusterSelection: ClusterSelection | null;
+  loadCluster(group: MapCluster, offset?: number): Promise<void>;
+  closeCluster(): void;
+  mapView: DiscoveryMapView | null;
+  pendingMapPoint: Coordinate | null;
+  frameVersion: number;
+  updateMapView(view: DiscoveryMapView, panned: boolean): void;
+  searchMapArea(): Promise<void>;
   filters: SearchFilters;
   setFilters(filters: SearchFilters): void;
   result: DiscoveryResult | null;
@@ -46,6 +72,7 @@ export interface DiscoveryProviderProps {
 }
 const defaults: SearchFilters = {
   location: "",
+  keyword: "",
   level: "",
   subject: "",
   region: "",
@@ -57,6 +84,72 @@ const Context = createContext<DiscoveryContextValue | undefined>(undefined);
 /** Keep guest filters/map position alive when navigating to details or account access. */
 export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
   const { api } = useAuth();
+  const apiRef = useRef(api);
+  apiRef.current = api;
+  const [clusterSelection, setClusterSelection] =
+    useState<ClusterSelection | null>(null);
+  const memberVersion = useRef(0);
+  const lastMapQuery = useRef("");
+  const closeCluster = useCallback(() => {
+    ++memberVersion.current;
+    setClusterSelection(null);
+  }, []);
+  const loadCluster = useCallback(async (group: MapCluster, offset = 0) => {
+    const version = ++memberVersion.current;
+    setClusterSelection({
+      label: group.label,
+      group,
+      items: [],
+      total: group.count,
+      offset,
+      hasMore: false,
+      loading: true,
+      error: "",
+    });
+    const query = new URLSearchParams(lastMapQuery.current);
+    query.set("group", group.id);
+    query.set("zoom", String(group.zoom));
+    query.set("offset", String(offset));
+    try {
+      const response = await apiRef.current.request<DiscoveryResult>(
+        `/centres/map?${query}`,
+      );
+      if (version !== memberVersion.current) return;
+      setClusterSelection({
+        label: group.label,
+        group,
+        items: (response.mapItems ?? []).filter(
+          (item): item is MapCentre => item.kind === "centre",
+        ),
+        total: response.groupCount ?? 0,
+        offset,
+        hasMore: !!response.hasMore,
+        loading: false,
+        error: "",
+      });
+    } catch (error) {
+      if (version === memberVersion.current)
+        setClusterSelection({
+          label: group.label,
+          group,
+          items: [],
+          total: group.count,
+          offset,
+          hasMore: false,
+          loading: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Centres unavailable. Retry.",
+        });
+    }
+  }, []);
+  const [mapView, setMapView] = useState<DiscoveryMapView | null>(null);
+  const mapViewRef = useRef<DiscoveryMapView | null>(null);
+  const [pendingMapPoint, setPendingMapPoint] = useState<Coordinate | null>(
+    null,
+  );
+  const [frameVersion, setFrameVersion] = useState(0);
   const [filters, updateFilters] = useState<SearchFilters>(defaults);
   const filterRef = useRef(defaults);
   const pointRef = useRef(origin);
@@ -83,12 +176,41 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
   const [boundaryAttempt, setBoundaryAttempt] = useState(0);
   const hasRegion = !!filters.region;
 
+  const updateMapView = useCallback(
+    (view: DiscoveryMapView, panned: boolean) => {
+      if (!validMapPoint(view.centre) || !Number.isFinite(view.zoom)) return;
+      if (panned && !filterRef.current.region)
+        setPendingMapPoint(
+          straightLineKm(view.centre, pointRef.current) >= 0.05
+            ? view.centre
+            : null,
+        );
+      if (JSON.stringify(mapViewRef.current) === JSON.stringify(view)) return;
+      const previous = mapViewRef.current;
+      if (panned || (previous && previous.zoom !== view.zoom)) closeCluster();
+      mapViewRef.current = view;
+      setMapView(view);
+    },
+    [],
+  );
+  async function searchMapArea() {
+    const view = mapViewRef.current;
+    if (filterRef.current.region || !view || !validMapPoint(view.centre))
+      return;
+    setFilters({ ...filterRef.current, location: "" });
+    selectedAddress.current = "";
+    setPendingMapPoint(null);
+    await search(view.centre, true);
+  }
+
   /** Invalidate in-flight reads immediately, not after the debounce fires.
    * Address typing is only a query draft; other fields change the search scope. */
   function setFilters(next: SearchFilters) {
+    closeCluster();
     const previous = filterRef.current;
     filterRef.current = next;
     updateFilters(next);
+    if (next.region !== previous.region) setPendingMapPoint(null);
     if (next.location !== previous.location) {
       selectedAddress.current = "";
       setAddresses([]);
@@ -97,7 +219,7 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
     setBusy(false);
     setError("");
     if (
-      ["level", "subject", "region", "maxFee"].some(
+      ["keyword", "level", "subject", "region", "maxFee"].some(
         (key) =>
           next[key as keyof SearchFilters] !==
           previous[key as keyof SearchFilters],
@@ -118,6 +240,8 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
       filterRef.current.region
     )
       return;
+    closeCluster();
+    setPendingMapPoint(null);
     radiusRef.current = value;
     updateRadius(value);
     ++requestVersion.current;
@@ -130,19 +254,28 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
    * debounce coalesces slider/fee edits; cleanup prevents abandoned requests. */
   useEffect(() => {
     setBusy(true);
-    const timer = window.setTimeout(() => void search(), 300);
+    const timer = window.setTimeout(
+      () => void search(undefined, true, true),
+      300,
+    );
     searchTimer.current = timer;
     return () => {
       window.clearTimeout(timer);
       ++requestVersion.current;
     };
   }, [
+    filters.keyword,
     filters.level,
     filters.subject,
     filters.region,
     filters.maxFee,
     radiusKm,
     resetVersion,
+    mapView?.zoom,
+    mapView?.bounds?.west,
+    mapView?.bounds?.east,
+    mapView?.bounds?.south,
+    mapView?.bounds?.north,
   ]);
 
   /**
@@ -182,7 +315,11 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
 
   /** Use the latest context snapshot, even for same-event address selection.
    * Remove old results before fetching; a late response never changes newer scope. */
-  async function search(requestedPoint?: Coordinate) {
+  async function search(
+    requestedPoint?: Coordinate,
+    preserveView = false,
+    detailOnly = false,
+  ) {
     if (searchTimer.current !== null) {
       window.clearTimeout(searchTimer.current);
       searchTimer.current = null;
@@ -198,11 +335,13 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
       pointRef.current = requestedPoint;
       setPoint(requestedPoint);
       setHasSearchLocation(true);
+      setPendingMapPoint(null);
+      if (!preserveView) setFrameVersion((version) => version + 1);
     }
     const version = ++requestVersion.current;
     setBusy(true);
     setError("");
-    setResult(null);
+    if (!detailOnly) setResult(null);
     setAddresses([]);
     try {
       const query = new URLSearchParams({
@@ -210,10 +349,29 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
         longitude: String(nextPoint.longitude),
         radiusKm: String(requestedRadius),
       });
-      for (const key of ["level", "subject", "region", "maxFee"] as const)
-        if (currentFilters[key]) query.set(key, currentFilters[key]);
-      const response = await api.request<DiscoveryResult>(`/centres?${query}`);
+      for (const key of [
+        "keyword",
+        "level",
+        "subject",
+        "region",
+        "maxFee",
+      ] as const) {
+        const value = currentFilters[key].trim();
+        if (value) query.set(key, value);
+      }
+      const view = mapViewRef.current;
+      query.set(
+        "zoom",
+        String(Math.max(9, Math.min(18, Math.floor(view?.zoom ?? 9)))),
+      );
+      if (view?.bounds)
+        for (const [key, value] of Object.entries(view.bounds))
+          query.set(key, String(value));
+      const response = await api.request<DiscoveryResult>(
+        `/centres/map?${query}`,
+      );
       if (requestVersion.current === version) {
+        lastMapQuery.current = query.toString();
         const applied = foundUsingData.safeParse({
           source: "DISCOVERY",
           level: currentFilters.level || null,
@@ -331,6 +489,9 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
     );
   }
   function clear() {
+    closeCluster();
+    setPendingMapPoint(null);
+    setFrameVersion((version) => version + 1);
     ++requestVersion.current;
     setFilters(defaults);
     filterRef.current = defaults;
@@ -349,6 +510,14 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
   return (
     <Context.Provider
       value={{
+        clusterSelection,
+        loadCluster,
+        closeCluster,
+        mapView,
+        pendingMapPoint,
+        frameVersion,
+        updateMapView,
+        searchMapArea,
         filters,
         setFilters,
         result,

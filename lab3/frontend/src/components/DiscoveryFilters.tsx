@@ -14,16 +14,16 @@ import { levels, regions, subjects } from "../types";
 
 /**
  * Non-modal, on-demand filters. Shared drafts and address candidates stay in
- * DiscoveryContext; only this popover's visibility is local presentation state.
- * Escape/close restores trigger focus; outside clicks dismiss without blocking
- * map interactions. This component does not accept shared-state props.
+ * DiscoveryContext; only this section's visibility is local presentation state.
+ * Escape/close restores trigger focus. The section stays open during map/radius
+ * interactions in a desktop rail (below the map on small screens), so no map
+ * controls are obscured and expanding filters never pushes the map down.
  */
 export function DiscoveryFilters() {
   const { account } = useAuth(),
     discovery = useDiscovery();
   const { filters, setFilters } = discovery;
   const [open, setOpen] = useState(false);
-  const wrapper = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const count = Object.values(filters).filter(Boolean).length;
@@ -37,29 +37,23 @@ export function DiscoveryFilters() {
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
     };
-    const outside = (event: PointerEvent) => {
-      if (
-        event.target instanceof Node &&
-        !wrapper.current?.contains(event.target)
-      )
-        setOpen(false);
-    };
     document.addEventListener("keydown", escape);
-    document.addEventListener("pointerdown", outside);
     return () => {
       document.removeEventListener("keydown", escape);
-      document.removeEventListener("pointerdown", outside);
     };
   }, [open]);
   return (
-    <div className="explorer-filter-wrap" ref={wrapper}>
+    <div className="explorer-filter-wrap">
       <button
         type="button"
         className="explorer-filter-trigger"
         ref={trigger}
         aria-expanded={open}
         aria-controls="discovery-filters"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (!open) discovery.closeCluster();
+          setOpen((value) => !value);
+        }}
       >
         <SlidersHorizontal size={17} /> Filters{" "}
         {count > 0 && <span className="filter-count">{count}</span>}
@@ -86,20 +80,46 @@ export function DiscoveryFilters() {
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              void discovery.locate();
+              void discovery.search();
             }}
           >
             <label>
-              Place or Singapore postal code
+              Centre search <span className="optional">Optional</span>
               <input
-                value={filters.location}
+                value={filters.keyword}
                 maxLength={160}
-                placeholder="Try Toa Payoh or 310008"
+                placeholder="e.g. learning"
+                aria-describedby="centre-keyword-help"
                 onChange={(event) =>
-                  setFilters({ ...filters, location: event.target.value })
+                  setFilters({ ...filters, keyword: event.target.value })
                 }
               />
+              <span id="centre-keyword-help" className="discovery-field-help">
+                Search available centres by name, address or postal code.
+              </span>
             </label>
+            <details className="discovery-origin-options">
+              <summary>Move search area (optional)</summary>
+              <label>
+                Place or Singapore postal code
+                <input
+                  value={filters.location}
+                  maxLength={160}
+                  placeholder="Try Toa Payoh or 310008"
+                  onChange={(event) =>
+                    setFilters({ ...filters, location: event.target.value })
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                className="text-button full"
+                onClick={() => void discovery.locate()}
+                disabled={discovery.busy}
+              >
+                Find search-area address
+              </button>
+            </details>
             <div className="field-pair">
               <label>
                 Academic level

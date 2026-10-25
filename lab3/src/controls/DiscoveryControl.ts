@@ -6,7 +6,15 @@ import type {
   PlacesSnapshot,
   TuitionCentre,
 } from "../domain/types.js";
-import type { SearchFilter } from "../domain/validation.js";
+import {
+  clusterMapCentres,
+  boundsOf,
+  intersects,
+  regionAt,
+  type MapCentre,
+} from "../domain/mapClusters.js";
+import type { RegionBoundaryCollection } from "../domain/regionBoundaries.js";
+import type { MapSearchFilter, SearchFilter } from "../domain/validation.js";
 import type { PlacesGateway } from "../gateways/ports.js";
 import type { CentreRepository } from "../repositories/CentreRepository.js";
 import type { MapsGateway } from "../gateways/OneMapGateway.js";
@@ -176,6 +184,139 @@ export class DiscoveryControl {
       retryAvailable:
         providerState !== "AVAILABLE" && providerState !== "NOT_REQUESTED",
       empty: !centres.length && !livePlaces.length,
+    };
+  }
+
+  /** Database-only map aggregation; external address/Places search is never invoked. */
+  async searchMap(filter: MapSearchFilter) {
+    const point = { latitude: filter.latitude, longitude: filter.longitude };
+    const keyword = filter.keyword?.trim().toLowerCase();
+    const radiusKm = filter.radiusKm ?? 5;
+    const candidates = (await this.centres.publicMapCentres()).filter((c) => {
+      if (c.latitude === null || c.longitude === null) return false;
+      const coordinate = {
+        latitude: Number(c.latitude),
+        longitude: Number(c.longitude),
+      };
+      if (
+        !Number.isFinite(coordinate.latitude) ||
+        !Number.isFinite(coordinate.longitude) ||
+        coordinate.latitude < 1.14 ||
+        coordinate.latitude > 1.5 ||
+        coordinate.longitude < 103.5 ||
+        coordinate.longitude > 104.5
+      )
+        return false;
+      return (
+        (!keyword ||
+          `${c.name ?? ""} ${c.address ?? ""} ${c.postal_code ?? ""}`
+            .toLowerCase()
+            .includes(keyword)) &&
+        (!!filter.region || distanceKm(point, coordinate) <= radiusKm) &&
+        (!filter.level || c.levels_offered.includes(filter.level)) &&
+        (!filter.subject || c.subjects_offered.includes(filter.subject)) &&
+        (!c.offerings?.length ||
+          c.offerings.some(
+            (o) =>
+              (!filter.level || o.level === filter.level) &&
+              (!filter.subject || o.subject === filter.subject),
+          )) &&
+        (filter.maxFee === undefined ||
+          (lowestHourlyRate(c, filter) !== null &&
+            lowestHourlyRate(c, filter)! <= filter.maxFee))
+      );
+    });
+    let boundaries: RegionBoundaryCollection | null = null;
+    // One cached geometry read, never one API request per marker.
+    if (candidates.length && this.maps?.regionBoundaries) {
+      try {
+        boundaries = await this.maps.regionBoundaries();
+      } catch {
+        /* Explicit unknown-region fallback below. */
+      }
+    }
+    const members: MapCentre[] = candidates.map((c) => {
+      const coordinate = {
+        latitude: Number(c.latitude),
+        longitude: Number(c.longitude),
+      };
+      return {
+        kind: "centre",
+        id: c.centre_id,
+        name: c.name ?? "Tuition centre",
+        address: c.address ?? "Address unavailable",
+        coordinate,
+        distanceKm: Math.round(distanceKm(point, coordinate) * 10) / 10,
+        region: this.maps
+          ? boundaries
+            ? regionAt(coordinate, boundaries)
+            : null
+          : c.region,
+      };
+    });
+    const eligible = members.filter(
+      (c) => !filter.region || c.region === filter.region,
+    );
+    let effectiveZoom = filter.zoom;
+    let groups = clusterMapCentres(eligible, effectiveZoom);
+    const viewport = {
+      west: filter.west ?? 103.5,
+      east: filter.east ?? 104.5,
+      south: filter.south ?? 1.14,
+      north: filter.north ?? 1.5,
+    };
+    let visible = groups.filter((g) =>
+      intersects(boundsOf(g.members), viewport),
+    );
+    // Even an unusually large/high-resolution viewport must not become an unbounded record dump.
+    while (!filter.group && visible.length > 200 && effectiveZoom > 9) {
+      groups = clusterMapCentres(eligible, --effectiveZoom);
+      visible = groups.filter((g) => intersects(boundsOf(g.members), viewport));
+    }
+    const selected = filter.group
+      ? groups.find(
+          (g) => g.item.kind === "cluster" && g.item.id === filter.group,
+        )
+      : undefined;
+    if (filter.group && !selected)
+      throw new AppError(
+        404,
+        "MAP_GROUP_CHANGED",
+        "This group has changed. Close it and refresh the map.",
+      );
+    if (
+      selected &&
+      filter.offset > 0 &&
+      filter.offset >= selected.members.length
+    )
+      throw new AppError(
+        409,
+        "MAP_PAGE_CHANGED",
+        "These centres have changed. Close the chooser and open the group again.",
+      );
+    const page = selected?.members.slice(filter.offset, filter.offset + 20);
+    return {
+      mapCentre: point,
+      searchScope: filter.region ? "REGION" : "RADIUS",
+      radiusKm: filter.region ? null : radiusKm,
+      region: filter.region ?? null,
+      centres: [],
+      livePlaces: [],
+      providerState: "NOT_REQUESTED",
+      regionProviderState: members.some((m) => !m.region)
+        ? "UNAVAILABLE"
+        : "AVAILABLE",
+      totalCount: eligible.length,
+      visibleCount: visible.reduce((n, g) => n + g.members.length, 0),
+      mapItems: page ?? visible.map((g) => g.item),
+      groupCount: selected?.members.length ?? null,
+      hasMore: !!selected && filter.offset + 20 < selected.members.length,
+      nextOffset:
+        selected && filter.offset + 20 < selected.members.length
+          ? filter.offset + 20
+          : null,
+      truncated: false,
+      empty: eligible.length === 0,
     };
   }
 

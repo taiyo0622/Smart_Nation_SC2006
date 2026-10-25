@@ -34,7 +34,7 @@ function mount() {
 }
 
 describe("On-demand map filters", () => {
-  it("starts collapsed and focuses address search when opened", () => {
+  it("starts collapsed and focuses centre search when opened", () => {
     mount();
     const trigger = screen.getByRole("button", { name: /^Filters/ });
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
@@ -42,7 +42,9 @@ describe("On-demand map filters", () => {
     fireEvent.click(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement).toBe(
-      screen.getByRole("textbox", { name: "Place or Singapore postal code" }),
+      screen.getByRole("textbox", {
+        name: /^Centre search/,
+      }),
     );
   });
   it("preserves context drafts across closing/reopening and restores focus on Escape", async () => {
@@ -68,13 +70,12 @@ describe("On-demand map filters", () => {
     );
     await waitFor(() => expect(trigger.textContent).toContain("2"));
   });
-  it("dismisses on outside clicks and with the explicit close control", () => {
+  it("stays open during outside interactions and closes with the explicit control", () => {
     mount();
     const trigger = screen.getByRole("button", { name: /^Filters/ });
     fireEvent.click(trigger);
     fireEvent.pointerDown(document.body);
-    expect(screen.queryByRole("region", { name: "Search filters" })).toBeNull();
-    fireEvent.click(trigger);
+    expect(screen.getByRole("region", { name: "Search filters" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close filters" }));
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
   });
