@@ -55,3 +55,13 @@ Travel history (20 October UI correction): when queued from centre details, a le
 Centre details present published lesson slots once, in the timetable table; remove the duplicate offered-lesson/price articles. Retain exact per-Session format, fee/unit and available fee notes in the table. Above it, offer Subject, Academic year and Lesson day filters using the shortlist toolbar pattern, including All choices and Clear filters. Options come only from that centre’s published Sessions and respect the other active filters; unavailable selections recover when data changes. Filter state belongs to a centre-scoped provider and resets for another centre; it neither reads nor changes shortlist filters, child selection or saved Search Preferences. Child filtering remains shortlist-only. Preserve Add lesson/In selection controls and cart state through filtering; filtering makes no API writes or routing calls. This is a presentation refinement with no schema/migration or database work.
 
 Timetable verification: 243 frontend tests, type checks and full server/frontend builds pass. New checks cover dependent subject/year/day options, exact fee/notes, exclusion of retired slots, filter clearing, centre changes, refreshed-data recovery and the empty timetable. Synthetic browser review confirms removal of duplicate lesson articles, filtering/clearing and retention of an English lesson in the shared cart while its row is hidden and restored; no console errors. The lesson preview now mounts the existing ConversationProvider required by the approved-centre message action. No database/provider call, migration, Word/diagram edit or T07 work occurred in this refinement.
+
+
+## T09 details preservation
+
+The approved details refinement retains CentreLessonProvider and LessonShortlistProvider state. Optional provider retry must not unmount the published timetable, clear its filters, alter cart entries or apply child/preferences filtering. No new save-success notice, capacity rule or persistence change is introduced. See [Centre details](CENTRE_DETAILS.md).
+
+
+## Timetable pagination — 25 October 2026
+
+The [centre-details guide](CENTRE_DETAILS.md#equal-height-timetable-and-pagination--25-october-2026) owns equal-height rows and five lessons per page. CentreLessonProvider owns page/filter state independently of LessonShortlistProvider; paging/filtering retains queued lessons and saved membership. No child/preferences filtering, API write or save-success notice is introduced. Local verification: 290 frontend tests, type checks/build and synthetic responsive paging/cart review pass.

@@ -87,3 +87,8 @@ For implementation changes, start with the folder owning the responsibility: req
 - `frontend/src/pages/CentreWorkspacePage.tsx`: top-level tabs and the centre-details/offered-lessons route flow; reads shared providers.
 - `frontend/src/pages/RegistrationStatusPage.tsx`: status table, read-only filtering, submitted snapshots/history and links back to draft editing.
 - `frontend/src/components/CentreOfferingsEditor.tsx`: year → subject overview and context-backed lesson configuration. Internal `offering` identifiers remain for API compatibility; the UI says “offered lessons”.
+
+
+## Centre details and timetable
+
+`frontend/src/contexts/CentreDetailsContext.tsx` owns independent local/provider loading and targeted recovery; `centreDetailsPresentation.ts` formats safe contact/hours/attribution. `CentreLessonContext.tsx` owns timetable filters and five-lesson pages; `components/CentreLessonTable.tsx` renders equal-height complete rows and pager controls. `pages/DetailsPage.tsx` composes these providers with the existing shared shortlist/cart. Backend routes remain in `DiscoveryBoundary.ts` and `DiscoveryControl.ts`; no new persistent entity is added. See [Centre details](CENTRE_DETAILS.md).

@@ -111,6 +111,10 @@ export interface Session extends AvailabilitySlot {
   level: string;
 }
 export interface TuitionCentre extends Row {
+  phone_number?: string | null;
+  opening_hours?: unknown;
+  published_at?: string | Date | null;
+  updated_at?: string | Date | null;
   offerings?: CentreOffering[];
   centre_id: string;
   place_id: string | null;
@@ -163,6 +167,12 @@ export interface PlacesSnapshot {
   source: string;
   retrievedAt: string;
   attributions: unknown[];
+}
+/** Transient, public provider read; absence of linkage is not an outage. */
+export interface CentreProviderDetails {
+  snapshot: PlacesSnapshot | null;
+  providerState: "AVAILABLE" | "NOT_LINKED" | "NOT_CONFIGURED" | "UNAVAILABLE";
+  retryAvailable: boolean;
 }
 export interface JourneyContext {
   origin: Coordinate;

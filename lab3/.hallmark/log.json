@@ -15,5 +15,24 @@
       "restraint": 5,
       "variety": 4
     }
+  },
+  {
+    "date": "2026-10-25",
+    "scope": "T09 centre details page",
+    "genre": "modern-minimal",
+    "macrostructure": "Long Document with asymmetric contact/provider overview and full-width timetable",
+    "theme": "existing Inter and TuitionFinder blue",
+    "motion": "none",
+    "preserves": "routes, local/public data boundaries, context-owned timetable/cart/messaging and historical documents",
+    "verification": "desktop and 320/375/414/768px synthetic review; provider retry retains filter/cart; no console errors",
+    "critique": {
+      "philosophy": 4,
+      "hierarchy": 4,
+      "execution": 4,
+      "specificity": 5,
+      "restraint": 5,
+      "variety": 4
+    },
+    "inheritedExceptions": "Existing app font/palette/shell retained as requested; no new marketing/nav/footer theme"
   }
 ]

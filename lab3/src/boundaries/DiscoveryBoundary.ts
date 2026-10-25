@@ -36,16 +36,33 @@ export class DiscoveryBoundary {
     });
     // GET /places/:placeId — Public read; the control must not expose private drafts or evidence.
     router.get("/places/:placeId", async (req, res) => {
+      res.set("Cache-Control", "no-store");
       res.json(
         await this.discovery.loadPlaceDetails(
           z.string().min(1).max(255).parse(req.params.placeId),
         ),
       );
     });
+    // The provider reference comes from the published centre, never request input.
+    router.get("/:id/provider-details", async (req, res) => {
+      res.set("Cache-Control", "no-store");
+      res.json(
+        await this.discovery.loadCentreProviderDetails(
+          uuid.parse(req.params.id),
+        ),
+      );
+    });
     // GET /:id — Public read; the control must not expose private drafts or evidence.
     router.get("/:id", async (req, res) => {
+      const includeProvider = z
+        .enum(["true", "false"])
+        .optional()
+        .parse(req.query.includeProvider);
       res.json(
-        await this.discovery.loadCentreDetails(uuid.parse(req.params.id)),
+        await this.discovery.loadCentreDetails(
+          uuid.parse(req.params.id),
+          includeProvider !== "false",
+        ),
       );
     });
     return router;

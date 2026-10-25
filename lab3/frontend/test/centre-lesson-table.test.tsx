@@ -136,3 +136,64 @@ it("shows a clear empty timetable without fabricated fee rows or filters", () =>
   expect(screen.queryByRole("table")).toBeNull();
   expect(screen.queryByRole("combobox")).toBeNull();
 });
+
+function manyLessons() {
+  return {
+    ...centre,
+    sessions: Array.from({ length: 12 }, (_, index) => ({
+      ...centre.sessions[index % 2]!,
+      session_id: `lesson-${index}`,
+    })),
+  };
+}
+it("pages five lessons at a time, retains full-scope filter options and disables boundary actions", () => {
+  render(<CentreLessonTable centre={manyLessons()} />);
+  expect(screen.getAllByRole("row")).toHaveLength(6);
+  expect(screen.getByText("Showing 1–5 of 12 lessons")).toBeTruthy();
+  expect(
+    screen
+      .getByRole("button", { name: "Previous lesson page" })
+      .hasAttribute("disabled"),
+  ).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Next lesson page" }));
+  expect(screen.getByText("Page 2 of 3")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Add lesson-5" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Add lesson-0" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Next lesson page" }));
+  expect(screen.getAllByRole("row")).toHaveLength(3);
+  expect(screen.getByText("Showing 11–12 of 12 lessons")).toBeTruthy();
+  expect(
+    screen
+      .getByRole("button", { name: "Next lesson page" })
+      .hasAttribute("disabled"),
+  ).toBe(true);
+  expect(screen.getByRole("option", { name: "English" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Previous lesson page" }));
+  expect(screen.getByText("Page 2 of 3")).toBeTruthy();
+});
+it("returns to page one on filters/Clear and clamps a page after refreshed lessons disappear", () => {
+  const full = manyLessons();
+  const view = render(<CentreLessonTable centre={full} />);
+  fireEvent.click(screen.getByRole("button", { name: "Next lesson page" }));
+  fireEvent.change(screen.getByLabelText("Subject"), {
+    target: { value: "ENGLISH" },
+  });
+  expect(screen.getByText("Page 1 of 2")).toBeTruthy();
+  expect(screen.getByText("Showing 1–5 of 6 lessons")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Next lesson page" }));
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(screen.getByText("Page 1 of 3")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Next lesson page" }));
+  fireEvent.click(screen.getByRole("button", { name: "Next lesson page" }));
+  view.rerender(
+    <CentreLessonTable
+      centre={{ ...full, sessions: full.sessions.slice(0, 6) }}
+    />,
+  );
+  expect(screen.getByText("Page 2 of 2")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Add lesson-5" })).toBeTruthy();
+  view.rerender(
+    <CentreLessonTable centre={{ ...full, centre_id: "different" }} />,
+  );
+  expect(screen.getByText("Page 1 of 3")).toBeTruthy();
+});

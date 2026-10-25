@@ -6,7 +6,7 @@ These are the Lab 3 working copies of the coursework documents. Lab 2 originals 
 
 - [Complete use-case model](../use-case-model/README.md): the reviewed diagram, descriptions and their editable/exported copies now live together in `../use-case-model/`. The former copies in this folder were removed during that move.
 - [Design model](../design-model/README.md): the reviewed Lab 3 design class diagrams, dialog map and architecture are the current graphical design. The copied analysis diagrams below retain their historical structure with scoped Parent amendments; they do not replace the reviewed design model.
-- [Software Requirements Specification](Software_Requirements_Specification.docx) and [PDF](Software_Requirements_Specification.pdf): revision 3.10 retains the reviewed actor/registration corrections with the implemented lesson cart, optional multiple-child tags and same-subject/year comparison contract. Stable requirement and use-case identifiers are retained.
+- [Software Requirements Specification](Software_Requirements_Specification.docx) and [PDF](Software_Requirements_Specification.pdf): revision 3.12 retains the reviewed actor/registration corrections with the implemented lesson cart, optional multiple-child tags and same-subject/year comparison contract. Stable requirement and use-case identifiers are retained.
 
 Revision 3.8 reconciles SRS 9.8, UC-09, the design/dialog notes, saved departure readiness and the OneMap planning policy with the [current comparison guide](../docs/LESSON_COMPARISON.md). Comparison shows every selected lesson and historical origin/departure/duration/timestamp fields, warns for differing origins, and runs no matching/routing. Child filtering belongs only on Shortlist; a separate UC-13 frontend remains deferred.
 
@@ -66,3 +66,21 @@ Seven current Word/PDF pairs and four reviewed diagram masters/PNG exports now d
 SRS 10.3/10.10–10.12 set P2 acceptance targets: 10,000 published synthetic centres, 10 concurrent users, p95 successful API response ≤1 s, visible map ≤3 s and uncompressed JSON ≤512 KiB. Cached geometry eliminates per-centre provider calls; map reads omit Session collections. Candidate scanning remains, so **load performance is unverified**. No database/schema/migration/production change is included. The scoped T08 coursework/NFR wording gap is closed; broader D01, human/live-provider and load acceptance remain open. See the current Discovery guide and SRS for benchmark conditions and measurement requirements. Existing 177 backend/276 frontend checks are synthetic functional evidence, not a load benchmark.
 
 Revision 3.11 verification: 135 rendered pages across seven Word/PDF pairs; 58 identical to previously reviewed renders, 77 changed pages visually checked. Package/XML/relationship/template and PDF bounds checks pass. Four diagram PNG exports preserve original dimensions; all fifteen master layouts and two refreshed embedded figures are verified. Protected historical/application/migration files are unchanged. No load-performance result is claimed.
+
+
+## Centre details and timetable reconciliation — revision 3.12, 25 October 2026
+
+The SRS and affected companions now record T09 local/provider contact, hours, rating/review count, attribution and distinct record/retrieval timestamps; independent loading, targeted provider retry with retained local/filter/page/cart state; and existing active-Parent/messaging restrictions. Stable centre-information IDs 4.1–4.10 remain; 4.11–4.13 specify five-lesson pagination, equal-height complete rows, full-timetable filters and explicit provider/missing-data recovery.
+
+Updated working Word/PDF pairs: SRS, UC-04 in Use Case Descriptions, Data Dictionary, Key Boundary and Control Classes, Initial Dialog Map, and the current decision notes in Technology Stack Recommendation Report. The technology report's genuine original AI exchanges/version remain unchanged; its subsequent T09 decision notes are labelled 3.12. The unaffected entity analysis retains revision 3.11. Four existing diagram masters/PNGs are refreshed: CD0, CD2, the reviewed dialog map and System Architecture; the SRS embedded dialog map matches its export. The use-case graph and persistent entity model need no new relationship or schema change.
+
+Verification: six refreshed Word/PDF pairs render to 125 pages; all 21 changed pages were visually reviewed and 104 match the prior render. The Initial Dialog Map adds one coherent T09 notes page; the full seven-pair current set now totals 136 pages. All 20 repository Word packages, XML/CRC checks, 15 diagram masters and PDF page bounds pass. Template field labels, styles, relationships, historical AI paragraphs and all existing diagram IDs/positions/dimensions/connectors are preserved; PNG dimensions match their previous exports. All 267 protected code, test, migration, credential and historical-file hashes match the cycle baseline. SRS performance requirements and time-display requirement 13.4 are unchanged. No new functional/native/live-provider/performance or production acceptance is claimed; no database or provider-account action occurred.
+
+| Review | Status |
+| --- | --- |
+| T09 Word/PDF and diagram/model review | **OPEN — ready for human review** |
+| Human UI/account acceptance | **OPEN** |
+| Live-provider and performance acceptance | **OPEN / unverified** |
+| Broader D01–D03 and V01–V04 | **OPEN** |
+
+T10/T11 remain separate. This reconciliation does not authorise implementation of a ratings alternative or enable Google billing.

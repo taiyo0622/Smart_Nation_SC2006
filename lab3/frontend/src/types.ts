@@ -61,7 +61,9 @@ export interface CentreDetails {
   approvalLabel: string;
   providerState: string;
   mapUrl: string;
+  regionSource?: "PUBLISHED" | "RESOLVED";
 }
+export type { CentreProviderDetails } from "../../src/domain/types";
 export interface SearchFilters {
   location: string;
   keyword: string;

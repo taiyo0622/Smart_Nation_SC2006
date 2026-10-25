@@ -3,6 +3,7 @@ import { lowestHourlyRate } from "../domain/pricing.js";
 import { createHash } from "node:crypto";
 import type {
   Coordinate,
+  CentreProviderDetails,
   PlacesSnapshot,
   TuitionCentre,
 } from "../domain/types.js";
@@ -420,19 +421,57 @@ export class DiscoveryControl {
    * optional live data, approval label and map link. Provider outage is represented
    * explicitly rather than hiding local offerings.
    */
-  async loadCentreDetails(id: string) {
-    const centre = await this.resolveRegion(await this.centres.byId(id));
-    const snapshot = await this.snapshot(centre);
+  async loadCentreDetails(id: string, includeProvider = true) {
+    const stored = await this.centres.byId(id);
+    const centre = includeProvider ? await this.resolveRegion(stored) : stored;
+    const provider = includeProvider
+      ? await this.providerDetails(centre)
+      : {
+          snapshot: null,
+          providerState: centre.place_id ? "NOT_REQUESTED" : "NOT_LINKED",
+          retryAvailable: false,
+        };
     return {
       centre: this.publicProjection(centre),
-      snapshot,
-      providerState: snapshot ? "AVAILABLE" : "UNAVAILABLE",
+      ...provider,
+      regionSource: includeProvider ? "RESOLVED" : "PUBLISHED",
       approvalLabel: centre.approved
         ? "Approved centre - registration reviewed"
         : "Not approved on this platform",
       offeringSource: centre.offering_source,
       mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${centre.name ?? ""} ${centre.address ?? ""}`)}`,
     };
+  }
+
+  /** Recheck visibility and the server-held linkage before every explicit retry. */
+  async loadCentreProviderDetails(id: string) {
+    return this.providerDetails(await this.centres.byId(id));
+  }
+
+  private async providerDetails(
+    centre: TuitionCentre,
+  ): Promise<CentreProviderDetails> {
+    if (!centre.place_id)
+      return {
+        snapshot: null,
+        providerState: "NOT_LINKED",
+        retryAvailable: false,
+      };
+    try {
+      return {
+        snapshot: await this.places.getDetails(centre.place_id),
+        providerState: "AVAILABLE",
+        retryAvailable: true,
+      };
+    } catch (error) {
+      const missingConfig =
+        error instanceof AppError && error.code === "PLACES_NOT_CONFIGURED";
+      return {
+        snapshot: null,
+        providerState: missingConfig ? "NOT_CONFIGURED" : "UNAVAILABLE",
+        retryAvailable: !missingConfig,
+      };
+    }
   }
 
   /**

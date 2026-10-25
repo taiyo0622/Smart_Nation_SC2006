@@ -8,10 +8,13 @@ import {
 import type { TuitionCentre } from "../types";
 import { days, levels } from "../types";
 
+export const CENTRE_LESSON_PAGE_SIZE = 5;
+
 function useTimetable(centre: TuitionCentre) {
   const [subject, setSubject] = useState("");
   const [year, setYear] = useState("");
   const [day, setDay] = useState("");
+  const [page, setPage] = useState(1);
   const sessions = centre.sessions.filter((s) => s.is_active !== false);
   const matches = (
     session: (typeof sessions)[number],
@@ -45,23 +48,56 @@ function useTimetable(centre: TuitionCentre) {
     if (year && !years.includes(year)) setYear("");
     if (day && !lessonDays.includes(day as (typeof days)[number])) setDay("");
   }, [subject, year, day, subjects.join(), years.join(), lessonDays.join()]);
+  const visibleSessions = sessions.filter((s) => matches(s));
+  const pageCount = Math.max(
+    1,
+    Math.ceil(visibleSessions.length / CENTRE_LESSON_PAGE_SIZE),
+  );
+  const currentPage = Math.min(page, pageCount);
+  useEffect(() => {
+    setPage((value) => Math.min(value, pageCount));
+  }, [pageCount]);
+  const pageStart = (currentPage - 1) * CENTRE_LESSON_PAGE_SIZE;
   return {
     centre,
     sessions,
-    visibleSessions: sessions.filter((s) => matches(s)),
+    visibleSessions,
+    pageSessions: visibleSessions.slice(
+      pageStart,
+      pageStart + CENTRE_LESSON_PAGE_SIZE,
+    ),
+    page: currentPage,
+    pageCount,
+    rangeStart: pageStart + 1,
+    rangeEnd: Math.min(
+      pageStart + CENTRE_LESSON_PAGE_SIZE,
+      visibleSessions.length,
+    ),
+    previousPage: () => setPage(Math.max(1, currentPage - 1)),
+    nextPage: () => setPage(Math.min(pageCount, currentPage + 1)),
     subject,
     year,
     day,
     subjects,
     years,
     lessonDays,
-    setSubject,
-    setYear,
-    setDay,
+    setSubject: (value: string) => {
+      setSubject(value);
+      setPage(1);
+    },
+    setYear: (value: string) => {
+      setYear(value);
+      setPage(1);
+    },
+    setDay: (value: string) => {
+      setDay(value);
+      setPage(1);
+    },
     clearFilters: () => {
       setSubject("");
       setYear("");
       setDay("");
+      setPage(1);
     },
   };
 }

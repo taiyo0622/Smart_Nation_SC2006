@@ -263,7 +263,9 @@ export class LessonPreviewApi extends ApiClient {
     }
     if (path.startsWith("/centres/")) {
       const centre = this.centres.find(
-        (c) => c.centre_id === decodeURIComponent(path.split("/").at(-1)!),
+        (c) =>
+          c.centre_id ===
+          decodeURIComponent(path.split("?")[0]!.split("/").at(-1)!),
       );
       return structuredClone({
         centre,
