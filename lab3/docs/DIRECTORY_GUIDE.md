@@ -92,3 +92,7 @@ For implementation changes, start with the folder owning the responsibility: req
 ## Centre details and timetable
 
 `frontend/src/contexts/CentreDetailsContext.tsx` owns independent local/provider loading and targeted recovery; `centreDetailsPresentation.ts` formats safe contact/hours/attribution. `CentreLessonContext.tsx` owns timetable filters and five-lesson pages; `components/CentreLessonTable.tsx` renders equal-height complete rows and pager controls. `pages/DetailsPage.tsx` composes these providers with the existing shared shortlist/cart. Backend routes remain in `DiscoveryBoundary.ts` and `DiscoveryControl.ts`; no new persistent entity is added. See [Centre details](CENTRE_DETAILS.md).
+
+## Authentication navigation
+
+`frontend/src/authDestination.ts` validates known destinations, roles and expiring intent. `contexts/AuthNavigationContext.tsx` owns same-tab continuation and logout routing/recovery above keyed private providers. `components/AuthContinuation.tsx` supplies LoginLink and explicit required-setup guidance. AuthPage/RoleGate consume that state; AuthContext retains authentication cleanup responsibility. `test/auth-navigation.test.tsx` verifies the workflow; `dev-preview/auth-navigation.html` is synthetic UI evidence only. See [Authentication navigation](AUTH_NAVIGATION.md).

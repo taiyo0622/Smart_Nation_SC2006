@@ -1,5 +1,6 @@
 import { useConversations } from "../contexts/ConversationContext";
 import { useEffect, useRef } from "react";
+import { LoginLink } from "../components/AuthContinuation";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight, Phone, Clock3 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
@@ -413,9 +414,9 @@ function MessageCentreAction({ centreId }: { centreId: string }) {
   if (loading) return <p role="status">Checking messaging access…</p>;
   if (!account)
     return (
-      <Link className="button secondary" to="/auth">
+      <LoginLink className="button secondary" role="PARENT">
         Log in to message centre
-      </Link>
+      </LoginLink>
     );
   return account.role === "PARENT" && account.status === "ACTIVE" ? (
     <ParentMessageAction centreId={centreId} />

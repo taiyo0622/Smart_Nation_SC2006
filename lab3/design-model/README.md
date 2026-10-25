@@ -102,3 +102,9 @@ SRS 10.3/10.10–10.12 set P2 acceptance targets: 10,000 published synthetic cen
 ## T09 revision 3.12 pending review
 
 CD0 and CD2 identify the centre-details/provider retry and timetable context responsibilities; CD2 distinguishes local-only details from targeted provider recovery. UI-02 notes in the dialog map record independent loading/retry, retained cart/filters and five-lesson equal-height pages. The architecture browser node names CentreDetailsProvider and CentreLessonProvider. Edits retain all existing element IDs, positions, dimensions and connector geometry. No persistent entity or use-case relationship changes are required. Matching PNGs and affected embedded figures are refreshed. Human/model review and broader D01–D03/V01–V04 remain open.
+
+## T10 scoped authentication reconciliation — 25 October 2026
+
+Within revision 3.12, UC-02 and Initial Dialog Map Word/PDF wording now records safe internal continuation, required setup only, fresh role checks, no mutation replay and public Browse logout recovery. Existing UC-02 alternative-flow IDs, template fields, invitation/pending-centre restrictions and diagram relationships are preserved. SRS 2.6 already specifies the behaviour; no SRS or diagram master/PNG/embedded-figure change is required. Reviewed diagram geometry and historical material remain unchanged.
+
+The two refreshed pairs total 44 pages: eight changed pages visually reviewed, 36 pixel-identical to baseline. Package/XML/CRC and PDF bounds checks pass. This is scoped wording reconciliation, not a new full-document model approval. Word/PDF, diagram/model, human-account and live-provider reviews remain **OPEN**; D01–D03/V01–V04 remain open. Local implementation evidence is recorded separately in AUTH_NAVIGATION.md; T11 is not started.

@@ -1,10 +1,19 @@
 import { LessonCart } from "./components/LessonCart";
 import { lazy, Suspense, useState } from "react";
-import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import {
+  Link,
+  NavLink,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { Compass, GraduationCap, LogOut } from "lucide-react";
 import { useAuth } from "./contexts/AuthContext";
 import { useChildren } from "./contexts/ChildContext";
 import { RoleGate } from "./components/RoleGate";
+import { AuthContinuation } from "./components/AuthContinuation";
+import { useAuthNavigation } from "./contexts/AuthNavigationContext";
 import { Notice } from "./components/ui";
 import { label } from "./api";
 
@@ -84,6 +93,26 @@ export function App() {
   const { account, logout } = useAuth(),
     { children, selected, select } = useChildren();
   const [logoutError, setLogoutError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+  const navigate = useNavigate();
+  const authNavigation = useAuthNavigation();
+  async function leaveAccount() {
+    if (authNavigation) return authNavigation.logoutToBrowse();
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      await logout();
+    } catch (failure) {
+      setLogoutError(
+        failure instanceof Error
+          ? failure.message
+          : "Logout could not reach the server. Your local session has been cleared.",
+      );
+    } finally {
+      navigate("/", { replace: true });
+      setLoggingOut(false);
+    }
+  }
   return (
     <>
       <a className="skip-link" href="#main-content">
@@ -134,15 +163,8 @@ export function App() {
                   className="icon-button"
                   title="Log out"
                   aria-label="Log out"
-                  onClick={() =>
-                    void logout().catch((failure) =>
-                      setLogoutError(
-                        failure instanceof Error
-                          ? failure.message
-                          : "Logout failed; retry",
-                      ),
-                    )
-                  }
+                  disabled={authNavigation?.signingOut ?? loggingOut}
+                  onClick={() => void leaveAccount()}
                 >
                   <LogOut size={18} />
                 </button>
@@ -183,7 +205,13 @@ export function App() {
         id="main-content"
         className={`main-container${pathname === "/" ? " explorer-container" : ""}`}
       >
-        {logoutError && <Notice kind="error">{logoutError}</Notice>}
+        {(authNavigation?.logoutError || logoutError) && (
+          <Notice kind="error">
+            {authNavigation?.logoutError || logoutError} Local sign-out is
+            complete. Some sign-out steps could not be confirmed.
+          </Notice>
+        )}
+        <AuthContinuation />
         <Suspense fallback={<p role="status">Loading screen…</p>}>
           <Routes>
             <Route path="/" element={<BrowsePage />} />

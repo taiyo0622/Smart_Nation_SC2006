@@ -35,3 +35,7 @@ Confirmed account removal commits access blocking, deletes the exact bound Auth 
 ## T09 public details and actions
 
 Public local-only details and targeted provider-details reads expose only published centres; targeted requests resolve place_id on the server and cannot supply an alternative linkage. ACTIVE Parents may save public active lessons even when a centre is not effectively approved. Messaging separately requires effective approval and an active current centre owner. UI guidance is not permission; protected requests retain current server guards. No auth-return or role-policy change is included. See CENTRE_DETAILS.md.
+
+## T10 navigation intent
+
+[Authentication navigation](AUTH_NAVIGATION.md) defines validated known internal destinations, current ACTIVE role checks and fresh server ownership/approval checks. Return intent never grants access or replays mutations. No account policy or invitation identity flow changes.

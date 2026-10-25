@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { LoginLink } from "./AuthContinuation";
 import { Notice } from "./ui";
 import type { Role } from "../../../src/domain/types";
 
@@ -15,20 +16,20 @@ export function RoleGate({ children, roles }: RoleGateProps) {
   if (error)
     return (
       <Notice kind="error">
-        {error} <Link to="/auth">Return to account access</Link>
+        {error} <LoginLink>Return to account access</LoginLink>
       </Notice>
     );
   if (!account)
     return (
       <Notice>
-        <Link to="/auth">Log in or register</Link> to use this feature. Your
+        <LoginLink>Log in or register</LoginLink> to use this feature. Your
         public search is retained.
       </Notice>
     );
-  if (!roles.includes(account.role))
+  if (account.status !== "ACTIVE" || !roles.includes(account.role))
     return (
       <Notice>
-        This screen is not available for your account role.{" "}
+        This screen is not available for your account role or status.{" "}
         <Link to="/">Continue browsing</Link>.
       </Notice>
     );

@@ -209,36 +209,19 @@ it("retains editable filters but removes old-area results on failure and support
   expect(discovery.result).not.toBeNull();
 });
 
-it("does not let a late address lookup restore candidates after changing region", async () => {
-  render(
-    <DiscoveryProvider>
-      <MapProbe />
-    </DiscoveryProvider>,
-  );
-  act(() =>
-    discovery.setFilters({
-      ...discovery.filters,
-      location: "Unselected query",
-    }),
-  );
-  let finish!: (value: unknown) => void;
-  mocks.request.mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-  );
-  let pending!: Promise<void>;
-  act(() => {
-    pending = discovery.locate();
-  });
-  act(() => discovery.setFilters({ ...discovery.filters, region: "EAST" }));
-  await act(async () => {
-    finish({ results: [{ address: "Old address" }] });
-    await pending;
-  });
-  expect(discovery.addresses).toEqual([]);
-  expect(discovery.filters.region).toBe("EAST");
+it("does not request device location automatically or offer another origin chooser", async () => {
+  const getCurrentPosition = vi.fn();
+  vi.stubGlobal("navigator", { geolocation: { getCurrentPosition } });
+  mountBrowse();
+  await waitFor(() => expect(discovery.result).not.toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+  expect(screen.queryByText("Move search area (optional)")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Search this area" })).toBeNull();
+  expect(
+    screen.queryByRole("textbox", { name: "Place or Singapore postal code" }),
+  ).toBeNull();
+  expect(getCurrentPosition).not.toHaveBeenCalled();
+  expect(discovery.hasSearchLocation).toBe(false);
 });
 
 it("redirects a slashless dev root before Vite handles it, preserving query parameters", () => {
@@ -282,13 +265,13 @@ it("fits Singapore on initial/default search and permits the zoom needed on mobi
   expect(mocks.view).not.toHaveBeenCalled();
 });
 
-it("zooms for an explicit location, retains it on filter searches, and clears to country view", async () => {
+it("zooms for explicit device location and retains its centre on searches and clearing filters", async () => {
   render(
     <DiscoveryProvider>
       <MapProbe />
     </DiscoveryProvider>,
   );
-  await act(async () => discovery.search({ latitude: 1.3, longitude: 103.9 }));
+  await useDevice();
   expect(discovery.hasSearchLocation).toBe(true);
   expect(mocks.fit).toHaveBeenLastCalledWith("circle bounds", {
     padding: [24, 24],
@@ -298,9 +281,20 @@ it("zooms for an explicit location, retains it on filter searches, and clears to
   await act(async () => discovery.search());
   expect(mocks.fit).not.toHaveBeenCalled();
   act(() => discovery.clear());
-  expect(discovery.hasSearchLocation).toBe(false);
+  expect(discovery.hasSearchLocation).toBe(true);
+  expect(discovery.point).toEqual({ latitude: 1.3, longitude: 103.9 });
   expect(mocks.fit).toHaveBeenCalled();
 });
+
+async function useDevice(latitude = 1.3, longitude = 103.9) {
+  vi.stubGlobal("navigator", {
+    geolocation: {
+      getCurrentPosition: (success: PositionCallback) =>
+        success({ coords: { latitude, longitude } } as GeolocationPosition),
+    },
+  });
+  await act(async () => discovery.locateDevice());
+}
 
 function mountBrowse() {
   render(
@@ -393,14 +387,14 @@ it("automatically applies region without looking up an unfinished address and re
   );
   expect((screen.getByRole("slider") as HTMLInputElement).disabled).toBe(true);
   expect(
-    screen.getByText("Clear the region filter to search another map area."),
+    screen.getByText("Clear the region filter to use your location radius."),
   ).toBeTruthy();
   await waitFor(() =>
     expect(mocks.request).toHaveBeenCalledWith(
       expect.stringMatching(/centres\/map\?.*region=EAST/),
     ),
   );
-  await act(async () => discovery.locate());
+  await act(async () => discovery.search());
   expect(
     mocks.request.mock.calls.some(([path]) =>
       String(path).includes("/maps/search"),
@@ -414,50 +408,53 @@ it("automatically applies region without looking up an unfinished address and re
   );
 });
 
-it("reuses an explicitly selected address when applying filters instead of looking it up again", async () => {
+it("retains the device centre when applying keyword, subject and region filters", async () => {
   render(
     <DiscoveryProvider>
       <MapProbe />
     </DiscoveryProvider>,
   );
-  await act(async () =>
-    discovery.selectAddress({
-      address: "Selected synthetic address",
-      postalCode: "123456",
-      latitude: 1.3,
-      longitude: 103.9,
+  await useDevice();
+  act(() =>
+    discovery.setFilters({
+      ...discovery.filters,
+      subject: "MATHEMATICS",
+      keyword: "learning",
+      region: "EAST",
     }),
   );
-  act(() =>
-    discovery.setFilters({ ...discovery.filters, subject: "MATHEMATICS" }),
+  await act(async () => discovery.search());
+  expect(mocks.request).toHaveBeenLastCalledWith(
+    expect.stringMatching(
+      /latitude=1.3&longitude=103.9.*keyword=learning.*subject=MATHEMATICS.*region=EAST/,
+    ),
   );
-  await act(async () => discovery.locate());
+  act(() => discovery.setFilters({ ...discovery.filters, region: "" }));
+  await act(async () => discovery.search());
+  expect(discovery.point).toEqual({ latitude: 1.3, longitude: 103.9 });
   expect(
     mocks.request.mock.calls.some(([path]) =>
       String(path).includes("/maps/search"),
     ),
   ).toBe(false);
-  expect(mocks.request).toHaveBeenLastCalledWith(
-    expect.stringMatching(/latitude=1.3&longitude=103.9.*subject=MATHEMATICS/),
-  );
 });
 
-it("clear resets radius, point and region and reloads the default query", async () => {
+it("clear resets filters and radius while retaining the device centre", async () => {
   render(
     <DiscoveryProvider>
       <MapProbe />
     </DiscoveryProvider>,
   );
   act(() => discovery.setRadiusKm(15));
-  await act(async () => discovery.search({ latitude: 1.3, longitude: 103.9 }));
+  await useDevice();
   act(() => discovery.setFilters({ ...discovery.filters, region: "EAST" }));
   act(() => discovery.clear());
   expect(discovery.radiusKm).toBe(5);
   expect(discovery.filters.region).toBe("");
-  expect(discovery.hasSearchLocation).toBe(false);
+  expect(discovery.hasSearchLocation).toBe(true);
   await waitFor(() =>
     expect(mocks.request).toHaveBeenLastCalledWith(
-      "/centres/map?latitude=1.3521&longitude=103.8198&radiusKm=5&zoom=12",
+      "/centres/map?latitude=1.3&longitude=103.9&radiusKm=5&zoom=12",
     ),
   );
 });
@@ -500,72 +497,53 @@ it("keeps root links and client redirects canonical under the trailing-slash bas
   );
 });
 
-it("panning retains applied results until Search this area, then clears the old address label", async () => {
+it("dragging and viewport refresh cannot relocate the device-centred radius", async () => {
   mountBrowse();
-  await waitFor(() => expect(discovery.result).not.toBeNull());
-  await act(async () =>
-    discovery.selectAddress({
-      address: "Old selected address",
-      postalCode: "123456",
-      latitude: 1.31,
-      longitude: 103.81,
-    }),
-  );
-  const old = discovery.result;
+  await useDevice();
+  const before = discovery.point;
   mocks.request.mockClear();
   act(() =>
     discovery.updateMapView(
-      { centre: { latitude: 1.4, longitude: 103.9 }, zoom: 13 },
+      {
+        centre: { latitude: 1.4, longitude: 103.92 },
+        zoom: 13,
+        bounds: { west: 103.8, east: 104, south: 1.3, north: 1.45 },
+      },
       true,
     ),
   );
-  expect(discovery.result).toBe(old);
-  expect(mocks.request).not.toHaveBeenCalled();
+  expect(discovery.point).toEqual(before);
+  expect(screen.queryByRole("button", { name: "Search this area" })).toBeNull();
   await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Search this area" }),
-    ).toBeTruthy(),
+    expect(mocks.request).toHaveBeenLastCalledWith(
+      expect.stringContaining("latitude=1.3&longitude=103.9"),
+    ),
   );
-  const framing = discovery.frameVersion;
-  fireEvent.click(screen.getByRole("button", { name: "Search this area" }));
-  await waitFor(() => expect(discovery.busy).toBe(false));
   expect(mocks.request).toHaveBeenLastCalledWith(
-    "/centres/map?latitude=1.4&longitude=103.9&radiusKm=5&zoom=13",
+    expect.stringContaining("west=103.8"),
   );
-  expect(discovery.filters.location).toBe("");
-  expect(discovery.frameVersion).toBe(framing);
-  expect(discovery.pendingMapPoint).toBeNull();
-  expect(discovery.resultContext).toMatchObject({
-    source: "DISCOVERY",
-    locationLabel: null,
-  });
+  expect(discovery.point).toEqual(before);
 });
 
-it("zoom/programmatic framing does not request a new area, and region mode cannot search a radius", async () => {
+it("zoom, programmatic framing and region mode retain the device centre", async () => {
   render(
     <DiscoveryProvider>
       <MapProbe />
     </DiscoveryProvider>,
   );
-  await act(async () => discovery.search());
+  await useDevice();
   act(() =>
     discovery.updateMapView(
-      { centre: { latitude: 1.4, longitude: 103.9 }, zoom: 15 },
+      { centre: { latitude: 1.4, longitude: 103.92 }, zoom: 15 },
       false,
     ),
   );
-  expect(discovery.pendingMapPoint).toBeNull();
-  act(() =>
-    discovery.updateMapView(
-      { centre: { latitude: 1.4, longitude: 103.9 }, zoom: 15 },
-      true,
-    ),
-  );
   act(() => discovery.setFilters({ ...discovery.filters, region: "NORTH" }));
-  expect(discovery.pendingMapPoint).toBeNull();
-  mocks.request.mockClear();
-  await act(async () => discovery.searchMapArea());
-  expect(mocks.request).not.toHaveBeenCalled();
+  await act(async () => discovery.search());
+  expect(discovery.point).toEqual({ latitude: 1.3, longitude: 103.9 });
+  expect(mocks.request).toHaveBeenLastCalledWith(
+    expect.stringMatching(/latitude=1.3&longitude=103.9.*region=NORTH/),
+  );
 });
 
 it("sends a trimmed keyword independently of address lookup and omits whitespace", async () => {
@@ -597,7 +575,7 @@ it("sends a trimmed keyword independently of address lookup and omits whitespace
   );
 });
 
-it("a newer map-area request wins over an old response and remains retryable after failure", async () => {
+it("a newer device search wins over old results and retry keeps that centre", async () => {
   render(
     <DiscoveryProvider>
       <MapProbe />
@@ -614,29 +592,16 @@ it("a newer map-area request wins over an old response and remains retryable aft
   act(() => {
     pending = discovery.search();
   });
-  act(() =>
-    discovery.updateMapView(
-      { centre: { latitude: 1.4, longitude: 103.9 }, zoom: 13 },
-      true,
-    ),
-  );
-  await act(async () => discovery.searchMapArea());
+  await useDevice(1.42, 103.92);
   const latest = discovery.result;
   await act(async () => {
     finish({ centres: [{ old: true }], livePlaces: [] });
     await pending;
   });
   expect(discovery.result).toBe(latest);
-  mocks.request.mockRejectedValueOnce(new Error("Area unavailable"));
-  act(() =>
-    discovery.updateMapView(
-      { centre: { latitude: 1.42, longitude: 103.92 }, zoom: 13 },
-      true,
-    ),
-  );
-  await act(async () => discovery.searchMapArea());
-  expect(discovery.error).toBe("Area unavailable");
-  expect(discovery.result).toBeNull();
+  mocks.request.mockRejectedValueOnce(new Error("Search unavailable"));
+  await act(async () => discovery.search());
+  expect(discovery.error).toBe("Search unavailable");
   await act(async () => discovery.search());
   expect(mocks.request).toHaveBeenLastCalledWith(
     expect.stringContaining("latitude=1.42&longitude=103.92"),
@@ -644,7 +609,7 @@ it("a newer map-area request wins over an old response and remains retryable aft
   expect(discovery.error).toBe("");
 });
 
-it("retains a panned viewport across map unmount/remount without resetting the pending area", async () => {
+it("retains a panned viewport across remount without moving the radius centre", async () => {
   function ToggleMap() {
     const [shown, setShown] = React.useState(true);
     return (
@@ -672,10 +637,7 @@ it("retains a panned viewport across map unmount/remount without resetting the p
     animate: false,
   });
   expect(mocks.fit).not.toHaveBeenCalled();
-  expect(discovery.pendingMapPoint).toEqual({
-    latitude: 1.4,
-    longitude: 103.9,
-  });
+  expect(discovery.point).toEqual({ latitude: 1.3521, longitude: 103.8198 });
 });
 
 it("opens a safe marker summary with rating/distance and navigates only from View centre", () => {
@@ -707,7 +669,7 @@ it("opens a safe marker summary with rating/distance and navigates only from Vie
   expect(select).toHaveBeenCalledWith(centre.centre_id);
 });
 
-it("ignores automatic Leaflet adjustment events but detects explicit drag and keyboard pan", () => {
+it("automatic Leaflet adjustments, drag and keyboard pan never move the radius centre", () => {
   render(
     <DiscoveryProvider>
       <MapProbe />
@@ -715,29 +677,23 @@ it("ignores automatic Leaflet adjustment events but detects explicit drag and ke
   );
   mocks.centre = { lat: 1.4, lng: 103.9 };
   act(() => mocks.events.moveend!());
-  expect(discovery.pendingMapPoint).toBeNull();
+  expect(discovery.point).toEqual({ latitude: 1.3521, longitude: 103.8198 });
   act(() => {
     mocks.events.zoomstart!();
     mocks.events.zoomend!();
     mocks.events.moveend!();
   });
-  expect(discovery.pendingMapPoint).toBeNull();
+  expect(discovery.point).toEqual({ latitude: 1.3521, longitude: 103.8198 });
   act(() => {
     mocks.events.dragstart!();
     mocks.events.moveend!();
   });
-  expect(discovery.pendingMapPoint).toEqual({
-    latitude: 1.4,
-    longitude: 103.9,
-  });
+  expect(discovery.point).toEqual({ latitude: 1.3521, longitude: 103.8198 });
   act(() => discovery.clear());
   const map = screen.getByLabelText("Map of tuition centres in Singapore");
   fireEvent.keyDown(map, { key: "ArrowRight" });
   act(() => mocks.events.moveend!());
-  expect(discovery.pendingMapPoint).toEqual({
-    latitude: 1.4,
-    longitude: 103.9,
-  });
+  expect(discovery.point).toEqual({ latitude: 1.3521, longitude: 103.8198 });
 });
 
 it("opens a flat centre list directly from a cluster without forced zoom or nested summaries", async () => {
@@ -796,7 +752,7 @@ it("opens a flat centre list directly from a cluster without forced zoom or nest
   expect(preventDefault).toHaveBeenCalled();
   expect(mocks.view).not.toHaveBeenCalled();
   expect(discovery.point).toEqual(before);
-  expect(discovery.pendingMapPoint).toBeNull();
+  expect(discovery.point).toEqual({ latitude: 1.3521, longitude: 103.8198 });
   expect(
     screen.getByRole("link", { name: /Chosen centre/ }).getAttribute("href"),
   ).toBe("/centres/chosen");
@@ -924,7 +880,7 @@ it("refreshes viewport bounds on resize without changing origin or creating a pa
     north: 1.4,
   });
   expect(discovery.point).toEqual(before);
-  expect(discovery.pendingMapPoint).toBeNull();
+  expect(discovery.point).toEqual({ latitude: 1.3521, longitude: 103.8198 });
 });
 
 it("closes the chooser with Escape and restores keyboard focus to its trigger", async () => {
@@ -981,4 +937,32 @@ it("expands dispersed two-centre regions once and skips tightly packed regions",
       bounds: { west: 103.82, east: 103.82, south: 1.35, north: 1.35 },
     }),
   ).toBe(false);
+});
+
+it("retains the existing centre after denied, unsupported or invalid device location", async () => {
+  render(
+    <DiscoveryProvider>
+      <MapProbe />
+    </DiscoveryProvider>,
+  );
+  await useDevice();
+  vi.stubGlobal("navigator", {
+    geolocation: {
+      getCurrentPosition: (
+        _success: PositionCallback,
+        failure: PositionErrorCallback,
+      ) => failure({ code: 1 } as GeolocationPositionError),
+    },
+  });
+  await act(async () => discovery.locateDevice());
+  expect(discovery.point).toEqual({ latitude: 1.3, longitude: 103.9 });
+  expect(discovery.error).toContain("permission denied");
+  await useDevice(50, 0);
+  expect(discovery.point).toEqual({ latitude: 1.3, longitude: 103.9 });
+  await useDevice(NaN, 103.8);
+  expect(discovery.point).toEqual({ latitude: 1.3, longitude: 103.9 });
+  vi.stubGlobal("navigator", {});
+  await act(async () => discovery.locateDevice());
+  expect(discovery.error).toContain("does not support location");
+  expect(discovery.point).toEqual({ latitude: 1.3, longitude: 103.9 });
 });

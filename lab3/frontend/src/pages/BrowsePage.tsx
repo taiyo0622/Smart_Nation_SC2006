@@ -61,18 +61,6 @@ export function BrowsePage() {
                 onCentreSelect={selectCentre}
                 onPlaceSelect={selectPlace}
               />
-              {discovery.pendingMapPoint && !filters.region && (
-                <div className="discovery-area-prompt">
-                  <button
-                    className="discovery-map-action"
-                    disabled={discovery.busy}
-                    onClick={() => void discovery.searchMapArea()}
-                  >
-                    {discovery.busy ? "Searching…" : "Search this area"}
-                  </button>
-                  <span>Current results use the previous search point.</span>
-                </div>
-              )}
               <DiscoveryClusterPanel />
               <button
                 className="location-button"
@@ -110,9 +98,9 @@ export function BrowsePage() {
                 </label>
                 <span id="search-radius-help">
                   {filters.region
-                    ? "Clear the region filter to search another map area."
+                    ? "Clear the region filter to use your location radius."
                     : discovery.hasSearchLocation
-                      ? "Around your selected search point"
+                      ? "Around your device location"
                       : "Around the Singapore reference point"}
                 </span>
                 <span aria-live="polite">

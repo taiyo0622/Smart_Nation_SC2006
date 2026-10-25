@@ -364,3 +364,7 @@ SRS 10.3/10.10–10.12 set P2 acceptance targets: 10,000 published synthetic cen
 ## T09 centre details contract
 
 [Centre details](CENTRE_DETAILS.md) defines the approved independent loading/recovery contract. GET /centres/:id?includeProvider=false returns public local data immediately without provider calls; the default endpoint retains legacy enrichment. GET /centres/:id/provider-details rechecks public visibility and uses the server-held place_id only, returning snapshot, providerState and retryAvailable. States: AVAILABLE, NOT_LINKED, NOT_CONFIGURED, UNAVAILABLE; local-only linked details are NOT_REQUESTED. No provider fields are persisted. Missing linkage/configuration is distinct from a transient outage. The fast view's region is published/stored, not freshly OneMap-classified. Existing public provider-only details remain available. No schema/migration is needed.
+
+## Device-only Browse radius centre — approved 25 October 2026
+
+[Current discovery contract](DISCOVERY.md#device-only-radius-centre--approved-25-october-2026) supersedes earlier pan/address-origin wording: only explicit successful device location moves the radius centre. Search this area, pending-pan state and Browse address-origin selection are removed. Pan/zoom/resize/Clear retain the centre; region, radius-size and viewport clustering remain. Search Preferences travel origins are separate. Earlier coursework export wording needs scoped reconciliation; human/model/provider/performance reviews remain open. No API/schema/database/production change or T11 work.

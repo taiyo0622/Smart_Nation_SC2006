@@ -13,19 +13,10 @@ import {
   type ReactNode,
 } from "react";
 import { useAuth } from "./AuthContext";
-import type {
-  Coordinate,
-  DiscoveryResult,
-  MapAddress,
-  SearchFilters,
-} from "../types";
+import type { Coordinate, DiscoveryResult, SearchFilters } from "../types";
 import type { RegionBoundaryCollection } from "../../../src/domain/regionBoundaries";
 
-import {
-  straightLineKm,
-  validMapPoint,
-  type DiscoveryMapView,
-} from "../mapLocation";
+import { validMapPoint, type DiscoveryMapView } from "../mapLocation";
 
 interface ClusterSelection {
   label: string;
@@ -42,10 +33,8 @@ interface DiscoveryContextValue {
   loadCluster(group: MapCluster, offset?: number): Promise<void>;
   closeCluster(): void;
   mapView: DiscoveryMapView | null;
-  pendingMapPoint: Coordinate | null;
   frameVersion: number;
   updateMapView(view: DiscoveryMapView, panned: boolean): void;
-  searchMapArea(): Promise<void>;
   filters: SearchFilters;
   setFilters(filters: SearchFilters): void;
   result: DiscoveryResult | null;
@@ -56,15 +45,12 @@ interface DiscoveryContextValue {
   setRadiusKm(value: number): void;
   busy: boolean;
   error: string;
-  addresses: MapAddress[];
   boundaries: RegionBoundaryCollection | null;
   boundaryLoading: boolean;
   boundaryError: string;
   retryBoundaries(): void;
-  search(point?: Coordinate): Promise<void>;
-  locate(): Promise<void>;
+  search(): Promise<void>;
   locateDevice(): void;
-  selectAddress(address: MapAddress): Promise<void>;
   clear(): void;
 }
 export interface DiscoveryProviderProps {
@@ -146,14 +132,10 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
   }, []);
   const [mapView, setMapView] = useState<DiscoveryMapView | null>(null);
   const mapViewRef = useRef<DiscoveryMapView | null>(null);
-  const [pendingMapPoint, setPendingMapPoint] = useState<Coordinate | null>(
-    null,
-  );
   const [frameVersion, setFrameVersion] = useState(0);
   const [filters, updateFilters] = useState<SearchFilters>(defaults);
   const filterRef = useRef(defaults);
   const pointRef = useRef(origin);
-  const selectedAddress = useRef("");
   const [radiusKm, updateRadius] = useState(5);
   const radiusRef = useRef(5);
   const [resetVersion, setResetVersion] = useState(0);
@@ -163,7 +145,6 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
   const [result, setResult] = useState<DiscoveryResult | null>(null);
   const [point, setPoint] = useState(origin);
   const [hasSearchLocation, setHasSearchLocation] = useState(false);
-  const [addresses, setAddresses] = useState<MapAddress[]>([]);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const requestVersion = useRef(0);
@@ -179,12 +160,6 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
   const updateMapView = useCallback(
     (view: DiscoveryMapView, panned: boolean) => {
       if (!validMapPoint(view.centre) || !Number.isFinite(view.zoom)) return;
-      if (panned && !filterRef.current.region)
-        setPendingMapPoint(
-          straightLineKm(view.centre, pointRef.current) >= 0.05
-            ? view.centre
-            : null,
-        );
       if (JSON.stringify(mapViewRef.current) === JSON.stringify(view)) return;
       const previous = mapViewRef.current;
       if (panned || (previous && previous.zoom !== view.zoom)) closeCluster();
@@ -193,28 +168,14 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
     },
     [],
   );
-  async function searchMapArea() {
-    const view = mapViewRef.current;
-    if (filterRef.current.region || !view || !validMapPoint(view.centre))
-      return;
-    setFilters({ ...filterRef.current, location: "" });
-    selectedAddress.current = "";
-    setPendingMapPoint(null);
-    await search(view.centre, true);
-  }
-
   /** Invalidate in-flight reads immediately, not after the debounce fires.
-   * Address typing is only a query draft; other fields change the search scope. */
-  function setFilters(next: SearchFilters) {
+   * Browse filters cannot supply an alternative radius origin. */
+  function setFilters(requested: SearchFilters) {
+    const next = { ...requested, location: "" };
     closeCluster();
     const previous = filterRef.current;
     filterRef.current = next;
     updateFilters(next);
-    if (next.region !== previous.region) setPendingMapPoint(null);
-    if (next.location !== previous.location) {
-      selectedAddress.current = "";
-      setAddresses([]);
-    }
     ++requestVersion.current;
     setBusy(false);
     setError("");
@@ -241,7 +202,6 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
     )
       return;
     closeCluster();
-    setPendingMapPoint(null);
     radiusRef.current = value;
     updateRadius(value);
     ++requestVersion.current;
@@ -313,7 +273,7 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
     };
   }, [api, hasRegion, boundaries, boundaryAttempt]);
 
-  /** Use the latest context snapshot, even for same-event address selection.
+  /** Use the latest context snapshot for device-origin and filter searches.
    * Remove old results before fetching; a late response never changes newer scope. */
   async function search(
     requestedPoint?: Coordinate,
@@ -327,22 +287,16 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
     const nextPoint = requestedPoint ?? pointRef.current;
     const currentFilters = structuredClone(filterRef.current);
     const requestedRadius = radiusRef.current;
-    const locationLabel =
-      currentFilters.location === selectedAddress.current
-        ? currentFilters.location || null
-        : null;
     if (requestedPoint) {
       pointRef.current = requestedPoint;
       setPoint(requestedPoint);
       setHasSearchLocation(true);
-      setPendingMapPoint(null);
       if (!preserveView) setFrameVersion((version) => version + 1);
     }
     const version = ++requestVersion.current;
     setBusy(true);
     setError("");
     if (!detailOnly) setResult(null);
-    setAddresses([]);
     try {
       const query = new URLSearchParams({
         latitude: String(nextPoint.latitude),
@@ -387,7 +341,7 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
                 ...(response.mapCentre ?? nextPoint),
                 radiusKm: response.radiusKm ?? requestedRadius,
               },
-          locationLabel: currentFilters.region ? null : locationLabel,
+          locationLabel: null,
         });
         setResultContext(applied.success ? applied.data : null);
         setResult(response);
@@ -401,49 +355,6 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
       if (requestVersion.current === version) setBusy(false);
     }
   }
-  async function locate() {
-    if (searchTimer.current !== null) window.clearTimeout(searchTimer.current);
-    const current = filterRef.current;
-    if (
-      current.region ||
-      !current.location.trim() ||
-      current.location === selectedAddress.current
-    ) {
-      setAddresses([]);
-      await search();
-      return;
-    }
-    const version = ++requestVersion.current;
-    setBusy(true);
-    setError("");
-    try {
-      const response = await api.request<{ results: MapAddress[] }>(
-        `/maps/search?q=${encodeURIComponent(current.location)}`,
-      );
-      if (version !== requestVersion.current) return;
-      setAddresses(response.results);
-      if (!response.results.length)
-        setError(
-          "No address found. Try a Singapore postal code or another place name.",
-        );
-    } catch (failure) {
-      if (version !== requestVersion.current) return;
-      setError(
-        failure instanceof Error
-          ? failure.message
-          : "Address search unavailable",
-      );
-    } finally {
-      if (version === requestVersion.current) setBusy(false);
-    }
-  }
-  async function selectAddress(address: MapAddress) {
-    setAddresses([]);
-    setFilters({ ...filterRef.current, location: address.address });
-    selectedAddress.current = address.address;
-    await search(address);
-  }
-
   /** Only an explicit click requests device permission. Scope changes/clear
    * invalidate a delayed permission callback so it cannot restore an old search. */
   function locateDevice() {
@@ -452,7 +363,7 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
     setError("");
     if (!navigator.geolocation) {
       setError(
-        "Your browser does not support location. Search an address instead.",
+        "Your browser does not support location. Your search centre is unchanged.",
       );
       setBusy(false);
       return;
@@ -465,12 +376,7 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
         };
-        if (
-          next.latitude < 1.14 ||
-          next.latitude > 1.5 ||
-          next.longitude < 103.5 ||
-          next.longitude > 104.5
-        ) {
+        if (!validMapPoint(next)) {
           setError("Please choose a location in Singapore.");
           setBusy(false);
           return;
@@ -481,7 +387,7 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
       () => {
         if (version !== requestVersion.current) return;
         setError(
-          "Location unavailable or permission denied. Search an address instead.",
+          "Location unavailable or permission denied. Your search centre is unchanged. Try Use my location again.",
         );
         setBusy(false);
       },
@@ -490,22 +396,16 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
   }
   function clear() {
     closeCluster();
-    setPendingMapPoint(null);
     setFrameVersion((version) => version + 1);
     ++requestVersion.current;
     setFilters(defaults);
     filterRef.current = defaults;
-    pointRef.current = origin;
-    selectedAddress.current = "";
     radiusRef.current = 5;
     updateRadius(5);
     setResetVersion((version) => version + 1);
-    setAddresses([]);
     setError("");
     setBusy(false);
     setResult(null);
-    setPoint(origin);
-    setHasSearchLocation(false);
   }
   return (
     <Context.Provider
@@ -514,10 +414,8 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
         loadCluster,
         closeCluster,
         mapView,
-        pendingMapPoint,
         frameVersion,
         updateMapView,
-        searchMapArea,
         filters,
         setFilters,
         result,
@@ -528,15 +426,12 @@ export function DiscoveryProvider({ children }: DiscoveryProviderProps) {
         setRadiusKm,
         busy,
         error,
-        addresses,
         boundaries,
         boundaryLoading,
         boundaryError,
         retryBoundaries: () => setBoundaryAttempt((attempt) => attempt + 1),
-        search,
-        locate,
+        search: () => search(),
         locateDevice,
-        selectAddress,
         clear,
       }}
     >

@@ -7,6 +7,8 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AuthError } from "@supabase/supabase-js";
+import { useState } from "react";
 import type {
   AuthChangeEvent,
   Session,
@@ -406,4 +408,43 @@ describe("Context-based frontend state", () => {
       data.requests.some((request) => request.path === "/api/children"),
     ).toBe(false);
   });
+});
+
+it("reports an SDK sign-out error while still clearing local identity and refresh storage", async () => {
+  const data = fixture();
+  vi.spyOn(data.client.auth, "signOut").mockResolvedValue({
+    error: new AuthError("Synthetic provider sign-out failed", 503),
+  });
+  function LogoutProbe() {
+    const a = useAuth();
+    const [error, setError] = useState("");
+    return (
+      <>
+        <output aria-label="Actor">{a.account?.account_id ?? "guest"}</output>
+        <output aria-label="Logout error">{error}</output>
+        <button
+          onClick={() => void a.logout().catch((e) => setError(e.message))}
+        >
+          End session
+        </button>
+      </>
+    );
+  }
+  sessionStorage.setItem("tuitionfinder.auth", "synthetic");
+  render(
+    <AuthProvider client={data.client}>
+      <LogoutProbe />
+    </AuthProvider>,
+  );
+  await waitFor(() =>
+    expect(screen.getByLabelText("Actor").textContent).not.toBe("guest"),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "End session" }));
+  await waitFor(() =>
+    expect(screen.getByLabelText("Actor").textContent).toBe("guest"),
+  );
+  expect(screen.getByLabelText("Logout error").textContent).toBe(
+    "Synthetic provider sign-out failed",
+  );
+  expect(sessionStorage.getItem("tuitionfinder.auth")).toBeNull();
 });

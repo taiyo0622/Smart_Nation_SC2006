@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { GraduationCap, ShieldCheck } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
+import { canResume } from "../authDestination";
+import { useAuthNavigation } from "../contexts/AuthNavigationContext";
 import { Notice } from "../components/ui";
 
 /** Direct Supabase password flow; local onboarding never offers an administrator role. */
@@ -26,13 +28,45 @@ export function AuthPage() {
     [role, setRole] = useState<"PARENT" | "TUITION_CENTRE">("PARENT");
   const [error, setError] = useState(""),
     [message, setMessage] = useState("");
-  if (account && !loading)
+  const navigation = useAuthNavigation();
+  const { search } = useLocation();
+  const [capturedSearch, setCapturedSearch] = useState<string | null>(null);
+  useEffect(() => {
+    navigation?.capture(search);
+    setCapturedSearch(search);
+  }, [search, navigation?.capture]);
+  if (account && !loading && !accountError) {
+    if (navigation && capturedSearch !== search)
+      return <p role="status">Checking return destination…</p>;
+    const intent = navigation?.intent;
+    const identity = session?.user.id ?? account.account_id;
+    const denied =
+      intent &&
+      (!canResume(intent, account) ||
+        (intent.identity && intent.identity !== identity));
+    if (navigation?.warning || denied)
+      return (
+        <section className="panel">
+          <h1>Choose where to continue</h1>
+          <Notice kind="error">
+            {navigation?.warning ||
+              "Your current account cannot access that destination."}
+          </Notice>
+          <Link className="button" to="/" onClick={() => navigation?.clear()}>
+            Continue browsing
+          </Link>
+        </section>
+      );
     return (
       <Navigate
-        to={account.role === "PARENT" ? "/children" : "/workspace"}
+        to={
+          navigation?.intent?.path ??
+          (account.role === "PARENT" ? "/children" : "/workspace")
+        }
         replace
       />
     );
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -123,6 +157,20 @@ export function AuthPage() {
           <Notice kind="error">
             Configure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in the server
             environment.
+          </Notice>
+        )}
+        {navigation?.intent && (
+          <Notice>
+            After account access, return to your requested screen. No lesson or
+            message action will be submitted automatically.
+          </Notice>
+        )}
+        {navigation?.warning && (
+          <Notice kind="error">
+            {navigation.warning}{" "}
+            <Link to="/" onClick={() => navigation.clear()}>
+              Continue browsing
+            </Link>
           </Notice>
         )}
         {(error || accountError) && (

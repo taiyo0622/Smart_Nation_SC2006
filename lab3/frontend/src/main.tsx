@@ -10,6 +10,7 @@ import {
 } from "./invitationCallback";
 import { App } from "./App";
 import { AUTH_STORAGE_KEY } from "./authStorage";
+import { AuthNavigationProvider } from "./contexts/AuthNavigationContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { DiscoveryProvider } from "./contexts/DiscoveryContext";
 import { ChildProvider } from "./contexts/ChildContext";
@@ -59,21 +60,23 @@ async function start() {
     <StrictMode>
       <BrowserRouter basename="/app/">
         <AuthProvider client={client}>
-          <DiscoveryProvider>
-            <ChildProvider>
-              <PreferenceProvider>
-                <LessonShortlistProvider>
-                  <CentreProvider>
-                    <ConversationProvider>
-                      <AdminAccountsProvider>
-                        <App />
-                      </AdminAccountsProvider>
-                    </ConversationProvider>
-                  </CentreProvider>
-                </LessonShortlistProvider>
-              </PreferenceProvider>
-            </ChildProvider>
-          </DiscoveryProvider>
+          <AuthNavigationProvider>
+            <DiscoveryProvider>
+              <ChildProvider>
+                <PreferenceProvider>
+                  <LessonShortlistProvider>
+                    <CentreProvider>
+                      <ConversationProvider>
+                        <AdminAccountsProvider>
+                          <App />
+                        </AdminAccountsProvider>
+                      </ConversationProvider>
+                    </CentreProvider>
+                  </LessonShortlistProvider>
+                </PreferenceProvider>
+              </ChildProvider>
+            </DiscoveryProvider>
+          </AuthNavigationProvider>
         </AuthProvider>
       </BrowserRouter>
     </StrictMode>,

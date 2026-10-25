@@ -31,7 +31,10 @@ beforeEach(() => {
     };
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 describe("Found using captures actual result snapshots", () => {
   it("copies matching fields and outcome independently of later child/preferences mutations", () => {
     const response = matchingFixture();
@@ -89,25 +92,26 @@ describe("Found using captures actual result snapshots", () => {
     expect(discovery.resultContext).toEqual(applied);
     expect(discovery.result).not.toBeNull();
   });
-  it("captures selected address/actual point and switches to region scope without irrelevant address/radius labels", async () => {
+  it("captures the device point and switches to region scope without address/radius labels", async () => {
     render(
       <DiscoveryProvider>
         <Probe />
       </DiscoveryProvider>,
     );
     await waitFor(() => expect(discovery.resultContext).not.toBeNull());
-    await act(async () =>
-      discovery.selectAddress({
-        address: "Selected synthetic address",
-        postalCode: "123456",
-        latitude: 1.44,
-        longitude: 103.82,
-      }),
-    );
+    vi.stubGlobal("navigator", {
+      geolocation: {
+        getCurrentPosition: (success: PositionCallback) =>
+          success({
+            coords: { latitude: 1.44, longitude: 103.82 },
+          } as GeolocationPosition),
+      },
+    });
+    await act(async () => discovery.locateDevice());
     expect(discovery.resultContext).toMatchObject({
       source: "DISCOVERY",
       scope: { kind: "RADIUS", latitude: 1.44, longitude: 103.82 },
-      locationLabel: "Selected synthetic address",
+      locationLabel: null,
     });
     await act(async () => {
       discovery.setFilters({ ...discovery.filters, region: "NORTH" });

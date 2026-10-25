@@ -4,6 +4,7 @@ import {
   type FoundUsingSnapshot,
 } from "../../../src/domain/shortlistContext";
 import { SHORTLIST_LIMIT } from "../../../src/domain/shortlist";
+import { LoginLink } from "./AuthContinuation";
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useShortlist } from "../contexts/ShortlistContext";
@@ -24,7 +25,8 @@ export function ShortlistToggle({
   if (!account)
     return (
       <p>
-        <Link to="/auth">Log in or register</Link> to save this centre.
+        <LoginLink role="PARENT">Log in or register</LoginLink> to save this
+        centre.
       </p>
     );
   if (account.role !== "PARENT" || account.status !== "ACTIVE") return null;

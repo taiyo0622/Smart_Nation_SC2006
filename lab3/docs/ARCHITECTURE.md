@@ -153,3 +153,13 @@ SRS 10.3/10.10–10.12 set P2 acceptance targets: 10,000 published synthetic cen
 
 
 T09 revision 3.12 documentation/model reconciliation updates CD0/CD2, dialog map and system architecture without changing reviewed geometry. The traceability rows refer to existing automated tests and dated synthetic browser evidence; no new test run, live-provider or performance acceptance is claimed. Human/model review and D01–D03/V01–V04 remain open.
+
+## T10 / UC-02 navigation traceability
+
+SRS 2.6 is realised by `authDestination.ts` (strict known-route/role validation, minimal 30-minute intent), `AuthNavigationContext.tsx` (tab-scoped recovery, identity binding, abandonment and logout workflow), `RoleGate.tsx`/`AuthPage.tsx` (current ACTIVE-role continuation) and `AuthContinuation.tsx` (only necessary child/preferences setup with explicit Continue). The auth-navigation provider mounts above keyed private providers so logout errors survive cleanup. AuthContext still owns SDK/local identity cleanup; App replaces the route with public Browse. Server access/ownership/approval guards remain unchanged; no private mutation is replayed.
+
+`test/auth-navigation.test.tsx` and `test/contexts.test.tsx` cover these rules, including malicious targets, identity changes, required setup and failed logout across remounts. The complete frontend suite has 322 passing tests; combined TypeScript checks and frontend build pass. Synthetic browser checks and live-provider limitations are recorded in AUTH_NAVIGATION.md. UC-02/dialog Word/PDF wording is updated; existing architecture/class/dialog graph relationships and reviewed geometry require no change. Human/model acceptance and D01–D03/V01–V04 remain open.
+
+## Device-only Browse radius centre — approved 25 October 2026
+
+[Current discovery contract](DISCOVERY.md#device-only-radius-centre--approved-25-october-2026) supersedes earlier pan/address-origin wording: only explicit successful device location moves the radius centre. Search this area, pending-pan state and Browse address-origin selection are removed. Pan/zoom/resize/Clear retain the centre; region, radius-size and viewport clustering remain. Search Preferences travel origins are separate. Earlier coursework export wording needs scoped reconciliation; human/model/provider/performance reviews remain open. No API/schema/database/production change or T11 work.

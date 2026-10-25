@@ -8,13 +8,17 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Routes, Route, Link } from "react-router-dom";
 import { AuthPreviewContext } from "../src/contexts/AuthContext";
-import { DiscoveryProvider } from "../src/contexts/DiscoveryContext";
+import {
+  DiscoveryProvider,
+  useDiscovery,
+} from "../src/contexts/DiscoveryContext";
 import { BrowsePage } from "../src/pages/BrowsePage";
 import { straightLineKm } from "../src/mapLocation";
 import "../src/styles.css";
 
 function ViewportReadout() {
   const [size, setSize] = useState("");
+  const { point, hasSearchLocation } = useDiscovery();
   useEffect(() => {
     const read = () =>
       setSize(
@@ -25,9 +29,36 @@ function ViewportReadout() {
     read();
     return () => observer.disconnect();
   }, []);
-  return <p aria-label="Preview width check">{size}</p>;
+  return (
+    <>
+      <p aria-label="Preview width check">{size}</p>
+      <p aria-label="Synthetic search centre">
+        {hasSearchLocation ? "Device" : "Reference"} centre: {point.latitude},{" "}
+        {point.longitude}
+      </p>
+    </>
+  );
 }
 const state = new URLSearchParams(location.search).get("state");
+const device = new URLSearchParams(location.search).get("device");
+if (device === "success" || device === "denied") {
+  Object.defineProperty(navigator, "geolocation", {
+    configurable: true,
+    value: {
+      getCurrentPosition(
+        success: PositionCallback,
+        failure: PositionErrorCallback,
+      ) {
+        if (device === "denied")
+          failure({ code: 1 } as GeolocationPositionError);
+        else
+          success({
+            coords: { latitude: 1.3345, longitude: 103.849 },
+          } as GeolocationPosition);
+      },
+    },
+  });
+}
 const people = Array.from({ length: 72 }, (_, i) => ({
   id: `synthetic-${i}`,
   name:
@@ -68,17 +99,6 @@ const api = {
   async request(path: string) {
     if (path.startsWith("/maps/boundaries"))
       return { type: "FeatureCollection", features: [] };
-    if (path.startsWith("/maps/search"))
-      return {
-        results: [
-          {
-            address: "Selected synthetic address",
-            postalCode: "123456",
-            latitude: 1.3521,
-            longitude: 103.8198,
-          },
-        ],
-      };
     if (!path.startsWith("/centres/map?"))
       throw new Error("Synthetic preview route unavailable");
     if (state === "error")
@@ -157,7 +177,10 @@ createRoot(document.getElementById("root")!).render(
             <ViewportReadout />
             <p>
               Synthetic discovery preview · fictional listings · no database,
-              account or routing requests
+              account or routing requests.{" "}
+              {device
+                ? "Device location is simulated."
+                : "Public map tiles may load."}
             </p>
             <Routes>
               <Route path="/" element={<BrowsePage />} />
@@ -171,43 +194,6 @@ createRoot(document.getElementById("root")!).render(
                 }
               />
             </Routes>
-            <section
-              aria-label="Discovery control states"
-              style={{
-                marginTop: 32,
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 16,
-              }}
-            >
-              {[
-                "default",
-                "hover",
-                "focus",
-                "active",
-                "disabled",
-                "loading",
-                "error",
-                "success",
-              ].map((s) => (
-                <div key={s}>
-                  <p>{s}</p>
-                  <button
-                    className={`discovery-map-action is-${s}`}
-                    disabled={s === "disabled"}
-                    data-state={s}
-                  >
-                    {s === "loading"
-                      ? "Searching…"
-                      : s === "error"
-                        ? "Retry search"
-                        : s === "success"
-                          ? "Area searched"
-                          : "Search this area"}
-                  </button>
-                </div>
-              ))}
-            </section>
           </main>
         </DiscoveryProvider>
       </MemoryRouter>

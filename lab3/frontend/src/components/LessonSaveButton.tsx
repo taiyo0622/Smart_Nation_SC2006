@@ -1,5 +1,5 @@
 import type { LessonSchedule } from "../../../src/domain/shortlistContext";
-import { Link } from "react-router-dom";
+import { LoginLink } from "./AuthContinuation";
 import { useAuth } from "../contexts/AuthContext";
 import { useLessonShortlist } from "../contexts/LessonShortlistContext";
 export function LessonSaveButton({
@@ -15,7 +15,8 @@ export function LessonSaveButton({
 }) {
   const { account, loading } = useAuth();
   if (loading) return null;
-  if (!account) return <Link to="/auth">Log in to save this lesson</Link>;
+  if (!account)
+    return <LoginLink role="PARENT">Log in to save this lesson</LoginLink>;
   if (account.role !== "PARENT" || account.status !== "ACTIVE") return null;
   return (
     <Save

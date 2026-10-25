@@ -26,6 +26,7 @@ interface AuthContextValue {
   error: string;
   reloadAccount(): Promise<void>;
   logout(): Promise<void>;
+  logoutEpoch?: number;
 }
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
@@ -48,6 +49,7 @@ export function AuthProvider({ children, client }: AuthProviderProps) {
   const [loading, setLoading] = useState(true);
   const [needsRegistration, setNeedsRegistration] = useState(false);
   const [error, setError] = useState("");
+  const [logoutEpoch, setLogoutEpoch] = useState(0);
   const version = useRef(0);
   const subject = useRef<string | null>(null);
 
@@ -126,11 +128,13 @@ export function AuthProvider({ children, client }: AuthProviderProps) {
   }
   /** Revoke the local bearer first; always clear browser session state even on failure. */
   async function logout() {
+    setLogoutEpoch((value) => value + 1);
     try {
       if (session) await api.request("/auth/logout", { method: "POST" }, true);
     } finally {
       try {
-        await client?.auth.signOut({ scope: "local" });
+        const result = await client?.auth.signOut({ scope: "local" });
+        if (result?.error) throw result.error;
       } finally {
         // A provider outage must not leave refresh credentials available after reload.
         clearAuthStorage();
@@ -150,6 +154,7 @@ export function AuthProvider({ children, client }: AuthProviderProps) {
         error,
         reloadAccount,
         logout,
+        logoutEpoch,
       }}
     >
       {children}

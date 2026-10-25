@@ -13,7 +13,7 @@ import { label } from "../api";
 import { levels, regions, subjects } from "../types";
 
 /**
- * Non-modal, on-demand filters. Shared drafts and address candidates stay in
+ * Non-modal, on-demand filters. Shared filter drafts stay in
  * DiscoveryContext; only this section's visibility is local presentation state.
  * Escape/close restores trigger focus. The section stays open during map/radius
  * interactions in a desktop rail (below the map on small screens), so no map
@@ -98,28 +98,6 @@ export function DiscoveryFilters() {
                 Search available centres by name, address or postal code.
               </span>
             </label>
-            <details className="discovery-origin-options">
-              <summary>Move search area (optional)</summary>
-              <label>
-                Place or Singapore postal code
-                <input
-                  value={filters.location}
-                  maxLength={160}
-                  placeholder="Try Toa Payoh or 310008"
-                  onChange={(event) =>
-                    setFilters({ ...filters, location: event.target.value })
-                  }
-                />
-              </label>
-              <button
-                type="button"
-                className="text-button full"
-                onClick={() => void discovery.locate()}
-                disabled={discovery.busy}
-              >
-                Find search-area address
-              </button>
-            </details>
             <div className="field-pair">
               <label>
                 Academic level
@@ -195,22 +173,6 @@ export function DiscoveryFilters() {
               Clear filters
             </button>
           </form>
-          {discovery.addresses.length > 0 && (
-            <div className="panel address-options">
-              <h3>Choose your search location</h3>
-              {discovery.addresses.map((address, index) => (
-                <button
-                  key={`${address.latitude}-${address.longitude}-${index}`}
-                  onClick={() => void discovery.selectAddress(address)}
-                >
-                  <MapPin size={17} />
-                  {address.address}
-                  <ArrowUpRight size={17} />
-                </button>
-              ))}
-            </div>
-          )}
-
           <div className="filter-note">
             <MapPin size={18} />
             <p>
