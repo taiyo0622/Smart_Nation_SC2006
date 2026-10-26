@@ -5,7 +5,7 @@ import type { CentreProfileControl } from "../controls/CentreProfileControl.js";
 import type { CentreRegistrationControl } from "../controls/CentreRegistrationControl.js";
 import {
   centreDetailsDraftData,
-  profileData,
+  hourlyPublicationData,
   registrationData,
   uuid,
 } from "../domain/validation.js";
@@ -111,7 +111,7 @@ export class CentreWorkspaceBoundary extends HttpBoundary {
           this.profiles.updatePublishedProfile(
             actor,
             this.id(req),
-            profileData.parse(req.body),
+            hourlyPublicationData.parse(req.body),
           ),
         "TUITION_CENTRE",
       ),

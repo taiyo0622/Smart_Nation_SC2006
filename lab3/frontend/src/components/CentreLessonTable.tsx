@@ -1,3 +1,4 @@
+import { timeRange } from "../timeDisplay";
 import { label } from "../api";
 import type { TuitionCentre } from "../types";
 import {
@@ -153,7 +154,7 @@ function Timetable() {
                       </td>
                       <td>
                         <div className="lesson-cell-content">
-                          {session.start_time}–{session.end_time}
+                          {timeRange(session.start_time, session.end_time)}
                         </div>
                       </td>
                       <td>
@@ -178,7 +179,7 @@ function Timetable() {
                       <td>
                         <div className="lesson-cell-content">
                           <LessonSaveButton
-                            summary={`${centre.name} · ${label(session.subject)} · ${session.level} · ${label(session.day)} ${session.start_time.slice(0, 5)}–${session.end_time.slice(0, 5)}`}
+                            summary={`${centre.name} · ${label(session.subject)} · ${session.level} · ${label(session.day)} ${timeRange(session.start_time, session.end_time)}`}
                             centreId={centre.centre_id}
                             sessionId={session.session_id}
                             schedule={session}

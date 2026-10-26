@@ -1,3 +1,4 @@
+import { TimeInput } from "../components/TimeInput";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus, X, Search, LocateFixed } from "lucide-react";
 import { useChildren } from "../contexts/ChildContext";
@@ -350,8 +351,8 @@ export function PreferencesPage() {
                         <div>
                           <label>
                             Start
-                            <input
-                              type="time"
+                            <TimeInput
+                              aria-label="Start"
                               required
                               value={slot.startTime}
                               {...errorProps(
@@ -369,8 +370,8 @@ export function PreferencesPage() {
                         <div>
                           <label>
                             End
-                            <input
-                              type="time"
+                            <TimeInput
+                              aria-label="End"
                               required
                               value={slot.endTime}
                               {...errorProps(
@@ -406,8 +407,8 @@ export function PreferencesPage() {
                       </label>
                       <label className="departure-field">
                         Available to depart · optional
-                        <input
-                          type="time"
+                        <TimeInput
+                          aria-label="Available to depart · optional"
                           value={slot.departureTime ?? ""}
                           {...errorProps(
                             `availabilitySlots.${index}.departureTime`,

@@ -342,6 +342,23 @@ export const profileData = profileBase
       : v.subjectsOffered,
   }));
 // Private drafts accept incomplete fields but reject protected/unknown fields.
+/** New centre writes are hourly-only. Keep profileData for historical compatibility reads. */
+export const hourlyPublicationData = profileData.superRefine((value, ctx) => {
+  if (value.feePerMonth !== undefined)
+    ctx.addIssue({
+      code: "custom",
+      path: ["feePerMonth"],
+      message:
+        "Monthly pricing is no longer accepted. Enter subject-level SGD/hour rates.",
+    });
+  if (!value.offerings?.length)
+    ctx.addIssue({
+      code: "custom",
+      path: ["offerings"],
+      message: "Add complete subject-level hourly fees before publishing.",
+    });
+});
+
 export const draftData = z
   .strictObject(profileBase.shape)
   .partial()
@@ -367,7 +384,6 @@ export const lessonDraftData = draftData
     sessions: true,
     levelsOffered: true,
     subjectsOffered: true,
-    feePerMonth: true,
   })
   .extend({
     offerings: z

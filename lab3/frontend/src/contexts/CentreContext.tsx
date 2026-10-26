@@ -999,7 +999,7 @@ function identityProjection(value: Partial<ProfileData>): Partial<ProfileData> {
 }
 function lessonProjection(value: Partial<ProfileData>): Partial<ProfileData> {
   return Object.fromEntries(
-    ["offerings", "sessions", "levelsOffered", "subjectsOffered", "feePerMonth"]
+    ["offerings", "sessions", "levelsOffered", "subjectsOffered"]
       .filter((key) => key in value)
       .map((key) => [key, value[key as keyof ProfileData]]),
   );

@@ -1,80 +1,45 @@
-import { useState, type FormEvent } from "react";
+import "../styles.child-editor.css";
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Pencil, Check, Trash2 } from "lucide-react";
-import { useAuth } from "../contexts/AuthContext";
 import { useChildren } from "../contexts/ChildContext";
-import { levels, subjects, type ChildProfile } from "../types";
+import { levels, subjects } from "../types";
 import { label } from "../api";
 import { EmptyState, Notice, PageHeading } from "../components/ui";
 
-/** Screen 04: local edit form; profiles and selected child live in ChildContext. */
+/** Hallmark · component: child validation · modern-minimal · existing blue/Inter
+ * macrostructure: skipped · pre-emit critique: P4 H4 E4 S5 R5 V4 */
 export function ChildrenPage() {
-  const { api } = useAuth(),
-    { children, selected, select, reload, error: loadError } = useChildren();
-  const [editingId, setEditingId] = useState<string | null>(null),
-    [name, setName] = useState("");
-  const [level, setLevel] = useState("P4"),
-    [chosenSubjects, setChosenSubjects] = useState<string[]>(["MATHEMATICS"]);
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [message, setMessage] = useState("");
+  const {
+    children,
+    selected,
+    select,
+    error: loadError,
+    editor,
+  } = useChildren();
+  const { id: editingId, draft, fields, error, message, busy } = editor;
+  const { name, level, subjects: chosenSubjects } = draft;
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  function edit(child?: ChildProfile) {
-    setEditingId(child?.child_id ?? null);
-    setName(child?.name ?? "");
-    setLevel(child?.level ?? "P4");
-    setChosenSubjects(child?.subjects ?? ["MATHEMATICS"]);
-    setError("");
-    setMessage("");
+  const prefix = useId();
+  function edit(child?: (typeof children)[number]) {
+    editor.begin(child);
     setDeleteId(null);
   }
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      const child = await api.request<ChildProfile>(
-        `/children${editingId ? `/${editingId}` : ""}`,
-        {
-          method: editingId ? "PUT" : "POST",
-          body: JSON.stringify({ name, level, subjects: chosenSubjects }),
-        },
-        true,
-      );
-      await reload();
-      select(child.child_id);
-      setEditingId(child.child_id);
-      setMessage("Child profile saved.");
-    } catch (failure) {
-      setError(
-        failure instanceof Error ? failure.message : "Unable to save profile",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function remove() {
-    if (!deleteId) return;
-    setBusy(true);
-    setError("");
-    try {
-      await api.request(
-        `/children/${deleteId}`,
-        { method: "DELETE", body: JSON.stringify({ confirmed: true }) },
-        true,
-      );
-      await reload();
-      edit();
-      setMessage("Child profile and its preferences removed.");
-    } catch (failure) {
-      setError(
-        failure instanceof Error ? failure.message : "Unable to remove profile",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
+  const fieldError = (key: string) =>
+    Object.entries(fields)
+      .filter(([path]) => path === key || path.startsWith(key + "."))
+      .map(([, message]) => message)
+      .join(" ");
+  const errorProps = (key: string) => ({
+    "aria-invalid": !!fieldError(key),
+    "aria-describedby": fieldError(key) ? `${prefix}-${key}` : undefined,
+  });
+  const showError = (key: string) =>
+    fieldError(key) ? (
+      <p className="field-error" id={`${prefix}-${key}`}>
+        {fieldError(key)}
+      </p>
+    ) : null;
   return (
     <>
       <PageHeading
@@ -139,69 +104,99 @@ export function ChildrenPage() {
         </section>
         <section className="panel">
           <h2>{editingId ? "Edit child profile" : "Add a child"}</h2>
-          <form onSubmit={(event) => void submit(event)}>
-            <label>
-              Child's name
-              <input
-                required
-                maxLength={64}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </label>
-            <label>
-              Academic level
-              <select
-                value={level}
-                onChange={(event) => setLevel(event.target.value)}
-              >
-                {levels.map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
-            </label>
-            <fieldset>
-              <legend>Subjects · choose at least one</legend>
-              <div className="checkbox-grid">
-                {subjects.map((subject) => (
-                  <label className="choice" key={subject}>
-                    <input
-                      type="checkbox"
-                      checked={chosenSubjects.includes(subject)}
-                      onChange={(event) =>
-                        setChosenSubjects(
-                          event.target.checked
-                            ? [...chosenSubjects, subject]
-                            : chosenSubjects.filter(
-                                (value) => value !== subject,
-                              ),
-                        )
-                      }
-                    />
-                    {label(subject)}
-                  </label>
-                ))}
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void editor.save();
+            }}
+          >
+            <fieldset disabled={busy} className="child-editor-fields">
+              <label>
+                Child's name
+                <input
+                  required
+                  maxLength={64}
+                  value={name}
+                  {...errorProps("name")}
+                  onChange={(event) =>
+                    editor.change({ ...draft, name: event.target.value })
+                  }
+                />
+              </label>
+              {showError("name")}
+              <label>
+                Academic level
+                <select
+                  value={level}
+                  {...errorProps("level")}
+                  onChange={(event) =>
+                    editor.change({
+                      ...draft,
+                      level: event.target.value as typeof level,
+                    })
+                  }
+                >
+                  {levels.map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </label>
+              {showError("level")}
+              <fieldset {...errorProps("subjects")}>
+                <legend>Subjects · choose at least one</legend>
+                <div className="checkbox-grid">
+                  {subjects.map((subject) => (
+                    <label className="choice" key={subject}>
+                      <input
+                        type="checkbox"
+                        checked={chosenSubjects.includes(subject)}
+                        onChange={(event) =>
+                          editor.change({
+                            ...draft,
+                            subjects: event.target.checked
+                              ? [...chosenSubjects, subject]
+                              : chosenSubjects.filter(
+                                  (value) => value !== subject,
+                                ),
+                          })
+                        }
+                      />
+                      {label(subject)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {showError("subjects")}
+              <div className="button-row">
+                <button className="primary" disabled={busy}>
+                  {busy ? "Saving…" : "Save profile"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    editor.cancel();
+                    setDeleteId(null);
+                  }}
+                >
+                  Cancel edits
+                </button>
               </div>
+              {editingId && (
+                <button
+                  type="button"
+                  className="text-button danger"
+                  onClick={() => setDeleteId(editingId)}
+                  disabled={busy}
+                >
+                  <Trash2 size={15} />
+                  Delete profile
+                </button>
+              )}
             </fieldset>
-            <button
-              className="primary"
-              disabled={busy || !chosenSubjects.length}
-            >
-              Save profile
-            </button>
-            {editingId && (
-              <button
-                type="button"
-                className="text-button danger"
-                onClick={() => setDeleteId(editingId)}
-                disabled={busy}
-              >
-                <Trash2 size={15} />
-                Delete profile
-              </button>
-            )}
           </form>
-          {deleteId && (
+          {deleteId && deleteId === editingId && (
             <div className="notice error">
               <div>
                 <h3>Delete this child profile?</h3>
@@ -215,7 +210,11 @@ export function ChildrenPage() {
                   </button>
                   <button
                     className="danger"
-                    onClick={() => void remove()}
+                    onClick={() =>
+                      void editor.remove(deleteId).then((removed) => {
+                        if (removed) setDeleteId(null);
+                      })
+                    }
                     disabled={busy}
                   >
                     Confirm deletion

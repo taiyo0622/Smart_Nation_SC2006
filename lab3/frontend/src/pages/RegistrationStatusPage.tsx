@@ -1,3 +1,4 @@
+import { singaporeTime } from "../timeDisplay";
 import { useSearchParams } from "react-router-dom";
 import { useCentres } from "../contexts/CentreContext";
 import { label } from "../api";
@@ -128,16 +129,12 @@ function RegistrationDate({ value }: { value: string | null }) {
   return (
     <time dateTime={value}>
       {date.toLocaleDateString("en-SG", {
+        timeZone: "Asia/Singapore",
         day: "2-digit",
         month: "short",
         year: "numeric",
       })}
-      <small>
-        {date.toLocaleTimeString("en-SG", {
-          hour: "2-digit",
-          minute: "2-digit",
-        })}
-      </small>
+      <small>{singaporeTime(value)}</small>
     </time>
   );
 }

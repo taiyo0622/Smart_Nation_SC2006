@@ -972,7 +972,7 @@ describe("Historical travel in lesson comparison", () => {
     expect(await screen.findByText(/different origin locations/)).toBeTruthy();
     expect(screen.getByText("Origin: Home")).toBeTruthy();
     expect(screen.getByText("Origin: School")).toBeTruthy();
-    expect(screen.getAllByText(/Available to depart: 14:00/)).toHaveLength(2);
+    expect(screen.getAllByText(/Available to depart: 2:00 PM/)).toHaveLength(2);
     expect(screen.getAllByText(/Travel: approximately 20 min/)).toHaveLength(2);
     expect(screen.queryByRole("combobox", { name: "For child" })).toBeNull();
     expect(screen.queryByText(/Compare travel/)).toBeNull();

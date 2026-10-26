@@ -145,6 +145,7 @@ it("renders local information before a pending provider and preserves timetable 
   render(<Harness />);
   await screen.findByRole("heading", { name: "Centre a" });
   expect(screen.getByText("61234567")).toBeTruthy();
+  expect(screen.getAllByText("4:00 PM–5:00 PM")).toHaveLength(2);
   expect(screen.getByText("Weekdays 2–9 pm")).toBeTruthy();
   expect(screen.getByText("Loading provider information…")).toBeTruthy();
   const initialLocalReads = env.api.request.mock.calls.filter(

@@ -14,7 +14,7 @@ The order below considers dependencies as well as priority. A backend API existi
 
 ## Ordered implementation backlog
 
-Completed locally: T01 preference/ranking correctness, T02 matching presentation, T12 details-only registration with approval before lessons, and T13 rejected-registration correction. Current contracts/evidence are in [Preference and ranking](PREFERENCE_RANKING.md), [Registration](CENTRE_REGISTRATION.md) and [Management](CENTRE_MANAGEMENT.md). **T02 was accepted by Shawn on 16 October 2026 and is closed.** T03 Shortlist was accepted by Shawn on 16 October 2026 and is closed. The approved T04 cycle now uses a lesson shortlist and same-subject/year lesson comparison; implementation and local regression checks are complete; development migration is applied; user acceptance remains pending. The approved T05/R01 preference/matching and historical-snapshot scope is implemented; its standalone UC-13 UI remains deferred. T06 messaging is implemented with local/native verification; its human-account acceptance remains pending. T07 is implemented with local/native verification; invitation delivery configuration and human acceptance remain open. T08 discovery interactions are implemented and locally verified; human/live-provider acceptance remains open. T09 centre details and T10 authentication navigation are implemented locally within their recorded limits; T11 is next for scope review.
+Completed locally: T01 preference/ranking correctness, T02 matching presentation, T12 details-only registration with approval before lessons, and T13 rejected-registration correction. Current contracts/evidence are in [Preference and ranking](PREFERENCE_RANKING.md), [Registration](CENTRE_REGISTRATION.md) and [Management](CENTRE_MANAGEMENT.md). **T02 was accepted by Shawn on 16 October 2026 and is closed.** T03 Shortlist was accepted by Shawn on 16 October 2026 and is closed. The approved T04 cycle now uses a lesson shortlist and same-subject/year lesson comparison; implementation and local regression checks are complete; development migration is applied; user acceptance remains pending. The approved T05/R01 preference/matching and historical-snapshot scope is implemented; its standalone UC-13 UI remains deferred. T06 messaging is implemented with local/native verification; its human-account acceptance remains pending. T07 is implemented with local/native verification; invitation delivery configuration and human acceptance remain open. T08 discovery interactions are implemented and locally verified; human/live-provider acceptance remains open. T09 centre details and T10 authentication navigation are implemented locally within their recorded limits; T11 is implemented locally within its recorded scope; acceptance and documentation gates remain open.
 
 | Order / ID | Priority | Task                                                 | Current gap                                                                             | Dependency                                                                                           |
 | ---------- | -------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -25,12 +25,12 @@ Completed locally: T01 preference/ranking correctness, T02 matching presentation
 | 5 / T05    | P2       | Build transport comparison                           | Scoped preferences/matching and snapshot UI implemented; full UC-13 UI deferred         | T02; R01 capability review; T04 if entered through centre comparison                                 |
 | 6 / T06    | P1       | Build Parent/centre messaging                        | Implemented and locally/native-tested; human acceptance pending                         | Existing auth, ownership and approval rules; can move earlier than T04/T05 if agreed                 |
 | 7 / T07    | P1       | Build administrator account management               | Implemented; local/native verification passed                                           | Invitation delivery/configuration and human acceptance remain open; coursework reconciled at revision 3.10 |
-| 8 / T08    | P2       | Complete discovery interactions                      | Implemented locally: explicit map-area search, marker summaries and optional keyword     | Human/live-provider acceptance remains open; see Discovery                                            |
+| 8 / T08    | P2       | Complete discovery interactions                      | Implemented locally: device-only radius centre, viewport clusters, marker summaries and keyword     | Human/live-provider acceptance remains open; see Discovery                                            |
 | 9 / T09    | P2       | Complete centre details                              | Implemented locally: contact/provenance, external map and independent provider retry                 | Human/live-provider acceptance remains open; see Centre details                                                    |
 | 10 / T10   | P2       | Resume protected actions after login                 | Implemented locally; human/live-provider acceptance open                        | Reuse existing auth/context cleanup                                                                  |
-| 11 / T11   | P2       | Unify validation, cancellation and time display      | Child-field errors and inconsistent time formatting; preference validation/Cancel fixed | Coordinate shared API error contract across affected screens                                         |
+| 11 / T11   | P2       | Unify validation, cancellation and time display      | Implemented locally: child/preference validation and Cancel, shared AM/PM display | Coordinate shared API error contract across affected screens                                         |
 
-T04/T05 follow Shortlist to complete the discovery → save → compare journey. Messaging and account administration remain P1 because whole required actor workflows are absent; provider uncertainty must not leave them waiting indefinitely. The ordering is a proposal for review, not a requirement change.
+The implemented discovery → lesson save → comparison, messaging and account workflows retain their recorded verification limits. Local implementation does not close human, provider, performance or production acceptance gates.
 
 ### T01 — Preference and ranking correctness
 
@@ -114,7 +114,7 @@ References: audit G06; UC-04; SRS centre-information requirements 4.1–4.13 (se
 
 ### T10 — Authentication navigation
 
-Status: implemented and locally verified 25 October 2026. [Authentication navigation](AUTH_NAVIGATION.md) records 322 frontend tests, combined TypeScript checks, frontend build and scoped synthetic browser evidence. UC-02 and Initial Dialog Map Word/PDF wording is reconciled; human/model/live-provider reviews remain open. T11 is next for review.
+Status: implemented and locally verified 25 October 2026. [Authentication navigation](AUTH_NAVIGATION.md) records 322 frontend tests, combined TypeScript checks, frontend build and scoped synthetic browser evidence. UC-02 and Initial Dialog Map Word/PDF wording is reconciled; human/model/live-provider reviews remain open. T11 is now implemented separately within its recorded verification limits.
 
 References: audit G07; UC-02; SRS 2.6.
 
@@ -123,11 +123,11 @@ References: audit G07; UC-02; SRS 2.6.
 
 ### T11 — Form and display consistency
 
-References: audit G08; UC-06; SRS 13.2/13.4.
+Status: implemented and locally verified on 26 October 2026. References: audit G08; UC-05/06; SRS 13.2/13.4; [Frontend contract and evidence](FRONTEND.md#t11-validation-cancellation-and-time-display--approved-26-october-2026).
 
-- Preserve typed server field errors and show adjacent accessible messages on child/preferences forms with a general-error fallback.
-- Preference Cancel/discard now restores persisted state without a write. Remaining scope: format displayed lesson times consistently in 12-hour AM/PM while retaining the API's time representation.
-- Accept when invalid fields are identifiable, cancel does not save, and summaries/details agree. Native time-input locale alone is not proof of display compliance.
+Child forms preserve typed errors, expose adjacent accessible messages, clear corrections dynamically and cancel without writing. Existing preference validation/discard is preserved. Shared schedule formatting and associated native-input previews use AM/PM without changing machine/API values; timestamp display uses Singapore time. Child state and pending replies clear on identity/role/status changes.
+
+Shawn additionally approved hourly-only centre pricing writes: new lesson buffers/publication reject monthly and mixed-price payloads; existing historical monthly data/Parent budgets are unchanged. 342 frontend and 186 backend tests, combined TypeScript checks and both builds pass. Scoped synthetic browser checks pass; hosted/native, human/provider/model/performance acceptance remain separate. No schema/migration/production change. Latest discovery and any T11/hourly-write coursework wording follow-up remains open under D01.
 
 ## Early integration decision — R01
 
@@ -167,7 +167,7 @@ Run proportional automated and browser checks within every cycle; V01–V04 do n
 
 T01, T02, T12 and T13 retain their documented verification limits. **T02 is accepted and closed (16 October 2026).** T03 Shortlist is accepted and closed with its final contract and documented verification limits. The approved T04 lesson cycle is implemented and locally tested; the development migration is applied and native regression checks pass; user review remains open. T05 is implemented with the approved planning semantics and verification limits; human acceptance remains open; scoped revision 3.8 export reconciliation is complete. Keep R01 and D01/D02 visible early; no later feature is authorised by this implementation.
 
-T06, T07 and T08 are implemented with their documented acceptance/configuration limits. T09 and T10 are implemented within their documented verification limits. The next feature review is **T11 Form and display consistency**; review its scope together before implementation. T10 completion does not authorise T11 or other backlog work.
+T06–T11 are implemented within their documented scopes and verification limits. The remaining review lanes are D01–D03 documentation/submission and V01–V04 actor/provider/performance/production acceptance, including the latest discovery export wording. Agree the next lane before starting it; no deferred feature or production work is automatically authorised.
 
 
 ## Discovery and API performance reconciliation — revision 3.11, 24 October 2026

@@ -1,3 +1,4 @@
+import { timeRange, singaporeTime } from "../timeDisplay";
 import {
   latestTravelContext,
   travelOriginKey,
@@ -77,9 +78,7 @@ export function LessonComparisonPage() {
         <>
           <p>
             {label(c.subject)} · {c.level} · Refreshed{" "}
-            {new Date(c.capturedAt).toLocaleTimeString("en-SG", {
-              timeZone: "Asia/Singapore",
-            })}
+            {singaporeTime(c.capturedAt)} (Singapore time)
           </p>
           {origins.size > 1 && (
             <Notice>
@@ -107,8 +106,8 @@ export function LessonComparisonPage() {
                     <th key={e.entryId} scope="col">
                       {e.centre.name}
                       <br />
-                      {label(e.lesson.day)} {e.lesson.startTime}–
-                      {e.lesson.endTime}
+                      {label(e.lesson.day)}{" "}
+                      {timeRange(e.lesson.startTime, e.lesson.endTime)}
                     </th>
                   ))}
                 </tr>

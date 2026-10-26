@@ -876,23 +876,42 @@ describe(
         404,
       );
     });
-    it("UC-11 publishes valid offering edits but requires review for identity changes", async () => {
+    it("UC-11 publishes hourly offering edits, rejects monthly writes and requires review for identity changes", async () => {
+      const { feePerMonth: _monthly, ...identity } = profile;
+      const hourly = profileData.parse({
+        ...identity,
+        offerings: [
+          {
+            subject: "MATHEMATICS",
+            level: "P3",
+            tutoringType: "GROUP",
+            hourlyRate: 35,
+          },
+        ],
+        sessions: profile.sessions.map((session) => ({
+          ...session,
+          tutoringType: "GROUP",
+        })),
+      });
+      await assert.rejects(
+        app.profiles.updatePublishedProfile(owner, centreId, profile),
+      );
       const updated = await app.profiles.updatePublishedProfile(
         owner,
         centreId,
-        { ...profile, feePerMonth: 250 },
+        hourly,
       );
-      assert.equal(updated.fee_per_month, 250);
+      assert.equal(updated.fee_per_month, null);
+      assert.equal(updated.offerings?.[0]?.hourlyRate, 35);
       await assert.rejects(
         app.profiles.updatePublishedProfile(owner, centreId, {
-          ...profile,
+          ...hourly,
           name: "Unreviewed name",
         }),
         (error: unknown) =>
           error instanceof AppError &&
           error.code === "IDENTITY_REVIEW_REQUIRED",
       );
-      await app.profiles.updatePublishedProfile(owner, centreId, profile);
     });
     it("UC-08 idempotently saves references and refuses a twenty-first shortlist centre", async () => {
       assert.equal(

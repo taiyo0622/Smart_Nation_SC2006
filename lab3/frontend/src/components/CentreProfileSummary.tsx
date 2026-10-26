@@ -1,3 +1,4 @@
+import { timeRange } from "../timeDisplay";
 import type { ProfileData } from "../../../src/domain/validation";
 import { label } from "../api";
 
@@ -95,9 +96,7 @@ export function CentreProfileSummary({ profile }: CentreProfileSummaryProps) {
               {profile.sessions.map((s, i) => (
                 <tr key={i}>
                   <td>{label(s.day)}</td>
-                  <td>
-                    {s.startTime}–{s.endTime}
-                  </td>
+                  <td>{timeRange(s.startTime, s.endTime)}</td>
                   <td>
                     {label(s.subject)}
                     {s.tutoringType ? ` · ${label(s.tutoringType)}` : ""}

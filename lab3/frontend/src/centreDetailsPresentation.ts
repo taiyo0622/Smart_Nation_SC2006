@@ -35,7 +35,7 @@ export function displayTimestamp(value: unknown): string | null {
   if (typeof value !== "string" && !(value instanceof Date)) return null;
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return null;
-  return `${new Intl.DateTimeFormat("en-SG", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Singapore" }).format(date)} SGT`;
+  return `${new Intl.DateTimeFormat("en-SG", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Singapore" }).format(date)} SGT`;
 }
 export function safeExternalUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;

@@ -1,0 +1,36 @@
+/* Hallmark · component: child validation and time previews · modern-minimal
+ * theme: existing blue/Inter · macrostructure: skipped
+ * states: existing button/input default, hover, focus, active, disabled;
+ * loading via busy, error via field-error, success via notice
+ * pre-emit critique: P4 H4 E4 S5 R5 V4 */
+.child-editor-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.child-editor-fields .field-error {
+  overflow-wrap: anywhere;
+}
+.child-editor-fields button {
+  white-space: nowrap;
+}
+.child-editor-fields button:active,
+.child-state-demo button.is-active {
+  transform: translateY(1px);
+}
+.child-state-demo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.child-state-demo h2 {
+  flex-basis: 100%;
+}
+.child-state-demo button.is-hover {
+  border-color: var(--blue);
+}
+.child-state-demo button.is-focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}

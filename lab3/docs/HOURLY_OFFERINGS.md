@@ -22,7 +22,7 @@ Fee comments are optional, shown below the fee and to parents. Placeholder: “F
 
 Exam-pathway removal requires no migration. Validation strips obsolete `exam` metadata from legacy working data and omits it on future saves; stored historical snapshots remain unchanged. No exam column exists on Sessions.
 
-Existing `fee_per_month` and historical monthly snapshots remain legacy data. Hourly publication sets the deprecated centre-wide field to NULL without converting amounts. Backend compatibility with legacy monthly inputs is not a new monthly-fee field in the frontend. Identity-only approval preserves lessons/Sessions; it does not publish them from a registration snapshot.
+Existing `fee_per_month` and historical monthly snapshots remain legacy data. Hourly publication sets the deprecated centre-wide field to NULL without converting amounts. New centre lesson-draft and publication writes reject feePerMonth, including mixed hourly/monthly payloads; publication requires complete subject/year/format hourly offerings. Compatibility parsers and legacy reads remain for historical records only. Incomplete private drafts may omit a rate until publication; they cannot submit a monthly fee. Identity-only approval preserves lessons/Sessions; it does not publish them from a registration snapshot.
 
 ## Parent budgets, discovery and matching
 
@@ -41,3 +41,5 @@ The soft, friendly workspace retains the established blue/Inter system, compact 
 ## Verification limits
 
 Backend tests cover derived sets, precision/completeness/duplicates, exact Session linkage, budget-unit separation and authoritative address selection. Rollback-only PostgreSQL fixtures cover persistence. Synthetic frontend tests cover geography invalidation, stale responses, editor validation and fee comments. Current suite totals and remaining real-account/provider/deployment checks are recorded in [Feature audit](FEATURE_AUDIT.md). Prior component contrast/responsive checks do not prove whole-application accessibility or production acceptance.
+
+Hourly-only write verification (26 October 2026): `hourlyPublicationData` rejects monthly/mixed payloads at the HTTP boundary and again in CentreProfileControl; `lessonDraftData` rejects monthly draft keys. CentreContext excludes deprecated monthly fields from new lesson-buffer writes. Tests cover direct-controller and HTTP bypasses before publication writes, complete hourly rates, incomplete private hourly buffers, legacy parser preservation and existing Parent budget-unit compatibility. Full suites pass: 186 backend/342 frontend, combined TypeScript checks and both builds. Hosted/native acceptance was not run; no hosted database/schema/migration/production action. Historical monthly records and snapshots are not rewritten or converted.

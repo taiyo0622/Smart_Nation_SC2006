@@ -1,3 +1,4 @@
+import { clockTime as time } from "../timeDisplay";
 import { Link } from "react-router-dom";
 import { label } from "../api";
 import { journeyTime } from "../travelTime";
@@ -7,11 +8,6 @@ import type {
   Preferences,
 } from "../../../src/domain/types";
 
-function time(value: string) {
-  const [hour, minute] = value.split(":");
-  const hours = Number(hour);
-  return `${hours % 12 || 12}:${minute} ${hours >= 12 ? "PM" : "AM"}`;
-}
 export function slot(value: AvailabilitySlot) {
   return `${label(value.day)} ${time(value.start_time)}–${time(value.end_time)}`;
 }

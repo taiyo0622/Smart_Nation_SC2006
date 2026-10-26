@@ -1,3 +1,4 @@
+import { timeRange } from "../timeDisplay";
 import { SavedTravel } from "./SavedTravelSnapshot";
 import type {
   FoundUsingContext,
@@ -81,7 +82,7 @@ export function FoundUsingTags({
                 {context.snapshot.availability
                   .map(
                     (value) =>
-                      `${label(value.day)} ${value.startTime}–${value.endTime}`,
+                      `${label(value.day)} ${timeRange(value.startTime, value.endTime)}`,
                   )
                   .join("; ") || "Any weekly time"}
               </p>

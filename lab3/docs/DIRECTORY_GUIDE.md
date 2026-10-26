@@ -96,3 +96,7 @@ For implementation changes, start with the folder owning the responsibility: req
 ## Authentication navigation
 
 `frontend/src/authDestination.ts` validates known destinations, roles and expiring intent. `contexts/AuthNavigationContext.tsx` owns same-tab continuation and logout routing/recovery above keyed private providers. `components/AuthContinuation.tsx` supplies LoginLink and explicit required-setup guidance. AuthPage/RoleGate consume that state; AuthContext retains authentication cleanup responsibility. `test/auth-navigation.test.tsx` verifies the workflow; `dev-preview/auth-navigation.html` is synthetic UI evidence only. See [Authentication navigation](AUTH_NAVIGATION.md).
+
+## T11 form and time-display additions
+
+`frontend/src/contexts/ChildContext.tsx` now owns editing drafts/errors/cancel/save/delete and private-scope invalidation. `pages/ChildrenPage.tsx` supplies accessible adjacent field/group messages. `timeDisplay.ts` formats recurring wall-clock values and Singapore timestamps; `components/TimeInput.tsx` preserves native values and associated AM/PM previews. `styles.child-editor.css` scopes existing Hallmark styling; `dev-preview/child-validation.html` is synthetic only. `src/domain/validation.ts` separates legacy profile parsing from hourlyPublicationData for new centre writes; boundaries/controls remain authoritative. See FRONTEND.md and HOURLY_OFFERINGS.md.

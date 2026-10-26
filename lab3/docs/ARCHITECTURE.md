@@ -163,3 +163,9 @@ SRS 2.6 is realised by `authDestination.ts` (strict known-route/role validation,
 ## Device-only Browse radius centre — approved 25 October 2026
 
 [Current discovery contract](DISCOVERY.md#device-only-radius-centre--approved-25-october-2026) supersedes earlier pan/address-origin wording: only explicit successful device location moves the radius centre. Search this area, pending-pan state and Browse address-origin selection are removed. Pan/zoom/resize/Clear retain the centre; region, radius-size and viewport clustering remain. Search Preferences travel origins are separate. Earlier coursework export wording needs scoped reconciliation; human/model/provider/performance reviews remain open. No API/schema/database/production change or T11 work.
+
+## T11 validation/time and hourly-only centre writes
+
+SRS 13.2 is realised by context-owned child drafts, structured/indexed field errors, dynamic correction and no-write Cancel in ChildContext/ChildrenPage, retaining existing PreferenceContext validation/discard. Account/role/status changes invalidate private editor replies and confirmation state. SRS 13.4 uses timeDisplay/TimeInput across read-only schedules, summaries and native-editor previews; stored recurring times remain Singapore wall-clock values, distinct from ISO timestamps. Existing provider opening-hours prose remains unparsed.
+
+CentreWorkspaceBoundary and CentreProfileControl validate publication with hourlyPublicationData; lessonDraftData rejects monthly new writes. Compatibility profile parsing and historical reads remain separate, with no schema/entity/migration change. `child-validation.test.tsx`, `time-display.test.tsx`, `hourly-writes.test.ts` and existing regressions supply local evidence; FRONTEND.md owns final counts/browser limits. Updated hosted acceptance fixtures were not executed. Reviewed diagram layouts and Word/PDF files are unchanged this cycle; documentation/model/human/provider/performance gates remain open.

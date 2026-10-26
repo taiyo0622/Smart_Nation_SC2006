@@ -1,3 +1,4 @@
+import { timeRange, clockTime } from "../timeDisplay";
 import { ChildLessonFilter, LessonChildTags } from "../components/LessonCart";
 import { Link } from "react-router-dom";
 import { useLessonShortlist } from "../contexts/LessonShortlistContext";
@@ -141,7 +142,7 @@ export function ShortlistPage() {
                             : "Format unavailable"}
                         </h3>
                         <p>
-                          {label(l.day)} · {l.startTime}–{l.endTime}
+                          {label(l.day)} · {timeRange(l.startTime, l.endTime)}
                         </p>
                         <p>
                           {l.fee === null
@@ -168,8 +169,12 @@ export function ShortlistPage() {
                             : "Format unavailable"}
                         </p>
                         <p>
-                          {label(e.savedLesson.day)} {e.savedLesson.startTime}–
-                          {e.savedLesson.endTime} ·{" "}
+                          {label(e.savedLesson.day)}{" "}
+                          {timeRange(
+                            e.savedLesson.startTime,
+                            e.savedLesson.endTime,
+                          )}{" "}
+                          ·{" "}
                           {e.savedLesson.fee === null
                             ? "Fee unavailable"
                             : `S$${e.savedLesson.fee}/${e.savedLesson.feeUnit === "HOURLY" ? "hour" : "month"}`}
@@ -185,7 +190,7 @@ export function ShortlistPage() {
                           onChange={() => s.select(e.entryId)}
                         />{" "}
                         Select {label(l!.subject)} {l!.level}, {label(l!.day)}{" "}
-                        {l!.startTime} for comparison
+                        {clockTime(l!.startTime)} for comparison
                       </label>
                     )}
                     <LessonChildTags entryId={e.entryId} />

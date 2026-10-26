@@ -176,7 +176,7 @@ function DetailsContent() {
                       {hourly !== null
                         ? `From S$${hourly}/hour`
                         : centre.fee_per_month != null
-                          ? `S$${centre.fee_per_month}/month`
+                          ? `S$${centre.fee_per_month}/month (legacy)`
                           : "Unavailable"}
                     </dd>
                   </div>

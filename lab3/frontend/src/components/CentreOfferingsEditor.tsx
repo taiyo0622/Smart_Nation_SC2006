@@ -1,3 +1,4 @@
+import { TimeInput } from "./TimeInput";
 import {
   createContext,
   useContext,
@@ -756,8 +757,8 @@ function OfferingComposer({ request }: ComposerProps) {
           {(["startTime", "endTime"] as const).map((name) => (
             <label key={name}>
               {name === "startTime" ? "Start time" : "End time"}
-              <input
-                type="time"
+              <TimeInput
+                aria-label={name === "startTime" ? "Start time" : "End time"}
                 disabled={busy}
                 aria-invalid={
                   attempted &&

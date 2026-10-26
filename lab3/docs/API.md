@@ -368,3 +368,5 @@ SRS 10.3/10.10–10.12 set P2 acceptance targets: 10,000 published synthetic cen
 ## Device-only Browse radius centre — approved 25 October 2026
 
 [Current discovery contract](DISCOVERY.md#device-only-radius-centre--approved-25-october-2026) supersedes earlier pan/address-origin wording: only explicit successful device location moves the radius centre. Search this area, pending-pan state and Browse address-origin selection are removed. Pan/zoom/resize/Clear retain the centre; region, radius-size and viewport clustering remain. Search Preferences travel origins are separate. Earlier coursework export wording needs scoped reconciliation; human/model/provider/performance reviews remain open. No API/schema/database/production change or T11 work.
+
+T11 hourly-only centre writes (26 October 2026): lesson-draft and published-profile endpoints reject feePerMonth even alongside offerings. Published profiles require complete hourly subject/year/format rates; incomplete hourly-only drafts remain permitted. Legacy parsers/reads and Parent monthly-budget compatibility remain unchanged. No API time representation, database/schema or provider action changes.

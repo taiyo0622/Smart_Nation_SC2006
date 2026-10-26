@@ -1,3 +1,4 @@
+import { clockTime } from "../timeDisplay";
 import type { SavedTravelContext } from "../../../src/domain/shortlistContext";
 import { journeyTime } from "../travelTime";
 import { label } from "../api";
@@ -15,7 +16,7 @@ export function SavedTravel({
       <p>Origin: {t.origin?.address ?? "No origin declared"}</p>
       <p>Captured: {journeyTime(t.capturedAt)} (Singapore time)</p>
       <p>
-        Available to depart: {t.departureTime ?? "Not recorded"}
+        Available to depart: {clockTime(t.departureTime)}
         {t.departureTime ? " (Singapore time)" : ""}
       </p>
       <p>Mode: {label(t.mode)}</p>

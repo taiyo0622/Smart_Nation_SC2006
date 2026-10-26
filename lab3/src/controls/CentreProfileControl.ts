@@ -2,7 +2,7 @@ import { requireCondition } from "../domain/errors.js";
 import type { ActorContext } from "../domain/types.js";
 import {
   lessonDraftData,
-  profileData,
+  hourlyPublicationData,
   type ProfileData,
 } from "../domain/validation.js";
 import { CentreRepository } from "../repositories/CentreRepository.js";
@@ -88,7 +88,7 @@ export class CentreProfileControl {
       );
       // Revalidate here as well as at HTTP entry: direct callers cannot publish
       // incomplete lessons or remove the last complete public lesson.
-      profile = profileData.parse(profile);
+      profile = hourlyPublicationData.parse(profile);
       const sameIdentity =
         (profile.placeId ?? null) === centre.place_id &&
         profile.businessIdentifier === centre.business_identifier &&
@@ -131,7 +131,6 @@ export class CentreProfileControl {
             })),
             levelsOffered: profile.levelsOffered,
             subjectsOffered: profile.subjectsOffered,
-            ...(profile.offerings ? {} : { feePerMonth: profile.feePerMonth }),
           }),
         ],
       );
