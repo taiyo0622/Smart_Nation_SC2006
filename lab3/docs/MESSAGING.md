@@ -64,7 +64,7 @@ A synthetic browser check using the actual MessagesPage/ConversationProvider rec
 
 ## Coursework reconciliation — 23 October 2026
 
-Revision 3.9 updates seven affected Word/PDF pairs and four design masters/PNGs after reviewing all eight Word files and fifteen masters. The retained planned messaging-screen labels are corrected; CD5/architecture describe context-owned polling, metadata versions and forward catch-up, while ConversationRepository remains planned. The SRS embedded dialog map is refreshed. All 128 rendered pages and package/relationship, template-field and diagram-geometry checks pass. Historical AI, Lab1/2 and protected application/schema/migration files are unchanged. This closes the scoped messaging export gap; broader D01, human-account and performance acceptance remain open. See the [coursework index](../completed-documents-ver-2/README.md#messaging-reconciliation).
+Revision 3.9 updates seven affected Word/PDF pairs and four design masters/PNGs after reviewing all eight Word files and fifteen masters. The retained planned messaging-screen labels are corrected; CD5/architecture describe context-owned polling, metadata versions and forward catch-up, while ConversationRepository remains planned. The SRS embedded dialog map is refreshed. All 128 rendered pages and package/relationship, template-field and diagram-geometry checks pass. Historical AI, Lab1/2 and protected application/schema/migration files are unchanged. This closes the scoped messaging export gap; broader D01, human-account and performance acceptance remain open. See the [coursework index](../reference/lab2-carryover/README.md#messaging-reconciliation).
 
 ## Permanent account deletion — approved 23 October 2026
 

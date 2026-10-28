@@ -5,4 +5,4 @@ Both files from `lab2/completed-documents/` are copied here. The original AI exc
 - [Editable report](TuitionFinder_SG_Technology_Stack_AI_Report.docx)
 - [PDF report](TuitionFinder_SG_Technology_Stack_AI_Report.pdf)
 
-Use [the main Lab 3 document index](../completed-documents-ver-2/README.md) for the revised requirements and analysis catalogues. Follow the root [WORKFLOW.md](../../WORKFLOW.md) for future cycles.
+Use [the main Lab 3 document index](../lab2-carryover/README.md) for the revised requirements and analysis catalogues. Follow the root [WORKFLOW.md](../../../WORKFLOW.md) for future cycles.

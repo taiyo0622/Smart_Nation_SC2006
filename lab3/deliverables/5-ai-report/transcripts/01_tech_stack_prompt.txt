@@ -1,0 +1,5 @@
+Based on the uploaded design materials, recommend a technology stack appropriate for an entry-level software engineering team.
+
+use commercially common ones that is commonly used for deployment pls
+
+Uploaded materials (in ./uploads): our Lab 1 system description (Lab1_System_Description_SRS.pdf) and our updated Lab 3 design class diagrams (CD0_Overview to CD6_Entity_Classes_and_Persistence, also attached as images).

@@ -1,7 +1,7 @@
 # Lab 3 System Architecture — TuitionFinder SG
 
 This folder holds the Lab 3 **System architecture** deliverable (Lab 3 manual §3.1.2 and §4).
-[`System_Architecture.excalidraw`](System_Architecture.excalidraw) is the editable master, and [`System_Architecture.png`](System_Architecture.png) is its export.
+[`System_Architecture.excalidraw`](System_Architecture.excalidraw) is the editable master, and [`System_Architecture.png`](System_Architecture.png) / [`System_Architecture.pdf`](System_Architecture.pdf) are its exports.
 
 ![System architecture](System_Architecture.png)
 
@@ -18,7 +18,7 @@ Lec 12 defines a software architecture as **{components, connectors}**: it is hi
   - Dashed arrows are in-process «call» dependencies.
   - Red arrows are deviations from strict layering, numbered ①–⑤. They follow the same rule: solid red is a network connector (① ②), dashed red is an in-process call that skips a layer (③ ④ ⑤).
 
-Class-level detail (attributes, operations, multiplicities) is in [CD0–CD6](../README.md), not here.
+Class-level detail (attributes, operations, multiplicities) is in [CD0–CD6](../2-design-model/README.md), not here.
 
 ## How the architecture was derived (Lec 12 §4: FR → NFR → principles → patterns → constraints)
 
@@ -67,7 +67,7 @@ Edit the `.excalidraw` master in Excalidraw (or the VS Code extension) and expor
 
 ```bash
 cd excalidraw-diagram-skill/references
-uv run python render_excalidraw.py ../../lab3/design-model/architecture/System_Architecture.excalidraw --width 3400 --scale 1
+uv run python render_excalidraw.py ../../lab3/deliverables/3-system-architecture/System_Architecture.excalidraw --width 3400 --scale 1
 ```
 
 Revision 3.7 (20 October 2026) preserves the reviewed component/connector layout. The OneMap gateway component covers maps and routing with shared token renewal; Google Routes is explicitly retained, not the runtime default. Search Preferences declares departure readiness. LessonShortlistProvider retains private queue-time travel history, and comparison displays it without a separate travel page or routing. No database structure changes arise from this documentation revision.

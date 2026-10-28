@@ -2,7 +2,7 @@
 
 Centre lifecycle: [details-only registration and later lesson publication](CENTRE_REGISTRATION.md). Submit/review require identity/contact/geography/authority only. Approval sets identity/ownership without publishing an empty centre. Lesson-draft management and complete profile publication require the current ACTIVE approved owner, even before first public listing.
 
-Current requirements: [Lab 3 copied documents](../completed-documents-ver-2/README.md) and [current feature guides](README.md). These replace conflicting historical Lab 2 examples without treating unfinished APIs/screens as completed.
+Current requirements: [Lab 3 copied documents](../reference/lab2-carryover/README.md) and [current feature guides](README.md). These replace conflicting historical Lab 2 examples without treating unfinished APIs/screens as completed.
 
 ## Hourly pricing and address refinement
 
