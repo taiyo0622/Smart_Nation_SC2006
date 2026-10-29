@@ -1,0 +1,5 @@
+Follow-up question. In Lab 2, with the same prompt, the AI recommended: React + TypeScript + Vite frontend; Node.js LTS + Express backend; PostgreSQL; "evaluate Supabase Auth"; Docker with managed hosting and PostgreSQL for deployment; and Google Maps, Places and Routes for maps and data.
+
+Since then our team has changed some choices: we dropped Docker, we use OneMap (with Leaflet) instead of Google Maps/Routes for maps, address search and travel times, we use Supabase Auth with email/password sign-in (not Google sign-in), and we use Prisma only for migrations with node-postgres (pg) for queries. Our programming language (TypeScript) is unchanged.
+
+Compare our Lab 2 recommendation with our current choices. Do you agree or disagree with our decision to change? Please answer briefly.

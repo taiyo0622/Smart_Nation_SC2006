@@ -4,7 +4,7 @@ Centre lifecycle: [identity approval is separate from lesson publication](CENTRE
 
 For directory responsibilities and where to place new code, see the [directory guide](DIRECTORY_GUIDE.md).
 
-The current agreed requirements are the [Lab 3 document copies](../completed-documents-ver-2/README.md), with [current feature guides](README.md) governing approved refinements. Copied Lab 2 drawings remain analysis references, not completed Lab 3 runtime design diagrams. Implementation coverage and unfinished frontend flows are tracked in [the feature audit](FEATURE_AUDIT.md).
+The current agreed requirements are the [Lab 3 document copies](../reference/lab2-carryover/README.md), with [current feature guides](README.md) governing approved refinements. Copied Lab 2 drawings remain analysis references, not completed Lab 3 runtime design diagrams. Implementation coverage and unfinished frontend flows are tracked in [the feature audit](FEATURE_AUDIT.md).
 
 The implementation maps the Lab 2 responsibility catalogue to a modular Express application in OOP TypeScript. `Application` is the Lab 3 startup class/composition root. Each boundary class receives named control objects through constructor injection. Controls coordinate use cases, repositories encapsulate shared entity reads/writes, the Database port executes parameterised SQL and transactions, and gateway interfaces isolate external providers. Composite control transitions use the Database port directly within their unit of work. Persisted entities are typed data projections in `domain/types.ts`; input records and collections are validated in `domain/validation.ts`.
 

@@ -1,0 +1,7 @@
+Using our uploaded design class diagrams as input (./uploads/CD0_Overview.png to CD6_Entity_Classes_and_Persistence.png, also attached as images), generate a minimal skeleton template for our project TuitionFinder SG. Our preferred programming language is TypeScript: a React + Vite frontend and a Node.js + Express backend.
+
+Create the skeleton inside ./output as a folder hierarchy of files that follows the boundary / control / entity stereotypes in the class diagrams.
+
+IMPORTANT: Do NOT put any code inside the files. Every file must be empty except for TODO comments describing what should go in that file later (e.g. which class it holds and its responsibilities). No imports, no class or function declarations, no type definitions, no config contents, no package.json dependencies.
+
+When finished, package the ./output folder as ./TuitionFinderSG_AI_Skeleton.zip so we can download it, and give us a short summary of the folder structure you created.
