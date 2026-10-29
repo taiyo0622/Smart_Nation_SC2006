@@ -10,13 +10,14 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  color: #192c3c;
-  background: #f7f9fc;
+  color: #14283a;
+  background: #f3f6fa;
+  font-size: 16px;
   font-synthesis: none;
   font-weight: 400;
-  --blue: #255ee8;
-  --muted: #647488;
-  --border: #e3e9f1;
+  --blue: #1749b8;
+  --muted: #46576a;
+  --border: #c4cfdb;
 }
 * {
   box-sizing: border-box;
@@ -35,14 +36,14 @@ p {
   margin-top: 0;
 }
 h1 {
-  font-size: clamp(30px, 3vw, 42px);
+  font-size: clamp(32px, 3vw, 44px);
   letter-spacing: -1.6px;
   line-height: 1.15;
   margin-bottom: 12px;
   font-weight: 650;
 }
 h2 {
-  font-size: 19px;
+  font-size: 20px;
   letter-spacing: -0.4px;
   font-weight: 650;
 }
@@ -53,7 +54,7 @@ h3 {
 p {
   color: var(--muted);
   line-height: 1.65;
-  font-size: 14px;
+  font-size: 16px;
 }
 button,
 input,
@@ -66,20 +67,20 @@ button,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid #dbe3ee;
+  border: 1px solid #aebdcd;
   border-radius: 8px;
   padding: 11px 16px;
   background: white;
   color: #26415a;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.35;
 }
 button:hover,
 .button:hover {
-  background: #eef3ff;
-  border-color: #b8cafa;
+  background: #e5edfc;
+  border-color: #7996c8;
 }
 button:disabled {
   opacity: 0.55;
@@ -156,11 +157,11 @@ nav {
   gap: 25px;
   align-items: center;
   flex: 1;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 550;
 }
 nav a {
-  color: #677586;
+  color: #46576a;
   display: flex;
   gap: 8px;
   align-items: center;
@@ -173,7 +174,7 @@ nav a.active {
   display: flex;
   gap: 12px;
   align-items: center;
-  font-size: 13px;
+  font-size: 14px;
 }
 .icon-button {
   padding: 9px;
@@ -197,8 +198,8 @@ nav a.active {
 }
 .eyebrow {
   display: block;
-  font-size: 11px;
-  letter-spacing: 1.6px;
+  font-size: 12px;
+  letter-spacing: 1.4px;
   font-weight: 650;
   text-transform: uppercase;
   color: #557386;
@@ -240,7 +241,7 @@ nav a.active {
   color: var(--muted);
 }
 .filter-note p {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
   margin-bottom: 0;
 }
@@ -251,17 +252,17 @@ nav a.active {
   border-radius: 9px;
 }
 .guest-card h3 {
-  font-size: 13px;
+  font-size: 14px;
   margin-bottom: 8px;
 }
 .guest-card p {
-  font-size: 12px;
+  font-size: 14px;
 }
 .guest-card a {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 .map-shell {
@@ -292,8 +293,8 @@ nav a.active {
   color: #50695d;
   border-radius: 5px;
   padding: 7px 11px;
-  font-size: 9px;
-  letter-spacing: 1.1px;
+  font-size: 11px;
+  letter-spacing: 0.8px;
 }
 .centre-pin {
   background: transparent;
@@ -326,7 +327,7 @@ nav a.active {
   margin: 0;
 }
 .results-heading > span {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 .results-grid {
@@ -354,7 +355,7 @@ nav a.active {
   line-height: 1.4;
 }
 .centre-card p {
-  font-size: 11px;
+  font-size: 13px;
   margin-bottom: 12px;
 }
 .result-number {
@@ -382,13 +383,13 @@ nav a.active {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 14px;
-  font-size: 11px;
-  color: #536479;
+  font-size: 13px;
+  color: #405367;
   margin-bottom: 14px;
 }
 .badge {
   display: inline-block;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 550;
   padding: 5px 8px;
   border-radius: 5px;
@@ -403,8 +404,8 @@ nav a.active {
 }
 .region-label {
   margin-left: 9px;
-  font-size: 10px;
-  color: #647488;
+  font-size: 12px;
+  color: #46576a;
 }
 .notice {
   display: flex;
@@ -415,7 +416,7 @@ nav a.active {
   border: 1px solid #dce7fa;
   border-radius: 9px;
   color: #3c5671;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.6;
 }
 .notice svg {
@@ -437,7 +438,7 @@ nav a.active {
 }
 .empty-state p {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
 }
 .empty-symbol {
   display: inline-grid;
@@ -481,7 +482,7 @@ nav a.active {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 14px;
   margin-bottom: 24px;
 }
 .facts {
@@ -493,7 +494,7 @@ nav a.active {
   display: grid;
   grid-template-columns: 170px 1fr;
   gap: 16px;
-  font-size: 13px;
+  font-size: 14px;
 }
 dt {
   color: var(--muted);
@@ -508,7 +509,7 @@ dd {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 14px;
 }
 td,
 th {
@@ -541,14 +542,14 @@ th {
   gap: 13px;
   align-items: center;
   margin: auto;
-  font-size: 12px;
+  font-size: 14px;
 }
 .child-strip select {
   max-width: 230px;
   width: auto;
   padding: 5px 8px;
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
 }
 .child-strip a {
   margin-left: auto;
@@ -561,8 +562,8 @@ th {
   max-width: 1440px;
   padding: 24px 38px;
   border-top: 1px solid var(--border);
-  font-size: 11px;
-  color: #8693a1;
+  font-size: 12px;
+  color: #536579;
 }
 .site-footer span:first-child {
   font-weight: 600;
@@ -677,9 +678,9 @@ th {
   max-width: calc(100% - 24px);
   padding: 8px 12px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.95);
-  color: #1e3a8a;
-  font-size: 12px;
+  background: rgba(255, 255, 255, 0.98);
+  color: #173b82;
+  font-size: 13px;
   box-shadow: 0 1px 6px #0002;
 }
 .region-map-status button {
@@ -696,7 +697,7 @@ th {
 .matching-card h3 {
   font-size: 20px;
 }
-.matching-facts {
+.matching-facts dd {
   display: grid;
   gap: 12px;
   margin: 18px 0;
@@ -706,7 +707,7 @@ th {
 }
 .matching-facts dt {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   margin-bottom: 3px;
 }
 .matching-facts dd {
@@ -721,7 +722,7 @@ th {
 
 .field-error {
   color: #a72727;
-  font-size: 13px;
+  font-size: 14px;
   margin: 5px 0 10px;
 }
 [aria-invalid="true"] {
@@ -804,7 +805,7 @@ th {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 .lesson-selection input[type="checkbox"] {
@@ -842,7 +843,7 @@ th {
   margin: 0;
 }
 .matching-rating {
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
   color: var(--muted);
 }
@@ -872,7 +873,7 @@ th {
 }
 .matching-journey dt {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   margin-bottom: 6px;
 }
 .matching-journey dd {
@@ -903,7 +904,7 @@ th {
   padding: 12px 0;
 }
 .matching-travel-note {
-  font-size: 12px;
+  font-size: 14px;
   max-width: 75ch;
 }
 @media (max-width: 400px) {

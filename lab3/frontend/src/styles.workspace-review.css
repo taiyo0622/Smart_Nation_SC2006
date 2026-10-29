@@ -881,3 +881,72 @@ body {
     transition: none;
   }
 }
+
+.admin-workspace .review-queue,
+.admin-workspace .review-detail {
+  border: 1px solid #879bb2;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 8px #14283a12;
+}
+.admin-workspace .review-queue {
+  padding: 18px;
+}
+.admin-workspace .review-queue-heading {
+  padding-bottom: 12px;
+  border-bottom: 2px solid #879bb2;
+}
+.admin-workspace .review-queue-heading span {
+  color: #405367;
+  font-size: 14px;
+}
+.admin-workspace .workspace-empty {
+  margin-block: 16px;
+  padding: 20px;
+  border: 1px solid #9aabc0;
+  border-radius: 10px;
+  background: #eaf1fb;
+  color: #243b53;
+}
+.admin-workspace .workspace-empty p {
+  color: #405367;
+}
+.admin-workspace .admin-table-frame {
+  border: 1px solid #879bb2;
+  border-radius: 8px;
+  background: #fff;
+}
+.admin-workspace .admin-data-table :is(th, td) {
+  border-color: #bdc9d7;
+  font-size: 14px;
+}
+.admin-workspace .admin-data-table thead th {
+  border-bottom: 2px solid #879bb2;
+  background: #dce7f5;
+  color: #243b53;
+}
+.admin-workspace .review-detail {
+  padding: 24px;
+}
+.admin-workspace .review-no-selection {
+  padding: 24px;
+  border: 1px dashed #879bb2;
+  border-radius: 10px;
+  background: #eaf1fb;
+}
+.admin-workspace .review-section,
+.admin-workspace .review-decision,
+.admin-workspace .review-extra {
+  border: 1px solid #9aabc0;
+  border-radius: 10px;
+  background: #f6f8fc;
+}
+.admin-workspace .review-section,
+.admin-workspace .review-decision {
+  padding: 20px;
+  margin-block: 16px;
+}
+.admin-workspace .review-extra {
+  padding: 14px 16px;
+  margin-block: 12px;
+}

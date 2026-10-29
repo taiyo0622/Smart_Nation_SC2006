@@ -14,13 +14,13 @@
   margin-bottom: 20px;
 }
 .explorer-heading .eyebrow {
-  font-size: 9px;
-  letter-spacing: 2.4px;
-  color: #61758d;
+  font-size: 11px;
+  letter-spacing: 1.8px;
+  color: #40556b;
 }
 .explorer-heading h1 {
   margin: 6px 0 0;
-  font-size: clamp(25px, 2.5vw, 36px);
+  font-size: clamp(28px, 2.5vw, 38px);
   font-weight: 550;
   letter-spacing: -1.5px;
 }
@@ -29,8 +29,8 @@
 }
 .explorer-heading > p {
   margin: 0 0 4px;
-  color: #738297;
-  font-size: 12px;
+  color: #46576a;
+  font-size: 14px;
 }
 .explorer-map-shell {
   border-radius: 20px;
@@ -82,8 +82,8 @@
   gap: 9px;
   align-items: center;
   border-radius: 12px;
-  color: #263c57;
-  font-size: 12px;
+  color: #20364d;
+  font-size: 14px;
   pointer-events: auto;
 }
 .filter-count {
@@ -94,7 +94,7 @@
   border-radius: 7px;
   background: #eaf0ff;
   color: #255ee8;
-  font-size: 11px;
+  font-size: 13px;
 }
 .explorer-filter-panel {
   margin-top: 10px;
@@ -122,10 +122,10 @@
   padding: 12px;
 }
 .explorer-filter-panel .guest-card h3 {
-  font-size: 12px;
+  font-size: 14px;
 }
 .explorer-filter-panel .guest-card p {
-  font-size: 11px;
+  font-size: 13px;
 }
 .explorer-map-summary {
   position: absolute;
@@ -139,8 +139,8 @@
   border-radius: 14px;
 }
 .explorer-map-summary .eyebrow {
-  font-size: 8px;
-  letter-spacing: 1.7px;
+  font-size: 10px;
+  letter-spacing: 1.4px;
 }
 .explorer-map-summary strong {
   font-size: 17px;
@@ -151,7 +151,7 @@
   display: grid;
   gap: 6px;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .radius-control > span {
   display: flex;
@@ -179,13 +179,13 @@
   outline-offset: 3px;
 }
 .explorer-map-summary #search-radius-help {
-  font-size: 10px;
+  font-size: 12px;
   max-width: 240px;
-  color: #52647b;
+  color: #405367;
 }
 .explorer-map-summary > span:last-child {
-  font-size: 11px;
-  color: #6f8095;
+  font-size: 13px;
+  color: #46576a;
 }
 .explorer-map-shell:has(.explorer-filter-panel) .explorer-map-summary {
   visibility: hidden;
@@ -222,7 +222,7 @@
   margin-bottom: 6px;
 }
 .explorer-stage .notice {
-  font-size: 12px;
+  font-size: 14px;
 }
 @keyframes filter-reveal {
   from {
@@ -245,10 +245,10 @@
     margin-bottom: 16px;
   }
   .explorer-heading h1 {
-    font-size: 27px;
+    font-size: 29px;
   }
   .explorer-heading > p {
-    font-size: 11px;
+    font-size: 13px;
   }
   .explorer-map-shell {
     border-radius: 15px;
@@ -366,7 +366,7 @@
 }
 .discovery-marker-summary p {
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--discovery-ink);
   margin: 0 0 12px;
   line-height: 1.5;
@@ -377,7 +377,7 @@
 }
 .discovery-field-help {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--muted);
   font-weight: 400;
@@ -427,7 +427,7 @@
   line-height: 1.2;
 }
 .discovery-cluster-content span {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -473,7 +473,7 @@
   overflow-wrap: anywhere;
 }
 .discovery-cluster-panel p {
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 .discovery-centre-row {
@@ -498,14 +498,14 @@
 }
 .discovery-centre-row small {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--muted);
   margin-top: 4px;
   overflow-wrap: anywhere;
 }
 .discovery-centre-row-action {
-  font-size: 11px;
+  font-size: 13px;
   white-space: nowrap;
   color: var(--discovery-accent);
 }

@@ -1,7 +1,7 @@
 label {
   display: block;
-  font-size: 11px;
-  color: #566a7e;
+  font-size: 14px;
+  color: #263b50;
   font-weight: 550;
   margin-bottom: 17px;
 }
@@ -9,21 +9,21 @@ input,
 select {
   width: 100%;
   padding: 12px 11px;
-  border: 1px solid #dce3ed;
+  border: 1px solid #94a5b8;
   border-radius: 7px;
   background: #fff;
-  color: #243c50;
-  font-size: 12px;
+  color: #172d42;
+  font-size: 15px;
   margin-top: 8px;
-  min-height: 42px;
+  min-height: 44px;
 }
 input::placeholder {
-  color: #91a0af;
+  color: #526579;
 }
 .optional {
   float: right;
-  color: #8a99a9;
-  font-size: 10px;
+  color: #4a5d72;
+  font-size: 12px;
 }
 .field-pair {
   display: grid;
@@ -37,9 +37,9 @@ fieldset {
   margin: 0 0 22px;
 }
 legend {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  color: #566a7e;
+  color: #263b50;
   margin-bottom: 12px;
 }
 .choice {
@@ -48,7 +48,7 @@ legend {
   gap: 8px;
   font-weight: 400;
   margin-bottom: 10px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .choice input,
 .region-choice input {
@@ -79,9 +79,9 @@ legend {
   cursor: pointer;
 }
 .checked {
-  background: #edf3ff;
-  border-color: #acc3f6;
-  color: #255ee8;
+  background: #e4edff;
+  border-color: #7898d2;
+  color: #1749b8;
 }
 .button-row {
   display: flex;
@@ -89,8 +89,8 @@ legend {
   flex-wrap: wrap;
 }
 .fine-print {
-  font-size: 11px;
-  color: #7a8b9c;
+  font-size: 13px;
+  color: #46576a;
   line-height: 1.7;
   margin-top: 15px;
 }
@@ -126,8 +126,8 @@ legend {
 }
 .save-bar > span {
   margin-right: auto;
-  font-size: 12px;
-  color: #647488;
+  font-size: 14px;
+  color: #46576a;
 }
 .auth-layout {
   display: grid;
@@ -152,7 +152,7 @@ legend {
 .auth-story > a {
   display: block;
   margin-top: 40px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .story-feature {
   display: flex;
@@ -174,7 +174,7 @@ legend {
 }
 .story-feature p {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
 }
 .auth-form {
   padding: 35px;
@@ -184,7 +184,7 @@ legend {
   font-size: 26px;
 }
 .auth-form > p {
-  font-size: 12px;
+  font-size: 14px;
   margin-bottom: 25px;
 }
 .auth-switch {
