@@ -173,3 +173,28 @@ it("HTTP publication and lesson drafts reject monthly bypasses; unauthenticated 
     );
   }
 });
+it("rejects secondary-only subjects on primary-level listings when publishing, but still reads older ones", () => {
+  const chemistry = {
+    ...hourly,
+    offerings: [{ ...hourly.offerings[0]!, subject: "CHEMISTRY" }],
+    sessions: [{ ...hourly.sessions[0]!, subject: "CHEMISTRY" }],
+  };
+  const result = hourlyPublicationData.safeParse(chemistry);
+  assert.equal(result.success, false);
+  assert.deepEqual(
+    result.error!.issues.map((issue) => issue.path.join(".")).sort(),
+    ["offerings.0.subject", "sessions.0.subject"],
+  );
+  assert.match(result.error!.issues[0]!.message, /Primary levels only take/);
+  // Historical reads are unaffected.
+  assert.equal(profileData.safeParse(chemistry).success, true);
+  // Secondary levels may offer it.
+  assert.equal(
+    hourlyPublicationData.safeParse({
+      ...chemistry,
+      offerings: [{ ...chemistry.offerings[0]!, level: "S3" }],
+      sessions: [{ ...chemistry.sessions[0]!, level: "S3" }],
+    }).success,
+    true,
+  );
+});

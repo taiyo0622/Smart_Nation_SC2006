@@ -22,9 +22,16 @@ export function LessonComparisonPage() {
   const gaps = starts.some((start) => start.journeys.some((j) => !j));
   return (
     <>
-      <Link className="back-link" to="/shortlist">
-        ← Back to saved lessons
-      </Link>
+      <div className="compare-back-links">
+        <Link className="back-link" to="/shortlist">
+          ← Back to saved lessons
+        </Link>
+        {s.selected.length < 4 && (
+          <Link className="back-link" to="/results">
+            Find more lessons in Results →
+          </Link>
+        )}
+      </div>
       <PageHeading
         eyebrow="Your lesson options"
         title="Compare saved lessons"

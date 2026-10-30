@@ -1,5 +1,5 @@
 import { LessonCart } from "./components/LessonCart";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   Link,
   NavLink,
@@ -90,6 +90,11 @@ const MessagesPage = lazy(() =>
 );
 export function App() {
   const { pathname } = useLocation();
+  // Start each screen at the top rather than at the previous screen's scroll.
+  useEffect(() => {
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [pathname]);
   const { account, logout } = useAuth(),
     { selected } = useChildren();
   const [logoutError, setLogoutError] = useState("");
@@ -135,8 +140,8 @@ export function App() {
             </NavLink>
             {account?.role === "PARENT" && (
               <>
-                <NavLink to="/children">Children</NavLink>
-                <NavLink to="/preferences">Preferences</NavLink>
+                {/* Children and Preferences are reached from the child bar
+                    (dropdown and Edit preferences), not separate tabs. */}
                 <NavLink to="/results">Results</NavLink>
                 <NavLink to="/shortlist">Shortlist</NavLink>
               </>

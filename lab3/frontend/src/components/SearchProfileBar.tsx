@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowUpDown,
   BookOpen,
@@ -17,6 +17,8 @@ import { label } from "../api";
 import { timeRange } from "../timeDisplay";
 import { days } from "../types";
 
+const ADD_CHILD = "__add-child__";
+const MANAGE_CHILDREN = "__manage-children__";
 const initials = (name: string) =>
   name
     .split(/\s+/)
@@ -136,19 +138,11 @@ export function SearchProfileBar() {
 export function ChildSwitcher({ label: text }: { label: string }) {
   const { children, selected, select } = useChildren();
   const preferences = useOptionalPreferences();
+  const navigate = useNavigate();
   if (!selected) return null;
   // Fall back to the selected child while the list is still loading.
   const choices = children?.length ? children : [selected];
   const locked = !!preferences?.dirty;
-  if (choices.length < 2)
-    return (
-      <div className="search-profile-who">
-        <span className="search-profile-label">{text}</span>
-        <strong className="search-child-name">
-          {selected.name} · {selected.level}
-        </strong>
-      </div>
-    );
   return (
     <div className="search-profile-who">
       <label className="search-profile-label" htmlFor="search-child">
@@ -163,13 +157,22 @@ export function ChildSwitcher({ label: text }: { label: string }) {
           title={
             locked ? "Save or cancel your changes to switch child" : undefined
           }
-          onChange={(event) => select(event.target.value)}
+          onChange={(event) => {
+            const value = event.target.value;
+            // The last two entries are actions, not children.
+            if (value === ADD_CHILD) navigate("/children?add=1");
+            else if (value === MANAGE_CHILDREN) navigate("/children");
+            else select(value);
+          }}
         >
           {choices.map((child) => (
             <option key={child.child_id} value={child.child_id}>
               {child.name} · {child.level}
             </option>
           ))}
+          <option disabled>──────────</option>
+          <option value={ADD_CHILD}>＋ Add a child</option>
+          <option value={MANAGE_CHILDREN}>Manage children</option>
         </select>
         <ChevronDown size={16} aria-hidden="true" />
       </div>

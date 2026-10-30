@@ -31,6 +31,27 @@ export const subjects = [
   "GEOGRAPHY",
   "LITERATURE",
 ] as const;
+/**
+ * Primary school (P1–P6) is taught English, Mathematics, Science and the mother
+ * tongue languages only; the rest are secondary or JC subjects.
+ */
+export const primarySubjects = [
+  "ENGLISH",
+  "MATHEMATICS",
+  "SCIENCE",
+  "CHINESE",
+  "MALAY",
+  "TAMIL",
+] as const satisfies readonly (typeof subjects)[number][];
+export const isPrimaryLevel = (level: string) => /^P[1-6]$/.test(level);
+/** Subjects that can be chosen for an academic level. */
+export function subjectsForLevel(
+  level: string,
+): readonly (typeof subjects)[number][] {
+  return isPrimaryLevel(level) ? primarySubjects : subjects;
+}
+export const primarySubjectMessage =
+  "Primary levels only take English, Mathematics, Science, Chinese, Malay or Tamil.";
 /** URA planning regions; North-East replaces the earlier mockup's unofficial South. */
 export const regions = [
   "NORTH",

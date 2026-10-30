@@ -1053,3 +1053,51 @@ th {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.setup-steps {
+  max-width: 640px;
+}
+.setup-steps h2 {
+  margin-top: 0;
+}
+.setup-steps ol {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 20px;
+  padding: 0;
+  list-style: none;
+  counter-reset: setup;
+}
+.setup-steps li {
+  counter-increment: setup;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+}
+.setup-steps li::before {
+  content: counter(setup);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+}
+.setup-steps li.current {
+  color: #14283a;
+  font-weight: 600;
+}
+.setup-steps li.current::before {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+.setup-steps li.done::before {
+  content: "✓";
+  background: #e5f4ea;
+  border-color: #b9d9c3;
+  color: #1d6b38;
+}

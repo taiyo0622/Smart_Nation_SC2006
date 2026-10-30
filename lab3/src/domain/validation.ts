@@ -5,8 +5,10 @@ import {
   modes,
   priorities,
   regions,
+  primarySubjectMessage,
   roles,
   subjects,
+  subjectsForLevel,
 } from "./types.js";
 
 export const uuid = z.uuid();
@@ -27,11 +29,21 @@ export const slot = z
     message: "End must be after start",
     path: ["endTime"],
   });
-export const childData = z.strictObject({
-  name: text(64),
-  level: z.enum(levels),
-  subjects: set(z.enum(subjects), 1, 13),
-});
+export const childData = z
+  .strictObject({
+    name: text(64),
+    level: z.enum(levels),
+    subjects: set(z.enum(subjects), 1, 13),
+  })
+  .superRefine((v, ctx) => {
+    const allowed = subjectsForLevel(v.level);
+    if (v.subjects.some((s) => !allowed.includes(s)))
+      ctx.addIssue({
+        code: "custom",
+        message: primarySubjectMessage,
+        path: ["subjects"],
+      });
+  });
 export const preferenceData = z
   .strictObject({
     subject: z.enum(subjects),
@@ -357,6 +369,24 @@ export const hourlyPublicationData = profileData.superRefine((value, ctx) => {
       path: ["offerings"],
       message: "Add complete subject-level hourly fees before publishing.",
     });
+  // Primary levels only take primary subjects (e.g. no P2 Chemistry). Checked on
+  // publish, not on reads, so older saved listings can still be displayed.
+  value.offerings?.forEach((o, i) => {
+    if (!subjectsForLevel(o.level).includes(o.subject))
+      ctx.addIssue({
+        code: "custom",
+        path: ["offerings", i, "subject"],
+        message: primarySubjectMessage,
+      });
+  });
+  value.sessions.forEach((session, i) => {
+    if (!subjectsForLevel(session.level).includes(session.subject))
+      ctx.addIssue({
+        code: "custom",
+        path: ["sessions", i, "subject"],
+        message: primarySubjectMessage,
+      });
+  });
 });
 
 export const draftData = z

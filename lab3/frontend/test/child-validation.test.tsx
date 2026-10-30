@@ -76,6 +76,7 @@ async function mount() {
 }
 it("shows adjacent accessible name and subjects errors, then clears corrected errors without a write", async () => {
   await mount();
+  fireEvent.click(screen.getByRole("button", { name: "Add child" }));
   fireEvent.change(screen.getByLabelText("Child's name"), {
     target: { value: "   " },
   });
@@ -128,7 +129,7 @@ it("Cancel restores persisted child values and clears validation without saving"
     target: { value: "Unsaved" },
   });
   fireEvent.click(screen.getByRole("checkbox", { name: "Science" }));
-  fireEvent.click(screen.getByRole("button", { name: "Cancel edits" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(state.editor.draft).toEqual({
     name: "Saved child",
     level: "P4",
@@ -139,7 +140,7 @@ it("Cancel restores persisted child values and clears validation without saving"
   fireEvent.change(screen.getByLabelText("Child's name"), {
     target: { value: "New draft" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Cancel edits" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(state.editor.id).toBeNull();
   expect(state.editor.draft.name).toBe("");
   expect(writes()).toHaveLength(0);
@@ -198,7 +199,7 @@ it("deletion Cancel sends no request and confirmed deletion remains explicit", a
   await mount();
   fireEvent.click(screen.getByRole("button", { name: "Edit" }));
   fireEvent.click(screen.getByRole("button", { name: "Delete profile" }));
-  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.click(screen.getByRole("button", { name: "Keep profile" }));
   expect(writes()).toHaveLength(0);
   fireEvent.click(screen.getByRole("button", { name: "Delete profile" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirm deletion" }));
@@ -265,4 +266,59 @@ it("clears drafts and deletion confirmation on same-account suspension and ignor
   await act(async () => state.editor.save());
   await act(async () => state.editor.remove("child-a"));
   expect(writes()).toHaveLength(priorWrites);
+});
+
+it("keeps the form closed until Add child or Edit, and leads a new child to preferences", async () => {
+  await mount();
+  expect(screen.queryByLabelText("Child's name")).toBeNull();
+  expect(screen.getByRole("link", { name: "Search preferences" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Add child" }));
+  fireEvent.change(screen.getByLabelText("Child's name"), {
+    target: { value: "Second child" },
+  });
+  env.api.request.mockImplementationOnce(async () => ({
+    child_id: "child-b",
+    parent_id: "parent-a",
+    name: "Second child",
+    level: "P4",
+    subjects: ["MATHEMATICS"],
+  }));
+  records.push({
+    child_id: "child-b",
+    parent_id: "parent-a",
+    name: "Second child",
+    level: "P4",
+    subjects: ["MATHEMATICS"],
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+  expect(
+    await screen.findByRole("heading", { name: "Second child is saved" }),
+  ).toBeTruthy();
+  expect(screen.queryByLabelText("Child's name")).toBeNull();
+  expect(
+    screen.getByRole("link", { name: "Set Second child's preferences" }),
+  ).toBeTruthy();
+});
+it("opens the form straight away for a parent with no children yet", async () => {
+  records = [];
+  render(<Tree />);
+  expect(await screen.findByLabelText("Child's name")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+});
+it("offers only primary subjects for primary levels and drops the rest when moving down", async () => {
+  await mount();
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  expect(screen.queryByRole("checkbox", { name: "Chemistry" })).toBeNull();
+  expect(screen.getByRole("checkbox", { name: "Chinese" })).toBeTruthy();
+  expect(screen.getByText(/Primary levels take English/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Academic level"), {
+    target: { value: "S3" },
+  });
+  fireEvent.click(screen.getByRole("checkbox", { name: "Chemistry" }));
+  expect(state.editor.draft.subjects).toContain("CHEMISTRY");
+  fireEvent.change(screen.getByLabelText("Academic level"), {
+    target: { value: "P6" },
+  });
+  expect(state.editor.draft.subjects).toEqual(["MATHEMATICS", "SCIENCE"]);
+  expect(screen.queryByRole("checkbox", { name: "Chemistry" })).toBeNull();
 });

@@ -37,6 +37,8 @@ vi.mock("../src/contexts/PreferenceContext", () => ({
     captureTravelContext: env.captureTravelContext,
     searchChild: env.searchChild,
   }),
+  // The Shortlist page reads the current search only to offer "Find more".
+  useOptionalPreferences: () => null,
 }));
 let saved: LessonEntry[], failRead: boolean, failWrite: boolean;
 let state: ReturnType<typeof useLessonShortlist>;

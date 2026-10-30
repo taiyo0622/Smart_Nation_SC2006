@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import {
   ChildSwitcher,
   SearchProfileBar,
@@ -108,10 +108,44 @@ it("still lets the child be switched outside the preference provider", () => {
 });
 it("blocks switching child while preference edits are unsaved", () => {
   env.preferences!.dirty = true;
-  render(<ChildSwitcher label="Editing for" />);
+  render(
+    <MemoryRouter>
+      <ChildSwitcher label="Editing for" />
+    </MemoryRouter>,
+  );
   const select = screen.getByLabelText("Selected child") as HTMLSelectElement;
   expect(select.disabled).toBe(true);
   expect(
     screen.getByText("Save or cancel your changes to switch child."),
   ).toBeTruthy();
 });
+it("offers adding and managing children from the child dropdown", () => {
+  render(
+    <MemoryRouter initialEntries={["/results"]}>
+      <Routes>
+        <Route path="/results" element={<SearchProfileBar />} />
+        <Route path="/children" element={<Where />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  const select = screen.getByLabelText("Selected child") as HTMLSelectElement;
+  expect([...select.options].map((o) => o.textContent)).toEqual([
+    "Primary Two · P2",
+    "Sec Three · S3",
+    "──────────",
+    "＋ Add a child",
+    "Manage children",
+  ]);
+  fireEvent.change(select, { target: { value: "__add-child__" } });
+  expect(screen.getByTestId("where").textContent).toBe("/children?add=1");
+  expect(env.select).not.toHaveBeenCalled();
+});
+function Where() {
+  const location = useLocation();
+  return (
+    <p data-testid="where">
+      {location.pathname}
+      {location.search}
+    </p>
+  );
+}

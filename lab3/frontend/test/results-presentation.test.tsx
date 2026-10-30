@@ -273,10 +273,12 @@ describe("Compact Parent matching results", () => {
     environment.selected = null;
     render(<Tree />);
     expect(
-      screen
-        .getByRole("link", { name: "Add or select a child" })
-        .getAttribute("href"),
+      screen.getByRole("link", { name: "Add your child" }).getAttribute("href"),
     ).toBe("/children");
+    // A short guide shows where the parent is in setup.
+    expect(
+      screen.getByRole("listitem", { current: "step" }).textContent,
+    ).toMatch(/^Add your child/);
     expect(environment.api.request).not.toHaveBeenCalled();
   });
   it("shows loading and retries a failed matching request", async () => {

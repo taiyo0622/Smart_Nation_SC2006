@@ -9,6 +9,8 @@ import {
 import { FoundUsingTags } from "../components/FoundUsingTags";
 import { Notice, PageHeading, EmptyState } from "../components/ui";
 import { label } from "../api";
+import { useOptionalChildren } from "../contexts/ChildContext";
+import { useOptionalPreferences } from "../contexts/PreferenceContext";
 
 const MAX_COMPARE = 4;
 const lessonOf = (e: LessonEntry) => e.lesson ?? e.savedLesson;
@@ -45,6 +47,11 @@ export function ShortlistPage() {
   const s = useLessonShortlist(),
     navigate = useNavigate(),
     filtering = !!(s.childFilter || s.subject || s.year || s.day);
+  // The search Results currently shows, so a group can link back to it.
+  const searchChild = useOptionalChildren()?.selected ?? null;
+  const searchSubject = useOptionalPreferences()?.saved?.subject;
+  const inResults = (key: string) =>
+    !!searchChild && key === `${searchSubject}:${searchChild.level}`;
   const selectedEntries = s.selected.flatMap((id) => {
     const e = s.entries.find((x) => x.entryId === id);
     return e ? [e] : [];
@@ -76,13 +83,20 @@ export function ShortlistPage() {
         title="Your saved lessons"
         description="Lessons are grouped by subject and year. Compare up to four lessons from the same group side by side."
         action={
-          <button
-            className="button"
-            disabled={s.loading || s.busy}
-            onClick={() => void s.reload()}
-          >
-            Refresh saved lessons
-          </button>
+          <div className="button-row">
+            {searchChild && (
+              <Link className="button" to="/results">
+                Back to results
+              </Link>
+            )}
+            <button
+              className="button"
+              disabled={s.loading || s.busy}
+              onClick={() => void s.reload()}
+            >
+              Refresh saved lessons
+            </button>
+          </div>
         }
       />
       {s.error && (
@@ -180,17 +194,24 @@ export function ShortlistPage() {
                           ` · Tick up to ${MAX_COMPARE} to compare`}
                       </p>
                     </div>
-                    {ready.length >= 2 && ready.length <= MAX_COMPARE && (
-                      <button
-                        className="button primary"
-                        disabled={s.busy || s.loading}
-                        onClick={() =>
-                          compareGroup(ready.map((e) => e.entryId))
-                        }
-                      >
-                        Compare these {ready.length}
-                      </button>
-                    )}
+                    <div className="button-row">
+                      {inResults(group.key) && ready.length < MAX_COMPARE && (
+                        <Link className="button" to="/results">
+                          Find more in Results
+                        </Link>
+                      )}
+                      {ready.length >= 2 && ready.length <= MAX_COMPARE && (
+                        <button
+                          className="button primary"
+                          disabled={s.busy || s.loading}
+                          onClick={() =>
+                            compareGroup(ready.map((e) => e.entryId))
+                          }
+                        >
+                          Compare these {ready.length}
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="results-grid shortlist-grid">
                     {group.entries.map((e) => (

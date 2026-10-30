@@ -140,7 +140,11 @@ export function ResultsPage() {
       <PageHeading
         eyebrow="Your personalised search"
         title="Matching results"
-        description="Lessons that fit the search shown above. Change it with Edit preferences."
+        description={
+          selected && preferenceAction !== "required"
+            ? "Lessons that fit the search shown above. Change it with Edit preferences."
+            : "Your child's matching lessons will appear here once you've set them up."
+        }
       />
       {dirty && (
         <Notice>
@@ -182,23 +186,13 @@ export function ResultsPage() {
         </Notice>
       )}
       {!selected ? (
-        <EmptyState title="Choose a child first">
-          <Link to="/children">Add or select a child</Link> to find matches.
-        </EmptyState>
+        <SetupSteps step={1} />
+      ) : preferenceAction === "required" ? (
+        <SetupSteps step={2} childName={selected.name} />
       ) : preferenceAction ? (
-        <EmptyState
-          title={
-            preferenceAction === "required"
-              ? "Save preferences first"
-              : "Update this child's preferences"
-          }
-        >
-          <Link to="/preferences">
-            {preferenceAction === "required"
-              ? "Set up preferences"
-              : "Review preferences"}
-          </Link>{" "}
-          before finding matches.
+        <EmptyState title="Update this child's preferences">
+          <Link to="/preferences">Review preferences</Link> before finding
+          matches.
         </EmptyState>
       ) : matchBusy || (!loaded && !preferenceError) ? (
         <p role="status">
@@ -288,5 +282,46 @@ export function ResultsPage() {
         )
       )}
     </>
+  );
+}
+
+/**
+ * First-time guide on Results: a parent needs a child, then their preferences,
+ * before there is anything to match.
+ */
+function SetupSteps({ step, childName }: { step: 1 | 2; childName?: string }) {
+  const steps = [
+    "Add your child: name, level and subjects",
+    "Set what they need: subject, area, budget and free time",
+    "See matching lessons here, and save the ones you like",
+  ];
+  return (
+    <section className="panel setup-steps" aria-label="Get started">
+      <h2>
+        {step === 1
+          ? "Let's find lessons for your child"
+          : `Next, tell us what ${childName} needs`}
+      </h2>
+      <ol>
+        {steps.map((text, i) => (
+          <li
+            key={text}
+            className={i + 1 < step ? "done" : i + 1 === step ? "current" : ""}
+            aria-current={i + 1 === step ? "step" : undefined}
+          >
+            {text}
+          </li>
+        ))}
+      </ol>
+      {step === 1 ? (
+        <Link className="button primary" to="/children">
+          Add your child
+        </Link>
+      ) : (
+        <Link className="button primary" to="/preferences">
+          Set up preferences
+        </Link>
+      )}
+    </section>
   );
 }

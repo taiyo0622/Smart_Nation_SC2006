@@ -67,6 +67,31 @@ describe("UC-05/06 validation", () => {
       false,
     );
   });
+  it("limits primary levels to English, Mathematics, Science and mother tongues", () => {
+    const primary = childData.safeParse({
+      name: "Child",
+      level: "P5",
+      subjects: ["MATHEMATICS", "CHEMISTRY"],
+    });
+    assert.equal(primary.success, false);
+    assert.deepEqual(primary.error?.issues[0]?.path, ["subjects"]);
+    for (const subjects of [
+      ["ENGLISH", "MATHEMATICS", "SCIENCE"],
+      ["CHINESE", "MALAY", "TAMIL"],
+    ])
+      assert.equal(
+        childData.safeParse({ name: "Child", level: "P1", subjects }).success,
+        true,
+      );
+    assert.equal(
+      childData.safeParse({
+        name: "Child",
+        level: "S3",
+        subjects: ["ADDITIONAL_MATHEMATICS", "CHEMISTRY", "ENGLISH"],
+      }).success,
+      true,
+    );
+  });
   it("accepts adjacent slots but rejects overlapping/overnight slots", () => {
     assert.equal(
       preferenceData.safeParse({
