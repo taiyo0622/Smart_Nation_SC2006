@@ -123,7 +123,14 @@ function draftFromSaved(saved: Preferences): PreferenceDraft {
         : null,
     primaryTransportMode: saved.primary_transport_mode,
     comparisonModes: saved.comparison_modes,
-    rankingPriorities: saved.ranking_priorities,
+    // Ratings need Google Places, which is not configured, so Rating ranking is
+    // hidden. Older saved RATING entries are dropped from the editable draft.
+    rankingPriorities: (() => {
+      const kept = saved.ranking_priorities.filter(
+        (priority) => priority !== "RATING",
+      );
+      return kept.length ? kept : (["MONTHLY_FEE"] as typeof kept);
+    })(),
   };
 }
 /** Compare eligibility only: presentation priorities must never force classification. */

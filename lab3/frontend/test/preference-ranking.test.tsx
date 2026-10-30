@@ -391,6 +391,16 @@ describe("T01 preference and cached ranking cycle (synthetic API)", () => {
     render(<Tree />);
     await loaded();
     act(() => state.chooseOrigin(address));
+    // A saved origin needs a departure time for each lesson time.
+    act(() =>
+      state.setDraft({
+        ...state.draft,
+        availabilitySlots: state.draft.availabilitySlots.map((slot) => ({
+          ...slot,
+          departureTime: "15:00",
+        })),
+      }),
+    );
     await act(async () => {
       await state.save();
     });

@@ -6,7 +6,10 @@ import { AccountRepository } from "../src/repositories/AccountRepository.js";
 import { ParentRepository } from "../src/repositories/ParentRepository.js";
 import type { Database } from "../src/repositories/Database.js";
 import type { Row } from "../src/domain/types.js";
-import { preferenceData } from "../src/domain/validation.js";
+import {
+  preferenceData,
+  travelDepartureMissing,
+} from "../src/domain/validation.js";
 
 const input = {
   subject: "MATHEMATICS",
@@ -45,6 +48,58 @@ it("validates optional departure separately from the lesson window", () => {
       ],
     }).success,
     false,
+  );
+});
+
+it("requires a departure time for every weekly time once an origin is set", () => {
+  const origin = { address: "Home", latitude: 1.33, longitude: 103.85 };
+  const issues = (value: object) =>
+    (preferenceData.safeParse(value).error?.issues ?? []).map((i) =>
+      i.path.join("."),
+    );
+  // No origin: departure stays optional and "any weekly time" is allowed.
+  assert.deepEqual(issues(input), []);
+  assert.deepEqual(issues({ ...input, availabilitySlots: [] }), []);
+  // Origin with "any weekly time": blocked on the origin field.
+  assert.deepEqual(issues({ ...input, origin, availabilitySlots: [] }), [
+    "origin",
+  ]);
+  // Origin with a window lacking departure: blocked on that window.
+  assert.deepEqual(issues({ ...input, origin }), [
+    "availabilitySlots.0.departureTime",
+  ]);
+  assert.deepEqual(
+    issues({
+      ...input,
+      origin,
+      availabilitySlots: [
+        { ...input.availabilitySlots[0], departureTime: "14:00" },
+        { day: "TUESDAY", startTime: "15:00", endTime: "18:00" },
+      ],
+    }),
+    ["availabilitySlots.1.departureTime"],
+  );
+  assert.deepEqual(
+    issues({
+      ...input,
+      origin,
+      availabilitySlots: [
+        { ...input.availabilitySlots[0], departureTime: "14:00" },
+      ],
+    }),
+    [],
+  );
+  // Saved aggregates written before this rule are flagged for repair.
+  const saved = (origin_address: string | null, departure: string | null) => ({
+    origin_address,
+    slots: [{ departure_time: departure }],
+  });
+  assert.equal(travelDepartureMissing(saved(null, null)), false);
+  assert.equal(travelDepartureMissing(saved("Home", "14:00:00")), false);
+  assert.equal(travelDepartureMissing(saved("Home", null)), true);
+  assert.equal(
+    travelDepartureMissing({ origin_address: "Home", slots: [] }),
+    true,
   );
 });
 

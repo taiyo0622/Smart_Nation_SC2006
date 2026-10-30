@@ -132,9 +132,7 @@ describe("Reviewed preference correctness and optional origins", () => {
     response.preferences.slots[0]!.departure_time = "14:15:00";
     render(<Tree />);
     await loaded();
-    const field = screen.getAllByLabelText(
-      "Available to depart · optional",
-    )[0]!;
+    const field = screen.getAllByLabelText(/^Leave at/)[0]!;
     expect((field as HTMLInputElement).value).toBe("14:15");
     fireEvent.change(field, { target: { value: "23:59" } });
     fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
@@ -156,21 +154,99 @@ describe("Reviewed preference correctness and optional origins", () => {
     expect(
       JSON.parse(writes()[0]![1].body).availabilitySlots[0].departureTime,
     ).toBe("13:30");
+    // While an origin is saved, a blank departure blocks Save instead of searching.
     fireEvent.change(field, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
+    expect(
+      await screen.findByText(
+        "Add when they can leave. This is required while travel is on.",
+      ),
+    ).toBeTruthy();
+    expect(writes()).toHaveLength(1);
+    // Clearing the origin makes departure optional again, so the blank value saves.
+    fireEvent.click(screen.getByRole("button", { name: "Clear origin" }));
+    expect(
+      screen.queryByText(
+        "Add when they can leave. This is required while travel is on.",
+      ),
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
     await waitFor(() => expect(writes()).toHaveLength(2));
     expect(
       JSON.parse(writes()[1]![1].body).availabilitySlots[0].departureTime,
     ).toBeNull();
   });
+  it("blocks saving and searching with an origin but no weekly time", async () => {
+    render(<Tree />);
+    await loaded();
+    act(() => state.setDraft({ ...state.draft, availabilitySlots: [] }));
+    // The save bar says Save is blocked before anyone clicks it.
+    expect(screen.getByText("1 thing to fix before you can save")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: "Save & find matches →" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
+    expect(
+      await screen.findByText(
+        "To check travel, add a lesson time and when they can leave (below), or clear the address.",
+      ),
+    ).toBeTruthy();
+    expect(writes()).toHaveLength(0);
+    // The travel step offers the fix in place; adding a time asks for its departure.
+    fireEvent.click(screen.getByRole("button", { name: "Add a lesson time" }));
+    expect(state.draft.availabilitySlots).toHaveLength(1);
+    expect(screen.getAllByLabelText(/^Leave at/)).toHaveLength(1);
+    fireEvent.change(screen.getAllByLabelText(/^Leave at/)[0]!, {
+      target: { value: "15:00" },
+    });
+    expect(screen.queryByText(/before you can save/)).toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: "Save preferences" })
+        .getAttribute("aria-disabled"),
+    ).toBe("false");
+  });
+  it("orders sorting with move buttons and does not offer Rating", async () => {
+    render(<Tree />);
+    await loaded();
+    act(() =>
+      state.setDraft({
+        ...state.draft,
+        rankingPriorities: ["TRAVEL_TIME", "MONTHLY_FEE"],
+      }),
+    );
+    expect(screen.queryByRole("button", { name: /Rating/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Move Fee up" }));
+    expect(state.draft.rankingPriorities).toEqual([
+      "MONTHLY_FEE",
+      "TRAVEL_TIME",
+    ]);
+    expect(
+      (screen.getByRole("button", { name: "Move Fee up" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Travel time" }));
+    expect(state.draft.rankingPriorities).toEqual(["MONTHLY_FEE"]);
+    // The last remaining choice cannot be removed.
+    expect(
+      (screen.getByRole("button", { name: "Remove Fee" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Travel time" }));
+    expect(state.draft.rankingPriorities).toEqual([
+      "MONTHLY_FEE",
+      "TRAVEL_TIME",
+    ]);
+  });
   it("retains a departure draft after failed save and restores the saved time on discard", async () => {
     response.preferences.slots[0]!.departure_time = "14:15:00";
     render(<Tree />);
     await loaded();
-    fireEvent.change(
-      screen.getAllByLabelText("Available to depart · optional")[0]!,
-      { target: { value: "13:30" } },
-    );
+    fireEvent.change(screen.getAllByLabelText(/^Leave at/)[0]!, {
+      target: { value: "13:30" },
+    });
     saveError = new ApiError(503, "SAVE_FAILED", "Save failed");
     fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
     await screen.findByText("Save failed");
@@ -349,14 +425,14 @@ describe("Reviewed preference correctness and optional origins", () => {
     render(<Tree />);
     await loaded();
     const old = state.draft.origin;
-    fireEvent.change(screen.getByLabelText("Travel origin · optional"), {
+    fireEvent.change(screen.getByLabelText("Starting address"), {
       target: { value: "Address A" },
     });
     fireEvent.click(
       screen.getByRole("button", { name: "Find origin with OneMap" }),
     );
     await screen.findByText("Synthetic address A");
-    fireEvent.change(screen.getByLabelText("Travel origin · optional"), {
+    fireEvent.change(screen.getByLabelText("Starting address"), {
       target: { value: "Address B" },
     });
     expect(screen.queryByText("Synthetic address A")).toBeNull();
@@ -440,7 +516,7 @@ describe("Reviewed preference correctness and optional origins", () => {
     fireEvent.change(screen.getByLabelText("Day"), {
       target: { value: "MONDAY" },
     });
-    fireEvent.change(screen.getByLabelText("Travel origin · optional"), {
+    fireEvent.change(screen.getByLabelText("Starting address"), {
       target: { value: "unsaved query" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -561,7 +637,7 @@ describe("Optional search filters", () => {
   it("offers combined Public Transport and no separate Bus or comparison controls", async () => {
     render(<Tree />);
     await loaded();
-    const select = screen.getByLabelText("Primary mode for matching");
+    const select = screen.getByLabelText("How will they travel?");
     expect(
       within(select)
         .getAllByRole("option")

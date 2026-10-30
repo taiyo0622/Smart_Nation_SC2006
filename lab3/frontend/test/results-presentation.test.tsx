@@ -15,6 +15,7 @@ import {
   usePreferences,
 } from "../src/contexts/PreferenceContext";
 import { ResultsPage } from "../src/pages/ResultsPage";
+import { slot } from "../src/components/ResultCard";
 import { matchingFixture } from "../dev-preview/matching.fixture";
 import type { ChildProfile } from "../../src/domain/types";
 
@@ -183,13 +184,15 @@ describe("Compact Parent matching results", () => {
   it("explains saved settings independently from unsaved drafts without duplicated coordinates", async () => {
     response.preferences.origin_address = "Current location (1.33, 103.85)";
     response.preferences.budget = null;
-    response.preferences.slots = [];
+    // A saved origin requires a lesson time with a departure, so keep the fixture's slot.
     render(<Tree />);
     await screen.findByText("Synthetic learning studio");
     act(() => state.setDraft({ ...state.draft, budget: 100 }));
     fireEvent.click(screen.getByText("Saved search settings"));
     expect(screen.getByText("Any fee")).toBeTruthy();
-    expect(screen.getByText("Any weekly time")).toBeTruthy();
+    expect(
+      screen.getAllByText(slot(response.preferences.slots[0]!)).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText("Current location")).toBeTruthy();
     expect(screen.queryByText("S$100/hour")).toBeNull();
   });

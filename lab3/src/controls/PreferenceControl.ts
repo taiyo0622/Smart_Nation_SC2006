@@ -5,7 +5,11 @@ import type {
   Priority,
   SearchContext,
 } from "../domain/types.js";
-import type { PreferenceData } from "../domain/validation.js";
+import {
+  travelDepartureMissing,
+  TRAVEL_NEEDS_DEPARTURE,
+  type PreferenceData,
+} from "../domain/validation.js";
 import { AccountRepository } from "../repositories/AccountRepository.js";
 import { ParentRepository } from "../repositories/ParentRepository.js";
 import type { AccountControl } from "./AccountControl.js";
@@ -47,6 +51,13 @@ export class PreferenceControl {
       409,
       "PREFERENCES_INVALID",
       "Update preferences for this child",
+    );
+    // Older saved aggregates may predate the origin/departure rule; ask for repair.
+    requireCondition(
+      !travelDepartureMissing(preferences),
+      409,
+      "PREFERENCES_INVALID",
+      TRAVEL_NEEDS_DEPARTURE,
     );
     return { child, preferences };
   }

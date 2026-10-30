@@ -12,6 +12,23 @@ Hallmark layout: preserve the app font/blue palette; replace two dense columns w
 
 Revision 3.8 Word/PDF/diagram exports describe this optional-filter contract, automatic travel policy, concise matching cards and readable OneMap origins. See the coursework index for export verification; broader acceptance remains separate.
 
+## Origin requires departure times (30 October 2026)
+
+A saved travel origin turns on travel checks, and travel checks need a departure time. Previously, an origin with "Any weekly time" or a weekly time without "Available to depart" saved successfully but then failed every centre as `TRAVEL_TIME_UNAVAILABLE`, so the parent saw zero matches with no clear cause. The shared `preferenceData` schema now rejects that combination, so Save and Save & find are blocked with field errors until it is fixed:
+
+- Origin with no weekly time: error on `origin` ("To check travel, add a lesson time and when they can leave (below), or clear the address.").
+- Origin with a weekly time missing its departure: error on `availabilitySlots.N.departureTime` ("Add when they can leave. This is required while travel is on.").
+
+The departure label reads "required for travel" while an origin is selected and "optional" otherwise. Clearing the origin removes the requirement. Saved aggregates written before this rule are caught twice: the frontend load check marks them "Review and save these preferences before matching", and `PreferenceControl.context()` returns `PREFERENCES_INVALID` (via `travelDepartureMissing`) so matching never silently returns zero results. Matching and travel rules themselves are unchanged. No schema or migration change.
+
+### Preferences page layout (30 October 2026)
+
+The page is six numbered steps, each tagged Required or Optional with its current state: 1 Subject (required), 2 Budget, 3 Regions, 4 Lesson times, 5 Travel, 6 Sort results. Departure times moved from the lesson-time cards into step 5 ("When can they leave?"), one row per lesson time, so the starting address, travel mode and departures sit together; with no lesson times, step 5 offers "Add a lesson time". The data model is unchanged (departure is still stored per availability slot).
+
+While the shared schema reports problems, the save bar shows "N things to fix before you can save" with a Show me action, and both save buttons are marked `aria-disabled`. Clicking a blocked button runs validation, shows the field errors and scrolls to and focuses the first invalid field.
+
+Sort results is an ordered list (1st, 2nd) with move up/down and remove controls; at least one choice must remain. Rating is no longer offered: ratings come only from Google Places, which is not configured (`GOOGLE_MAPS_API_KEY` unset), so every rating is empty and could never change the order. Saved `RATING` entries are dropped from the editable draft on load (falling back to Fee); the backend still accepts `RATING` for compatibility.
+
 ## Travel scope boundary
 
 T05 implementation authorised on 20 October 2026 following live OneMap review. Runtime routing uses OneMap and the saved departure time from the same weekly window that contains the exact Session. No origin skips routing. With an origin, missing departure readiness returns DEPARTURE_REQUIRED without a provider call. Neither lesson-window start nor device location supplies a default.

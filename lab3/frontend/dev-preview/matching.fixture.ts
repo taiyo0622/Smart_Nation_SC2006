@@ -61,6 +61,7 @@ export function matchingFixture(): MatchingResponse {
       day: "TUESDAY",
       start_time: "15:00:00",
       end_time: "18:00:00",
+      departure_time: "14:00:00",
     },
     fee: 40,
     feeUnit: "HOURLY",
