@@ -15,10 +15,14 @@ export function SavedTravel({
     <>
       <p>Origin: {t.origin?.address ?? "No origin declared"}</p>
       <p>Captured: {journeyTime(t.capturedAt)} (Singapore time)</p>
-      <p>
-        Available to depart: {clockTime(t.departureTime)}
-        {t.departureTime ? " (Singapore time)" : ""}
-      </p>
+      {t.leaveBy ? (
+        <p>Leave by: {clockTime(t.leaveBy)} (Singapore time)</p>
+      ) : t.departureTime ? (
+        // Older saves recorded the departure time the parent entered.
+        <p>
+          Available to depart: {clockTime(t.departureTime)} (Singapore time)
+        </p>
+      ) : null}
       <p>Mode: {label(t.mode)}</p>
       {e ? (
         <>

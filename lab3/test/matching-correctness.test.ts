@@ -277,28 +277,6 @@ describe("Nationwide preference matching and cache correctness", () => {
       code: "PREFERENCES_INVALID",
     });
   });
-  it("rejects matching for a saved origin without departure times until repaired", async () => {
-    const context = contextFixture();
-    context.preferences.origin_address = "Home";
-    const control = new PreferenceControl(
-      {
-        parentId: async () => context.child.parent_id,
-      } as unknown as AccountControl,
-      {
-        child: async () => context.child,
-        preferences: async () => context.preferences,
-      } as unknown as ParentRepository,
-    );
-    const actor = {} as ActorContext;
-    await assert.rejects(() => control.context(actor, context.child.child_id), {
-      code: "PREFERENCES_INVALID",
-    });
-    context.preferences.slots[0]!.departure_time = "13:00:00";
-    assert.equal(
-      (await control.context(actor, context.child.child_id)).preferences,
-      context.preferences,
-    );
-  });
 });
 
 it("subject-only matching skips price/time/region exclusions but retains academic checks and never routes", async () => {

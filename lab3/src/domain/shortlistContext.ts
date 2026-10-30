@@ -16,6 +16,12 @@ export const savedTravelContextData = z.strictObject({
     .string()
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
     .nullable(),
+  /** Recommended latest departure (Singapore HH:mm); replaces entered departure times. */
+  leaveBy: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .nullable()
+    .optional(),
   estimate: z
     .strictObject({
       requestedAt: z.iso.datetime(),

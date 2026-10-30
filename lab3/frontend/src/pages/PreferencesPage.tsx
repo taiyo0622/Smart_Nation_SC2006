@@ -19,7 +19,6 @@ import { regions, days, priorities, type Priority } from "../types";
 import { label } from "../api";
 import { EmptyState, Notice, PageHeading } from "../components/ui";
 import { preferenceData } from "../../../src/domain/validation";
-import { clockTime } from "../timeDisplay";
 import "../styles.preferences.css";
 
 const searchModes = ["PUBLIC_TRANSPORT", "CAR", "WALKING"] as const;
@@ -32,6 +31,30 @@ const sortCopy: Record<(typeof sortOptions)[number], [string, string]> = {
   TRAVEL_TIME: ["Travel time", "Shortest journey first"],
 };
 const ordinal = (n: number) => ["1st", "2nd", "3rd"][n] ?? `${n + 1}th`;
+
+type Slot = PreferenceDraft["availabilitySlots"][number];
+type Day = Slot["day"];
+interface NewFreeTime {
+  days: Day[];
+  startTime: string;
+  endTime: string;
+}
+const newFreeTime = (): NewFreeTime => ({
+  days: [],
+  startTime: "15:00",
+  endTime: "19:00",
+});
+const isFullDay = (slot: { startTime: string; endTime: string }) =>
+  slot.startTime === "00:00" && slot.endTime === "23:59";
+/** Seven full-day windows (saved by an earlier version of this page) also mean any day. */
+function isAnyDay(slots: Slot[]) {
+  return (
+    slots.length === days.length &&
+    days.every((day) =>
+      slots.some((slot) => slot.day === day && isFullDay(slot)),
+    )
+  );
+}
 
 function FieldError({ path }: { path: string }) {
   const { fieldErrors } = usePreferences();
@@ -83,7 +106,7 @@ function Step({
 }
 
 /** Hallmark · modern-minimal · workbench · existing app palette and typography.
- * Numbered steps; travel inputs (address, mode, departure per lesson time) live together.
+ * Numbered steps; departure times are worked out by the server, never entered.
  * Shared drafts, requests and persistence remain owned by PreferenceContext.
  */
 export function PreferencesPage() {
@@ -93,7 +116,14 @@ export function PreferencesPage() {
   const { draft, setDraft, busy } = preferences;
   const formRef = useRef<HTMLFormElement>(null);
   const [jumpRequest, setJumpRequest] = useState(0);
-  const [focusDeparture, setFocusDeparture] = useState<number | null>(null);
+  // "Specific days" with nothing added yet saves the same as "any day", so the
+  // choice is remembered here until days are added.
+  const [wantsSpecific, setWantsSpecific] = useState(false);
+  const [adding, setAdding] = useState<NewFreeTime | null>(null);
+  useEffect(() => {
+    setWantsSpecific(false);
+    setAdding(null);
+  }, [selected?.child_id]);
   // After a blocked save, bring the first field needing an edit into view and focus it.
   useEffect(() => {
     if (!jumpRequest) return;
@@ -106,13 +136,6 @@ export function PreferencesPage() {
     if (target.matches("input, select, button"))
       target.focus({ preventScroll: true });
   }, [jumpRequest]);
-  useEffect(() => {
-    if (focusDeparture === null) return;
-    document
-      .getElementById(`departure-${focusDeparture}`)
-      ?.focus({ preventScroll: false });
-    setFocusDeparture(null);
-  }, [focusDeparture]);
   const errorProps = (path: string) => ({
     "aria-invalid": !!preferences.fieldErrors[path],
     "aria-describedby": preferences.fieldErrors[path]
@@ -128,14 +151,6 @@ export function PreferencesPage() {
       availabilitySlots: draft.availabilitySlots.map((slot, i) =>
         i === index ? { ...slot, ...patch } : slot,
       ),
-    });
-  const addSlot = () =>
-    setDraft({
-      ...draft,
-      availabilitySlots: [
-        ...draft.availabilitySlots,
-        { day: "TUESDAY", startTime: "16:00", endTime: "18:00" },
-      ],
     });
   if (!selected)
     return (
@@ -162,14 +177,37 @@ export function PreferencesPage() {
     (parsed.success ? 0 : parsed.error.issues.length) +
     (selected.subjects.includes(draft.subject) ? 0 : 1);
   const blocked = blockers > 0;
-  const slotLabel = (slot: PreferenceDraft["availabilitySlots"][number]) =>
-    slot.startTime === "00:00" && slot.endTime === "23:59"
-      ? `${label(slot.day)} · any time`
-      : `${label(slot.day)} · ${clockTime(slot.startTime)}–${clockTime(slot.endTime)}`;
-  const missingDeparture =
-    !!draft.origin &&
-    (!draft.availabilitySlots.length ||
-      draft.availabilitySlots.some((slot) => !slot.departureTime));
+  const slots = draft.availabilitySlots;
+  const anyDay = !wantsSpecific && (!slots.length || isAnyDay(slots));
+  const chooseAny = () => {
+    setWantsSpecific(false);
+    setAdding(null);
+    if (slots.length) setDraft({ ...draft, availabilitySlots: [] });
+  };
+  const chooseSpecific = () => {
+    setWantsSpecific(true);
+    if (anyDay && slots.length) setDraft({ ...draft, availabilitySlots: [] });
+    setAdding((current) => current ?? newFreeTime());
+  };
+  const addFreeTime = () => {
+    if (!adding?.days.length) return;
+    setDraft({
+      ...draft,
+      availabilitySlots: [
+        ...slots,
+        ...days
+          .filter((day) => adding.days.includes(day))
+          .map((day) => ({
+            day,
+            startTime: adding.startTime,
+            endTime: adding.endTime,
+          })),
+      ],
+    });
+    setAdding(null);
+    setWantsSpecific(true);
+  };
+  const addingValid = !!adding && adding.endTime > adding.startTime;
 
   return (
     <div className="preferences-workbench">
@@ -321,6 +359,7 @@ export function PreferencesPage() {
                 id="regions"
                 number={3}
                 title="Regions"
+                required
                 state={allRegions ? "All Singapore" : "Narrowed"}
                 action={
                   <button
@@ -373,148 +412,295 @@ export function PreferencesPage() {
               <Step
                 id="schedule"
                 number={4}
-                title="Lesson times"
+                required
+                title={`When is ${selected.name} free?`}
                 state={
-                  draft.availabilitySlots.length
-                    ? `${draft.availabilitySlots.length} weekly ${draft.availabilitySlots.length === 1 ? "time" : "times"}`
-                    : "Any time"
-                }
-                action={
-                  <button
-                    type="button"
-                    disabled={draft.availabilitySlots.length >= 50}
-                    onClick={addSlot}
-                  >
-                    <Plus size={16} />
-                    Add time slot
-                  </button>
+                  anyDay
+                    ? "Any day"
+                    : slots.length
+                      ? `${slots.length} free ${slots.length === 1 ? "time" : "times"}`
+                      : "No days added yet"
                 }
               >
-                {!draft.availabilitySlots.length && (
-                  <p className="preference-unrestricted">
-                    Any weekly time{" "}
-                    <span>
-                      Include lessons on any day and time (Singapore time).
-                    </span>
-                  </p>
-                )}
-                <fieldset {...errorProps("availabilitySlots")}>
+                <fieldset className="preference-mode">
                   <legend className="sr-only">
-                    Acceptable weekly times · Singapore time
+                    When is {selected.name} free
                   </legend>
-                  {draft.availabilitySlots.map((slot, index) => (
-                    <div className="preference-window" key={index}>
-                      <div className="preference-window-heading">
-                        <strong>Weekly time {index + 1}</strong>
-                        <button
-                          type="button"
-                          aria-label={`Remove time slot ${index + 1}`}
-                          onClick={() =>
-                            setDraft({
-                              ...draft,
-                              availabilitySlots: draft.availabilitySlots.filter(
-                                (_, i) => i !== index,
-                              ),
-                            })
-                          }
-                        >
-                          <X size={16} />
-                          <span>Remove</span>
-                        </button>
-                      </div>
-                      <FieldError path={`availabilitySlots.${index}`} />
-                      <div className="preference-time-fields">
-                        <div>
-                          <label>
-                            Day
-                            <select
-                              value={slot.day}
-                              {...errorProps(`availabilitySlots.${index}.day`)}
-                              onChange={(e) =>
-                                changeSlot(index, {
-                                  day: e.target.value as typeof slot.day,
-                                })
-                              }
-                            >
-                              {days.map((day) => (
-                                <option key={day} value={day}>
-                                  {label(day)}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <FieldError path={`availabilitySlots.${index}.day`} />
-                        </div>
-                        <div>
-                          <label>
-                            Start
-                            <TimeInput
-                              aria-label="Start"
-                              required
-                              value={slot.startTime}
-                              {...errorProps(
-                                `availabilitySlots.${index}.startTime`,
-                              )}
-                              onChange={(e) =>
-                                changeSlot(index, { startTime: e.target.value })
-                              }
-                            />
-                          </label>
-                          <FieldError
-                            path={`availabilitySlots.${index}.startTime`}
-                          />
-                        </div>
-                        <div>
-                          <label>
-                            End
-                            <TimeInput
-                              aria-label="End"
-                              required
-                              value={slot.endTime}
-                              {...errorProps(
-                                `availabilitySlots.${index}.endTime`,
-                              )}
-                              onChange={(e) =>
-                                changeSlot(index, { endTime: e.target.value })
-                              }
-                            />
-                          </label>
-                          <FieldError
-                            path={`availabilitySlots.${index}.endTime`}
-                          />
-                        </div>
-                      </div>
-                      <label className="preference-enable">
-                        <input
-                          type="checkbox"
-                          checked={
-                            slot.startTime === "00:00" &&
-                            slot.endTime === "23:59"
-                          }
-                          onChange={(e) =>
-                            changeSlot(
-                              index,
-                              e.target.checked
-                                ? { startTime: "00:00", endTime: "23:59" }
-                                : { startTime: "16:00", endTime: "18:00" },
-                            )
-                          }
-                        />
-                        Any lesson time on this day
-                      </label>
-                    </div>
-                  ))}
-                  {!!draft.availabilitySlots.length && (
-                    <p className="fine-print">
-                      Lessons must fit within one of these times. Times on the
-                      same day must not overlap. Remove them all to search any
-                      weekly time.
-                      {draft.origin &&
-                        " Departure times for travel are set in step 5."}
-                    </p>
-                  )}
-                  <FieldError path="availabilitySlots" />
+                  <label
+                    className={`preference-mode-choice ${anyDay ? "checked" : ""}`}
+                  >
+                    <input
+                      type="radio"
+                      name="free-time-mode"
+                      aria-label="Any day, any time"
+                      checked={anyDay}
+                      onChange={chooseAny}
+                    />
+                    <span>
+                      <strong>Any day, any time</strong>
+                      <span>Include lessons whenever they run.</span>
+                    </span>
+                  </label>
+                  <label
+                    className={`preference-mode-choice ${anyDay ? "" : "checked"}`}
+                  >
+                    <input
+                      type="radio"
+                      name="free-time-mode"
+                      aria-label="Specific days and times"
+                      checked={!anyDay}
+                      onChange={chooseSpecific}
+                    />
+                    <span>
+                      <strong>Specific days and times</strong>
+                      <span>
+                        Only lessons that fit completely inside a time you add.
+                      </span>
+                    </span>
+                  </label>
                 </fieldset>
+                {!anyDay && (
+                  <fieldset {...errorProps("availabilitySlots")}>
+                    <legend className="sr-only">
+                      Acceptable weekly times · Singapore time
+                    </legend>
+                    {draft.availabilitySlots.map((slot, index) => (
+                      <div className="preference-window" key={index}>
+                        <div className="preference-window-heading">
+                          <strong>Free time {index + 1}</strong>
+                          <button
+                            type="button"
+                            aria-label={`Remove time slot ${index + 1}`}
+                            onClick={() =>
+                              setDraft({
+                                ...draft,
+                                availabilitySlots:
+                                  draft.availabilitySlots.filter(
+                                    (_, i) => i !== index,
+                                  ),
+                              })
+                            }
+                          >
+                            <X size={16} />
+                            <span>Remove</span>
+                          </button>
+                        </div>
+                        <FieldError path={`availabilitySlots.${index}`} />
+                        <div className="preference-time-fields">
+                          <div>
+                            <label>
+                              Day
+                              <select
+                                value={slot.day}
+                                {...errorProps(
+                                  `availabilitySlots.${index}.day`,
+                                )}
+                                onChange={(e) =>
+                                  changeSlot(index, {
+                                    day: e.target.value as typeof slot.day,
+                                  })
+                                }
+                              >
+                                {days.map((day) => (
+                                  <option key={day} value={day}>
+                                    {label(day)}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <FieldError
+                              path={`availabilitySlots.${index}.day`}
+                            />
+                          </div>
+                          <div>
+                            <label>
+                              Start
+                              <TimeInput
+                                aria-label="Start"
+                                required
+                                value={slot.startTime}
+                                {...errorProps(
+                                  `availabilitySlots.${index}.startTime`,
+                                )}
+                                onChange={(e) =>
+                                  changeSlot(index, {
+                                    startTime: e.target.value,
+                                  })
+                                }
+                              />
+                            </label>
+                            <FieldError
+                              path={`availabilitySlots.${index}.startTime`}
+                            />
+                          </div>
+                          <div>
+                            <label>
+                              End
+                              <TimeInput
+                                aria-label="End"
+                                required
+                                value={slot.endTime}
+                                {...errorProps(
+                                  `availabilitySlots.${index}.endTime`,
+                                )}
+                                onChange={(e) =>
+                                  changeSlot(index, { endTime: e.target.value })
+                                }
+                              />
+                            </label>
+                            <FieldError
+                              path={`availabilitySlots.${index}.endTime`}
+                            />
+                          </div>
+                        </div>
+                        <label className="preference-enable">
+                          <input
+                            type="checkbox"
+                            checked={
+                              slot.startTime === "00:00" &&
+                              slot.endTime === "23:59"
+                            }
+                            onChange={(e) =>
+                              changeSlot(
+                                index,
+                                e.target.checked
+                                  ? { startTime: "00:00", endTime: "23:59" }
+                                  : { startTime: "16:00", endTime: "18:00" },
+                              )
+                            }
+                          />
+                          Any lesson time on this day
+                        </label>
+                      </div>
+                    ))}
+                    {adding ? (
+                      <div
+                        className="preference-add-free"
+                        role="group"
+                        aria-label="New free time"
+                      >
+                        <h3>Add free time</h3>
+                        <fieldset>
+                          <legend>Which days?</legend>
+                          <div className="preference-day-picks">
+                            {days.map((day) => {
+                              const picked = adding.days.includes(day);
+                              return (
+                                <label
+                                  key={day}
+                                  className={`preference-day-choice ${picked ? "checked" : ""}`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    aria-label={label(day)}
+                                    checked={picked}
+                                    onChange={(e) =>
+                                      setAdding({
+                                        ...adding,
+                                        days: e.target.checked
+                                          ? [...adding.days, day]
+                                          : adding.days.filter(
+                                              (d) => d !== day,
+                                            ),
+                                      })
+                                    }
+                                  />
+                                  {label(day).slice(0, 3)}
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </fieldset>
+                        <label className="preference-enable">
+                          <input
+                            type="checkbox"
+                            checked={isFullDay(adding)}
+                            onChange={(e) =>
+                              setAdding({
+                                ...adding,
+                                ...(e.target.checked
+                                  ? { startTime: "00:00", endTime: "23:59" }
+                                  : { startTime: "15:00", endTime: "19:00" }),
+                              })
+                            }
+                          />
+                          Any time on these days
+                        </label>
+                        {!isFullDay(adding) && (
+                          <div className="field-pair">
+                            <div>
+                              <label>
+                                Free from
+                                <TimeInput
+                                  aria-label="Free from"
+                                  value={adding.startTime}
+                                  onChange={(e) =>
+                                    setAdding({
+                                      ...adding,
+                                      startTime: e.target.value,
+                                    })
+                                  }
+                                />
+                              </label>
+                            </div>
+                            <div>
+                              <label>
+                                Until
+                                <TimeInput
+                                  aria-label="Until"
+                                  value={adding.endTime}
+                                  onChange={(e) =>
+                                    setAdding({
+                                      ...adding,
+                                      endTime: e.target.value,
+                                    })
+                                  }
+                                />
+                              </label>
+                            </div>
+                          </div>
+                        )}
+                        {!addingValid && (
+                          <p className="field-error">
+                            The end time must be after the start time.
+                          </p>
+                        )}
+                        <div className="preference-actions">
+                          <button
+                            type="button"
+                            className="primary"
+                            disabled={!adding.days.length || !addingValid}
+                            onClick={addFreeTime}
+                          >
+                            {adding.days.length
+                              ? `Add ${adding.days.length} ${adding.days.length === 1 ? "day" : "days"}`
+                              : "Choose at least one day"}
+                          </button>
+                          <button type="button" onClick={() => setAdding(null)}>
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={slots.length >= 50}
+                        onClick={() => setAdding(newFreeTime())}
+                      >
+                        <Plus size={16} />
+                        Add free time
+                      </button>
+                    )}
+                    {!!slots.length && (
+                      <p className="fine-print">
+                        Lessons must fit completely inside one of these times
+                        (Singapore time). Times on the same day must not
+                        overlap.
+                      </p>
+                    )}
+                    <FieldError path="availabilitySlots" />
+                  </fieldset>
+                )}
               </Step>
 
               <Step
@@ -533,7 +719,6 @@ export function PreferencesPage() {
                   <input
                     maxLength={160}
                     placeholder="Singapore address or postal code"
-                    {...errorProps("origin")}
                     value={
                       preferences.originQuery === draft.origin?.address
                         ? preferences.originLabel(
@@ -565,14 +750,11 @@ export function PreferencesPage() {
                     </button>
                   )}
                 </div>
-                {[
-                  "origin",
-                  "origin.address",
-                  "origin.latitude",
-                  "origin.longitude",
-                ].map((path) => (
-                  <FieldError key={path} path={path} />
-                ))}
+                {["origin.address", "origin.latitude", "origin.longitude"].map(
+                  (path) => (
+                    <FieldError key={path} path={path} />
+                  ),
+                )}
                 <div className="address-options">
                   {preferences.originResults.map((address, index) => (
                     <button
@@ -626,58 +808,21 @@ export function PreferencesPage() {
                     </label>
                     <FieldError path="primaryTransportMode" />
 
-                    <div
-                      className={`preference-departures ${missingDeparture ? "needs-input" : ""}`}
-                    >
-                      <h3>When can they leave?</h3>
-                      <p className="fine-print">
-                        Journeys are planned from this time for each lesson
-                        time. Required while travel is on.
-                      </p>
-                      {draft.availabilitySlots.length ? (
-                        draft.availabilitySlots.map((slot, index) => (
-                          <div className="preference-departure-row" key={index}>
-                            <label htmlFor={`departure-${index}`}>
-                              {slotLabel(slot)}
-                            </label>
-                            <div>
-                              <TimeInput
-                                id={`departure-${index}`}
-                                aria-label={`Leave at · ${slotLabel(slot)}`}
-                                aria-required
-                                value={slot.departureTime ?? ""}
-                                {...errorProps(
-                                  `availabilitySlots.${index}.departureTime`,
-                                )}
-                                onChange={(e) =>
-                                  changeSlot(index, {
-                                    departureTime: e.target.value || null,
-                                  })
-                                }
-                              />
-                              <FieldError
-                                path={`availabilitySlots.${index}.departureTime`}
-                              />
-                            </div>
-                          </div>
-                        ))
+                    <div className="preference-travel-explainer">
+                      <h3>What you'll see</h3>
+                      {anyDay ? (
+                        <p>
+                          For each lesson, when to leave to arrive on time.
+                          Lessons more than a 60-minute journey away are left
+                          out.
+                        </p>
                       ) : (
-                        <div className="preference-departure-empty">
-                          <p>
-                            Travel needs at least one lesson time to plan
-                            around.
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              addSlot();
-                              setFocusDeparture(0);
-                            }}
-                          >
-                            <Plus size={16} />
-                            Add a lesson time
-                          </button>
-                        </div>
+                        <p>
+                          For each lesson, when to leave to arrive on time, and
+                          whether {selected.name} can get there from when
+                          they're free. Lessons they can't reach in time are
+                          listed separately with the reason.
+                        </p>
                       )}
                     </div>
                     <p className="fine-print">
@@ -805,9 +950,9 @@ export function PreferencesPage() {
                 <div>
                   <dt>Schedule</dt>
                   <dd>
-                    {draft.availabilitySlots.length
-                      ? `${draft.availabilitySlots.length} weekly ${draft.availabilitySlots.length === 1 ? "window" : "windows"}`
-                      : "Any weekly time"}
+                    {anyDay
+                      ? "Any day"
+                      : `${slots.length} free ${slots.length === 1 ? "time" : "times"}`}
                   </dd>
                 </div>
                 <div>

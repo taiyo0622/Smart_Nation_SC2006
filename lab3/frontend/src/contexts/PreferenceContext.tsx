@@ -847,14 +847,6 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
   ): SavedTravelContext | undefined {
     const saved = savedDraft.current;
     if (!saved || loadedScope.current !== preferenceScopeRef.current) return;
-    const window =
-      schedule &&
-      saved.availabilitySlots.find(
-        (s) =>
-          s.day === schedule.day &&
-          s.startTime <= schedule.start_time.slice(0, 5) &&
-          s.endTime >= schedule.end_time.slice(0, 5),
-      );
     const match =
       !stale && Date.now() < resultExpiresAt.current
         ? [
@@ -883,15 +875,17 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
       estimate.origin.longitude === origin.longitude &&
       estimate.mode === saved.primaryTransportMode &&
       estimate.bufferMinutes ===
-        automaticTravelBuffer(estimate.providerMinutes) &&
-      (!window?.departureTime ||
-        (estimate.readyAt &&
-          new Date(estimate.readyAt).toLocaleTimeString("en-GB", {
+        automaticTravelBuffer(estimate.providerMinutes);
+    // Departure is no longer entered; record the recommended leave-by time instead.
+    const leaveBy =
+      usable && estimate.leaveBy
+        ? new Date(estimate.leaveBy).toLocaleTimeString("en-GB", {
             timeZone: "Asia/Singapore",
             hour: "2-digit",
             minute: "2-digit",
             hour12: false,
-          }) === window.departureTime));
+          })
+        : null;
     return {
       capturedAt: new Date().toISOString(),
       origin: origin
@@ -902,7 +896,8 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
           }
         : null,
       mode: saved.primaryTransportMode,
-      departureTime: window?.departureTime ?? null,
+      departureTime: null,
+      leaveBy,
       estimate: usable
         ? {
             requestedAt: estimate.requestedAt,

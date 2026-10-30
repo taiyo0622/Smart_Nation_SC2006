@@ -1,7 +1,6 @@
-import { clockTime as time } from "../timeDisplay";
+import { clockTime as time, singaporeTime } from "../timeDisplay";
 import { Link } from "react-router-dom";
 import { label } from "../api";
-import { journeyTime } from "../travelTime";
 import type {
   AvailabilitySlot,
   MatchResult,
@@ -94,10 +93,10 @@ export function ResultCard({
         <div className="matching-journey">
           <dl>
             <div>
-              <dt>Estimated arrival</dt>
+              <dt>Leave by</dt>
               <dd>
-                {travel?.available && travel.estimatedArrivalTime
-                  ? journeyTime(travel.estimatedArrivalTime)
+                {travel?.available && travel.leaveBy
+                  ? singaporeTime(travel.leaveBy)
                   : "Not available"}
               </dd>
             </div>
@@ -110,6 +109,12 @@ export function ResultCard({
               </dd>
             </div>
           </dl>
+          {travel?.available && travel.freeFrom && (
+            <p className="matching-free-from">
+              Free from {singaporeTime(travel.freeFrom)}, which leaves enough
+              time to get there.
+            </p>
+          )}
           {directions && (
             <a
               className="matching-directions"

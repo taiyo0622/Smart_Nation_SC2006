@@ -20,6 +20,30 @@ import type { PreferenceControl } from "./PreferenceControl.js";
 import type { TravelControl } from "./TravelControl.js";
 
 /** UC-07/07b/14. Classification is distinct from lexicographic presentation ordering. */
+/** Singapore wall-clock time for an instant, e.g. "4:55 PM". */
+function singaporeClock(iso: string | undefined) {
+  if (!iso) return "an unknown time";
+  const local = new Date(Date.parse(iso) + 8 * 3600000);
+  const hours = local.getUTCHours();
+  return `${hours % 12 || 12}:${String(local.getUTCMinutes()).padStart(2, "0")} ${hours >= 12 ? "PM" : "AM"}`;
+}
+/** Plain-language reason a lesson cannot be reached from when the child is free. */
+function lateArrivalMessage(session: Session, travel: TravelEstimate) {
+  const [hours, minutes] = session.start_time.split(":").map(Number);
+  const start = `${hours! % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours! >= 12 ? "PM" : "AM"}`;
+  const journey = Math.ceil(travel.providerMinutes ?? travel.minutes ?? 0);
+  const lead = `Free from ${singaporeClock(travel.freeFrom ?? travel.readyAt)}, but the journey takes about ${journey} min, so they would arrive at ${singaporeClock(travel.estimatedArrivalTime)}`;
+  const early = Math.floor(
+    (Date.parse(travel.arrivalTime) -
+      Date.parse(travel.estimatedArrivalTime ?? travel.arrivalTime)) /
+      60000,
+  );
+  // Arriving before the start can still fail: the safety allowance must be left spare.
+  if (travel.estimatedArrivalTime && early >= 0)
+    return `${lead}, ${early < 1 ? "less than a minute" : `only ${early} min`} before the ${start} start. We allow ${travel.bufferMinutes} min to spare.`;
+  return `${lead}, after the ${start} start.`;
+}
+
 export class MatchingControl {
   private readonly resultSets = new Map<
     string,
@@ -239,8 +263,8 @@ export class MatchingControl {
             effectiveMinutes: late.travel!.effectiveMinutes,
             failure: {
               category: "TRAVEL_TIME_EXCEEDED",
-              message:
-                "The planned journey arrives after the buffered lesson deadline; leave earlier or choose another lesson",
+              late: true,
+              message: lateArrivalMessage(late.session, late.travel!),
             },
           };
         }

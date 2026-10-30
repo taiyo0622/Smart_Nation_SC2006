@@ -1513,12 +1513,7 @@ describe(
         budget: 300,
         preferredRegions: ["CENTRAL"],
         availabilitySlots: [
-          {
-            day: "MONDAY",
-            startTime: "14:00",
-            endTime: "18:00",
-            departureTime: "13:00",
-          },
+          { day: "MONDAY", startTime: "14:00", endTime: "18:00" },
         ],
         origin: {
           address: "Test origin",

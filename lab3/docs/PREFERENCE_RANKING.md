@@ -12,22 +12,28 @@ Hallmark layout: preserve the app font/blue palette; replace two dense columns w
 
 Revision 3.8 Word/PDF/diagram exports describe this optional-filter contract, automatic travel policy, concise matching cards and readable OneMap origins. See the coursework index for export verification; broader acceptance remains separate.
 
-## Origin requires departure times (30 October 2026)
+## Departure is worked out, not entered (30 October 2026)
 
-A saved travel origin turns on travel checks, and travel checks need a departure time. Previously, an origin with "Any weekly time" or a weekly time without "Available to depart" saved successfully but then failed every centre as `TRAVEL_TIME_UNAVAILABLE`, so the parent saw zero matches with no clear cause. The shared `preferenceData` schema now rejects that combination, so Save and Save & find are blocked with field errors until it is fixed:
+**Supersedes** the 20 October "saved departure readiness" contract below (and SRS 6.4/7.3 wording on entered departure), and the earlier same-day rule that blocked saving an origin without departure times. Parents no longer enter a leave time. With a saved origin, `TravelControl.computeTravel` plans each lesson's journey from the later of:
 
-- Origin with no weekly time: error on `origin` ("To check travel, add a lesson time and when they can leave (below), or clear the address.").
-- Origin with a weekly time missing its departure: error on `availabilitySlots.N.departureTime` ("Add when they can leave. This is required while travel is on.").
+- one journey limit (60 minutes) before the lesson starts, or
+- the start of the free time (availability window) containing the lesson.
 
-The departure label reads "required for travel" while an origin is selected and "optional" otherwise. Clearing the origin removes the requirement. Saved aggregates written before this rule are caught twice: the frontend load check marks them "Review and save these preferences before matching", and `PreferenceControl.context()` returns `PREFERENCES_INVALID` (via `travelDepartureMissing`) so matching never silently returns zero results. Matching and travel rules themselves are unchanged. No schema or migration change.
+Only when the free time starts at or after the one-hour mark can a trip be "too late"; then `arrivalFeasible` is checked and a late lesson fails as `TRAVEL_TIME_EXCEEDED` with `failure.late = true` and a plain message, e.g. "Free from 4:30 PM, but the journey takes about 25 min, so they would arrive at 4:55 PM, after the 4:00 PM start." Otherwise (no free times, or free well before the lesson) the child could leave earlier, so only the 60-minute effective journey limit applies.
+
+Every available estimate carries `leaveBy` = buffered lesson deadline minus provider journey minutes (the latest departure that still arrives on time) and, when free time set the departure, `freeFrom`. Result cards show **Leave by** and **Total travel time** (replacing Estimated arrival). Results lists late lessons in a collapsed **Can't get there in time (N)** section with each reason, an approved exception to matches-only results. New shortlist travel snapshots record `leaveBy` (HH:mm) and `departureTime: null`; older snapshots keep showing their recorded "Available to depart".
+
+The `availability_slots.departure_time` column and the optional `departureTime` API field remain for compatibility but are ignored. No schema or migration change.
 
 ### Preferences page layout (30 October 2026)
 
-The page is six numbered steps, each tagged Required or Optional with its current state: 1 Subject (required), 2 Budget, 3 Regions, 4 Lesson times, 5 Travel, 6 Sort results. Departure times moved from the lesson-time cards into step 5 ("When can they leave?"), one row per lesson time, so the starting address, travel mode and departures sit together; with no lesson times, step 5 offers "Add a lesson time". The data model is unchanged (departure is still stored per availability slot).
+The page is six numbered steps, each tagged Required or Optional with its current state: 1 Subject, 2 Budget, 3 Regions, 4 When is {child} free?, 5 Travel, 6 Sort results. Subject, Regions (at least one stays ticked), When is {child} free? (always Any day or Specific days) and Sort results are tagged Required; Budget and Travel are Optional. Step 4 describes the child's availability (the SRS 6.4 weekly windows), not the centres' lessons. **Any day, any time** saves no windows. **Specific days and times** opens an Add free time panel with day checkboxes (no day is preselected; nothing is added until one is ticked) and a from/until range or "Any time on these days"; it adds one window per ticked day, each editable as its own card. Step 5 has only the starting address and travel mode, plus a short "What you'll see" note; there are no leave-time inputs (see above). Seven full-day windows saved by an earlier build still read back as Any day.
 
 While the shared schema reports problems, the save bar shows "N things to fix before you can save" with a Show me action, and both save buttons are marked `aria-disabled`. Clicking a blocked button runs validation, shows the field errors and scrolls to and focuses the first invalid field.
 
 Sort results is an ordered list (1st, 2nd) with move up/down and remove controls; at least one choice must remain. Rating is no longer offered: ratings come only from Google Places, which is not configured (`GOOGLE_MAPS_API_KEY` unset), so every rating is empty and could never change the order. Saved `RATING` entries are dropped from the editable draft on load (falling back to Fee); the backend still accepts `RATING` for compatibility.
+
+When nothing matches, Results summarises the most common non-match reason from the server (free times, regions, budget, journey too long or not planned), names the other reasons ruled out, and for free-time misses lists up to four real lesson times for the subject and level (for example "Mathematics lessons for P2 run on Monday 4:43 PM–5:43 PM"). It does not name or list rejected centres, keeping the compact-results decision. If no centre offers the subject and level at all, it says so.
 
 ## Travel scope boundary
 

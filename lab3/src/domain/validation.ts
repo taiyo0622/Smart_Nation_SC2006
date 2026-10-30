@@ -32,21 +32,6 @@ export const childData = z.strictObject({
   level: z.enum(levels),
   subjects: set(z.enum(subjects), 1, 13),
 });
-export const TRAVEL_NEEDS_WEEKLY_TIME =
-  "To check travel, add a lesson time and when they can leave (below), or clear the address.";
-export const TRAVEL_NEEDS_DEPARTURE =
-  "Add when they can leave. This is required while travel is on.";
-/** Saved-aggregate form of the origin/departure rule, for matching-time checks. */
-export function travelDepartureMissing(preferences: {
-  origin_address: string | null;
-  slots: { departure_time?: string | null }[];
-}) {
-  return (
-    !!preferences.origin_address &&
-    (!preferences.slots.length ||
-      preferences.slots.some((slot) => !slot.departure_time))
-  );
-}
 export const preferenceData = z
   .strictObject({
     subject: z.enum(subjects),
@@ -103,24 +88,6 @@ export const preferenceData = z
         path: ["rankingPriorities"],
         message: "Travel ranking requires an origin",
       });
-    // A saved origin turns on travel checks, which need a departure time for every
-    // weekly window; block the search instead of returning no matches.
-    if (v.origin) {
-      if (!v.availabilitySlots.length)
-        ctx.addIssue({
-          code: "custom",
-          path: ["origin"],
-          message: TRAVEL_NEEDS_WEEKLY_TIME,
-        });
-      v.availabilitySlots.forEach((slot, i) => {
-        if (!slot.departureTime)
-          ctx.addIssue({
-            code: "custom",
-            path: ["availabilitySlots", i, "departureTime"],
-            message: TRAVEL_NEEDS_DEPARTURE,
-          });
-      });
-    }
     v.availabilitySlots.forEach((a, i) =>
       v.availabilitySlots.slice(0, i).forEach((b) => {
         if (

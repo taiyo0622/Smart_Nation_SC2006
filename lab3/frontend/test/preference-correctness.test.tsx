@@ -128,85 +128,41 @@ async function loaded() {
 }
 
 describe("Reviewed preference correctness and optional origins", () => {
-  it("restores saved departure, validates edits dynamically and saves/clears through the aggregate", async () => {
-    response.preferences.slots[0]!.departure_time = "14:15:00";
+  it("needs no leave time: any day with a starting address saves no free times", async () => {
     render(<Tree />);
     await loaded();
-    const field = screen.getAllByLabelText(/^Leave at/)[0]!;
-    expect((field as HTMLInputElement).value).toBe("14:15");
-    fireEvent.change(field, { target: { value: "23:59" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
-    expect(
-      await screen.findByText(
-        "Departure must be before the lesson availability window ends",
-      ),
-    ).toBeTruthy();
-    expect(writes()).toHaveLength(0);
-    fireEvent.change(field, { target: { value: "13:30" } });
-    expect(
-      screen.queryByText(
-        "Departure must be before the lesson availability window ends",
-      ),
-    ).toBeNull();
+    expect(screen.queryByLabelText(/^Leave at/)).toBeNull();
+    expect(screen.queryByLabelText(/Available to depart/)).toBeNull();
+    fireEvent.click(screen.getByLabelText("Any day, any time"));
+    expect(state.draft.availabilitySlots).toEqual([]);
+    expect(state.draft.origin).not.toBeNull();
+    expect(screen.queryByText(/before you can save/)).toBeNull();
+    expect(screen.getByText(/when to leave to arrive on time/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
     await waitFor(() => expect(writes()).toHaveLength(1));
-    expect(writes()[0]![1].method).toBe("PUT");
-    expect(
-      JSON.parse(writes()[0]![1].body).availabilitySlots[0].departureTime,
-    ).toBe("13:30");
-    // While an origin is saved, a blank departure blocks Save instead of searching.
-    fireEvent.change(field, { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
-    expect(
-      await screen.findByText(
-        "Add when they can leave. This is required while travel is on.",
-      ),
-    ).toBeTruthy();
-    expect(writes()).toHaveLength(1);
-    // Clearing the origin makes departure optional again, so the blank value saves.
-    fireEvent.click(screen.getByRole("button", { name: "Clear origin" }));
-    expect(
-      screen.queryByText(
-        "Add when they can leave. This is required while travel is on.",
-      ),
-    ).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
-    await waitFor(() => expect(writes()).toHaveLength(2));
-    expect(
-      JSON.parse(writes()[1]![1].body).availabilitySlots[0].departureTime,
-    ).toBeNull();
+    expect(JSON.parse(writes()[0]![1].body).availabilitySlots).toEqual([]);
   });
-  it("blocks saving and searching with an origin but no weekly time", async () => {
+  it("adds free time for several chosen days at once with no default day", async () => {
     render(<Tree />);
     await loaded();
-    act(() => state.setDraft({ ...state.draft, availabilitySlots: [] }));
-    // The save bar says Save is blocked before anyone clicks it.
-    expect(screen.getByText("1 thing to fix before you can save")).toBeTruthy();
-    expect(
-      screen
-        .getByRole("button", { name: "Save & find matches →" })
-        .getAttribute("aria-disabled"),
-    ).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
-    expect(
-      await screen.findByText(
-        "To check travel, add a lesson time and when they can leave (below), or clear the address.",
-      ),
-    ).toBeTruthy();
-    expect(writes()).toHaveLength(0);
-    // The travel step offers the fix in place; adding a time asks for its departure.
-    fireEvent.click(screen.getByRole("button", { name: "Add a lesson time" }));
-    expect(state.draft.availabilitySlots).toHaveLength(1);
-    expect(screen.getAllByLabelText(/^Leave at/)).toHaveLength(1);
-    fireEvent.change(screen.getAllByLabelText(/^Leave at/)[0]!, {
-      target: { value: "15:00" },
-    });
-    expect(screen.queryByText(/before you can save/)).toBeNull();
-    expect(
-      screen
-        .getByRole("button", { name: "Save preferences" })
-        .getAttribute("aria-disabled"),
-    ).toBe("false");
+    act(() =>
+      state.setDraft({ ...state.draft, origin: null, availabilitySlots: [] }),
+    );
+    fireEvent.click(screen.getByLabelText("Specific days and times"));
+    // Nothing is added until a day is chosen.
+    const add = screen.getByRole("button", {
+      name: "Choose at least one day",
+    }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    expect(state.draft.availabilitySlots).toEqual([]);
+    fireEvent.click(screen.getByLabelText("Monday"));
+    fireEvent.click(screen.getByLabelText("Wednesday"));
+    fireEvent.click(screen.getByRole("button", { name: "Add 2 days" }));
+    expect(state.draft.availabilitySlots).toEqual([
+      { day: "MONDAY", startTime: "15:00", endTime: "19:00" },
+      { day: "WEDNESDAY", startTime: "15:00", endTime: "19:00" },
+    ]);
+    expect(screen.getAllByLabelText("Day")).toHaveLength(2);
   });
   it("orders sorting with move buttons and does not offer Rating", async () => {
     render(<Tree />);
@@ -239,21 +195,6 @@ describe("Reviewed preference correctness and optional origins", () => {
       "MONTHLY_FEE",
       "TRAVEL_TIME",
     ]);
-  });
-  it("retains a departure draft after failed save and restores the saved time on discard", async () => {
-    response.preferences.slots[0]!.departure_time = "14:15:00";
-    render(<Tree />);
-    await loaded();
-    fireEvent.change(screen.getAllByLabelText(/^Leave at/)[0]!, {
-      target: { value: "13:30" },
-    });
-    saveError = new ApiError(503, "SAVE_FAILED", "Save failed");
-    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
-    await screen.findByText("Save failed");
-    expect(state.draft.availabilitySlots[0]!.departureTime).toBe("13:30");
-    act(() => state.discard());
-    expect(state.draft.availabilitySlots[0]!.departureTime).toBe("14:15");
-    expect(writes()).toHaveLength(1);
   });
   it("clears origin through the visible control and persists only on Save", async () => {
     render(<Tree />);
@@ -555,7 +496,8 @@ describe("Capturing saved travel settings without new routing", () => {
       schedule,
     )!;
     expect(t.origin?.address).toBe("Synthetic exact origin");
-    expect(t.departureTime).toBe("14:15");
+    expect(t.departureTime).toBeNull();
+    expect(t.leaveBy).toBeNull();
     expect(t.estimate).toBeNull();
     expect(environment.api.request).not.toHaveBeenCalled();
   });
@@ -575,6 +517,14 @@ describe("Capturing saved travel settings without new routing", () => {
         schedule,
       )?.estimate?.providerMinutes,
     ).toBe(22.5);
+    // The recommended leave-by time is recorded in Singapore time.
+    expect(
+      state.captureTravelContext(
+        schedule.session_id,
+        schedule.centre_id,
+        schedule,
+      )?.leaveBy,
+    ).toBe("15:27");
     expect(
       state.captureTravelContext("different-slot", schedule.centre_id, schedule)
         ?.estimate,
@@ -609,7 +559,9 @@ describe("Optional search filters", () => {
     expect(state.draft.budget).toBeNull();
     expect(screen.queryByLabelText("Day")).toBeNull();
     expect(screen.queryByLabelText("Maximum hourly fee · SGD/hour")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Add time slot" }));
+    fireEvent.click(screen.getByLabelText("Specific days and times"));
+    fireEvent.click(screen.getByLabelText("Friday"));
+    fireEvent.click(screen.getByRole("button", { name: "Add 1 day" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove time slot 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
     await waitFor(() => expect(writes()).toHaveLength(1));

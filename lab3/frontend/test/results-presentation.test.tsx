@@ -83,14 +83,15 @@ describe("Compact Parent matching results", () => {
     expect(screen.queryByRole("region", { name: /Non-matches/ })).toBeNull();
     expect(state.result?.nonMatches).toHaveLength(1);
   });
-  it("shows one ETA, rounded route duration and the essential lesson information", async () => {
-    response.matches[0]!.travel!.estimatedArrivalTime = "2026-10-26T07:53:29Z";
+  it("shows a leave-by time, rounded route duration and the essential lesson information", async () => {
+    response.matches[0]!.travel!.leaveBy = "2026-10-26T07:33:00Z";
     response.matches[0]!.travel!.providerMinutes = 15.4833333333;
     render(<Tree />);
     await screen.findByText("Synthetic learning studio");
     expect(screen.getByText("16 min")).toBeTruthy();
-    expect(screen.getAllByText("Estimated arrival")).toHaveLength(1);
-    expect(screen.getByText("26 Oct 2026, 3:53 pm")).toBeTruthy();
+    expect(screen.getAllByText("Leave by")).toHaveLength(1);
+    expect(screen.getByText("3:33 PM")).toBeTruthy();
+    expect(screen.queryByText("Estimated arrival")).toBeNull();
     expect(screen.getByText("S$40/hour")).toBeTruthy();
     expect(screen.getByText(/Tuesday 4:00 PM–5:00 PM/)).toBeTruthy();
     for (const text of [
@@ -147,7 +148,7 @@ describe("Compact Parent matching results", () => {
     response.matches[0]!.travel = null;
     render(<Tree />);
     await screen.findByText("Synthetic learning studio");
-    expect(screen.queryByText("Estimated arrival")).toBeNull();
+    expect(screen.queryByText("Leave by")).toBeNull();
     expect(
       screen.queryByRole("link", { name: /Check in Google Maps/ }),
     ).toBeNull();
@@ -169,6 +170,23 @@ describe("Compact Parent matching results", () => {
     expect(screen.getAllByText("Not available")).toHaveLength(2);
     expect(screen.queryByText("0 min")).toBeNull();
   });
+  it("lists lessons they can't reach in time, collapsed, with the reason", async () => {
+    const late =
+      "Free from 4:30 PM, but the journey takes about 25 min, so they would arrive at 4:55 PM, after the 4:00 PM start.";
+    response.nonMatches[0]!.failure = {
+      category: "TRAVEL_TIME_EXCEEDED",
+      message: late,
+      late: true,
+    };
+    response.nonMatches[0]!.session = response.matches[0]!.session;
+    render(<Tree />);
+    await screen.findByText("Synthetic learning studio");
+    expect(
+      screen.getByText("Can't get there in time (1)").closest("details")!.open,
+    ).toBe(false);
+    expect(screen.getByText("Synthetic unavailable candidate")).toBeTruthy();
+    expect(screen.getByText(late)).toBeTruthy();
+  });
   it("shows an actionable empty state without rejected cards or counts", async () => {
     response.matches = [];
     response.counts.matches = 0;
@@ -179,6 +197,11 @@ describe("Compact Parent matching results", () => {
         .getByRole("link", { name: "Change preferences" })
         .getAttribute("href"),
     ).toBe("/preferences");
+    // Explains the main reason and the real lesson times, without naming rejected centres.
+    expect(screen.getByText(/fits the times .* is free\./)).toBeTruthy();
+    expect(
+      screen.getByText(/lessons for P4 run on Tuesday 4:00 PM–5:00 PM/),
+    ).toBeTruthy();
     expect(screen.queryByText("Synthetic unavailable candidate")).toBeNull();
   });
   it("explains saved settings independently from unsaved drafts without duplicated coordinates", async () => {

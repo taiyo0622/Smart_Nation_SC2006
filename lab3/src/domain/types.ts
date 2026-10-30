@@ -196,6 +196,10 @@ export interface RouteOutcome {
 }
 export interface TravelEstimate extends RouteOutcome {
   readyAt?: string;
+  /** Latest departure that still arrives by the buffered lesson deadline. */
+  leaveBy?: string;
+  /** Start of the parent's free time when it, not the journey limit, sets the earliest departure. */
+  freeFrom?: string;
   arrivalDeadline?: string;
   arrivalFeasible?: boolean;
   maxTravelMinutes?: number | null;
@@ -224,6 +228,8 @@ export interface FailureReason {
   category: string;
   message: string;
   minutesOver?: number;
+  /** Within the journey limit, but they are not free early enough to arrive on time. */
+  late?: boolean;
 }
 export interface MatchResult {
   fee?: number | null;
