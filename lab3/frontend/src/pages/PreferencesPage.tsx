@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useChildren } from "../contexts/ChildContext";
+import { ChildSwitcher } from "../components/SearchProfileBar";
 import {
   usePreferences,
   type PreferenceDraft,
@@ -212,9 +213,10 @@ export function PreferencesPage() {
   return (
     <div className="preferences-workbench">
       <PageHeading
-        eyebrow={`For ${selected.name} · ${selected.level}`}
+        eyebrow="Used for Results and saved journeys"
         title="Search preferences"
         description="Pick a subject, then narrow down only what matters. Anything you skip includes every option."
+        action={<ChildSwitcher label="Editing for" />}
       />
       {preferences.error && (
         <Notice kind="error">

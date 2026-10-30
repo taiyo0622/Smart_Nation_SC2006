@@ -36,6 +36,7 @@ const environment = vi.hoisted(() => ({
 }));
 vi.mock("../src/components/LessonSaveButton", () => ({
   LessonShortlistStatus: () => null,
+  LessonSaveButton: () => null,
 }));
 vi.mock("../src/contexts/AuthContext", () => ({ useAuth: () => environment }));
 vi.mock("../src/contexts/ChildContext", () => ({
@@ -259,7 +260,8 @@ describe("T01 preference and cached ranking cycle (synthetic API)", () => {
     expect(state.result?.providerState).toBe("UNAVAILABLE");
     expect(state.result?.child).toEqual(original.child);
     expect(state.result?.preferences).toEqual(original.preferences);
-    expect(screen.getByText("Rating → Fee")).toBeTruthy();
+    // The order is shown in the search bar above Results, not on the page.
+    expect(state.result?.rankingPriorities).toEqual(["RATING", "MONTHLY_FEE"]);
     view.rerender(<Tree />);
     view.rerender(<Tree results />);
     await screen.findByText("Centre b");

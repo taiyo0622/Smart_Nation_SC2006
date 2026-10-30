@@ -11,11 +11,11 @@ import {
 import { Compass, GraduationCap, LogOut } from "lucide-react";
 import { useAuth } from "./contexts/AuthContext";
 import { useChildren } from "./contexts/ChildContext";
+import { SearchProfileBar } from "./components/SearchProfileBar";
 import { RoleGate } from "./components/RoleGate";
 import { AuthContinuation } from "./components/AuthContinuation";
 import { useAuthNavigation } from "./contexts/AuthNavigationContext";
 import { Notice } from "./components/ui";
-import { label } from "./api";
 
 // Route-level loading keeps Leaflet and each form out of screens that do not use them.
 const BrowsePage = lazy(() =>
@@ -91,7 +91,7 @@ const MessagesPage = lazy(() =>
 export function App() {
   const { pathname } = useLocation();
   const { account, logout } = useAuth(),
-    { children, selected, select } = useChildren();
+    { selected } = useChildren();
   const [logoutError, setLogoutError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const navigate = useNavigate();
@@ -179,28 +179,11 @@ export function App() {
       </header>
       {account?.role === "PARENT" &&
         selected &&
-        !/^\/(?:shortlist(?:\/compare)?|messages(?:\/.*)?)\/?$/.test(
+        // Children and Preferences manage the child themselves; the shortlist
+        // and messages are shared across children.
+        !/^\/(?:children|preferences|shortlist(?:\/compare)?|messages(?:\/.*)?)\/?$/.test(
           pathname,
-        ) && (
-          <div className="child-strip">
-            <div>
-              <span>Searching for</span>
-              <select
-                aria-label="Selected child"
-                value={selected.child_id}
-                onChange={(event) => select(event.target.value)}
-              >
-                {children.map((child) => (
-                  <option key={child.child_id} value={child.child_id}>
-                    {child.name} · {child.level}
-                  </option>
-                ))}
-              </select>
-              <span>{selected.subjects.map(label).join(" · ")}</span>
-              <Link to="/preferences">Change preferences →</Link>
-            </div>
-          </div>
-        )}
+        ) && <SearchProfileBar />}
       <main
         id="main-content"
         className={`main-container${pathname === "/" ? " explorer-container" : ""}`}

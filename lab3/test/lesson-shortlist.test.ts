@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import type { Database } from "../src/repositories/Database.js";
+import { AppError } from "../src/domain/errors.js";
 import { AccountRepository } from "../src/repositories/AccountRepository.js";
 import { CentreRepository } from "../src/repositories/CentreRepository.js";
 import { AccountControl } from "../src/controls/AccountControl.js";
@@ -278,12 +279,13 @@ describe("Lesson shortlist and publication against isolated PostgreSQL", () => {
     centre.sessions.filter((s) => s.subject === "MATHEMATICS");
   const save = (session = sessions()[0]!) =>
     control.save(parent, session.session_id, {});
-  async function child(forParent = parent, name = "Alex") {
+  // Fixture lessons are P3, so children default to P3 (tags must match the level).
+  async function child(forParent = parent, name = "Alex", level = "P3") {
     return (
       await db.rows<{ child_id: string }>(
         `INSERT INTO child_profiles(parent_id,name,level,subjects)
-      SELECT parent_id,$2,'P6',ARRAY['ENGLISH']::subject[] FROM parents WHERE account_id=$1 RETURNING child_id`,
-        [forParent.account.account_id, name],
+      SELECT parent_id,$2,$3,ARRAY['ENGLISH']::subject[] FROM parents WHERE account_id=$1 RETURNING child_id`,
+        [forParent.account.account_id, name, level],
       )
     )[0]!.child_id;
   }
@@ -431,6 +433,47 @@ describe("Lesson shortlist and publication against isolated PostgreSQL", () => {
     assert.equal((await control.list(parent)).entries[0]!.children.length, 1);
     await control.assignChildren(parent, saved.entryId, []);
     assert.equal((await control.list(parent)).entries[0]!.children.length, 0);
+  });
+  it("only tags children at the lesson's level, keeping older tags when a child moves up", async () => {
+    const p3 = await child(),
+      p6 = await child(parent, "Sam", "P6");
+    const id = sessions()[0]!.session_id;
+    // An English-only P3 child may be tagged on a P3 Mathematics lesson: subject may differ.
+    await assert.rejects(
+      control.saveCart(parent, [{ sessionId: id }], [p3, p6]),
+      (e: unknown) =>
+        e instanceof AppError &&
+        e.code === "CHILD_LEVEL_MISMATCH" &&
+        /Sam is P6, but this lesson is P3/.test(e.message),
+    );
+    // The whole save is rolled back.
+    assert.equal((await control.list(parent)).entries.length, 0);
+    const saved = (await control.saveCart(parent, [{ sessionId: id }], [p3]))
+      .entries[0]!;
+    assert.deepEqual(
+      saved.children.map((c: { childId: string }) => c.childId),
+      [p3],
+    );
+    await assert.rejects(
+      control.assignChildren(parent, saved.entryId, [p3, p6]),
+      (e: unknown) =>
+        e instanceof AppError && e.code === "CHILD_LEVEL_MISMATCH",
+    );
+    // Alex moves up to P4: the existing tag stays and can be kept or removed.
+    await db.rows("UPDATE child_profiles SET level='P4' WHERE child_id=$1", [
+      p3,
+    ]);
+    const kept = await control.assignChildren(parent, saved.entryId, [p3]);
+    assert.equal(kept.entry.children.length, 1);
+    await control.assignChildren(parent, saved.entryId, []);
+    await assert.rejects(
+      control.assignChildren(parent, saved.entryId, [p3]),
+      (e: unknown) =>
+        e instanceof AppError && e.code === "CHILD_LEVEL_MISMATCH",
+    );
+    // Centre-only legacy saves have no level, so any child may be tagged.
+    const old = await legacy(db, parent, centre.centre_id);
+    await control.assignChildren(parent, old.entry_id, [p6]);
   });
   it("child deletion removes tags while preserving lessons; saved-item deletion removes its tags", async () => {
     const a = await child();

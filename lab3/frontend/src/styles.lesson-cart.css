@@ -156,6 +156,23 @@ body {
   color: var(--cart-secondary);
   margin: 0;
 }
+.lesson-cart-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.lesson-cart-travel {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--cart-secondary);
+}
+.lesson-cart-child-blocked {
+  color: var(--cart-secondary);
+}
+.lesson-cart-child-blocked small {
+  font-size: 12px;
+}
 .lesson-cart-error {
   color: var(--cart-error);
   border-left: 3px solid var(--cart-error);
@@ -179,23 +196,6 @@ body {
 .lesson-cart-bar button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-.lesson-comparison-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 0 20px;
-}
-.lesson-comparison-actions p {
-  margin: 0;
-  color: var(--cart-secondary);
-}
-.lesson-comparison-actions > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 .lesson-child-tags {
   display: flex;
@@ -285,4 +285,234 @@ div.shortlist-toolbar select {
   div.shortlist-toolbar {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+.lesson-cart-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 41;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 32px);
+  padding: 8px 8px 8px 16px;
+  background: var(--cart-ink);
+  color: var(--cart-paper);
+  border-radius: 999px;
+  box-shadow: var(--cart-shadow);
+  font-weight: 600;
+}
+.lesson-cart-toast a {
+  color: inherit;
+  white-space: nowrap;
+}
+.lesson-cart-toast .button {
+  min-height: 32px;
+  padding: 0 10px;
+  background: transparent;
+  color: inherit;
+  border-color: transparent;
+}
+
+/* Saved journeys in the comparison table */
+.lesson-comparison .compare-section th {
+  background: #f3f6f9;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--cart-secondary);
+}
+.lesson-comparison td strong,
+.lesson-comparison td .journey-start {
+  display: block;
+}
+.lesson-comparison .journey-start {
+  color: var(--cart-secondary);
+  font-size: 13px;
+  margin-top: 2px;
+}
+.journey-missing {
+  color: var(--cart-secondary);
+  font-style: italic;
+}
+.compare-best {
+  display: inline-block;
+  margin: 4px 0 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e5f4ea;
+  color: #1d6b38;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Shortlist grouped for comparing */
+.shortlist-group {
+  margin: 0 0 32px;
+}
+.shortlist-group-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  justify-content: space-between;
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.shortlist-group-heading h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.shortlist-group-heading p {
+  margin: 4px 0 0;
+  color: var(--cart-secondary);
+  font-size: 14px;
+}
+.compare-toggle {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+}
+.compare-toggle label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.compare-toggle input {
+  width: 1rem;
+  height: 1rem;
+  min-height: 1rem;
+  margin: 0;
+}
+.compare-toggle small {
+  color: var(--cart-secondary);
+}
+.compare-chosen {
+  outline: 2px solid var(--blue, #1749b8);
+  outline-offset: -2px;
+}
+.compare-chosen .compare-toggle label {
+  background: var(--cart-tint);
+  border-color: var(--blue, #1749b8);
+  color: var(--blue, #1749b8);
+}
+.compare-incompatible {
+  opacity: 0.6;
+}
+.compare-incompatible .compare-toggle label {
+  cursor: not-allowed;
+}
+.has-compare-tray {
+  padding-bottom: 164px;
+}
+.compare-tray {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 39;
+  display: grid;
+  gap: 12px;
+  background: var(--cart-paper);
+  color: var(--cart-ink);
+  border-top: 1px solid var(--border);
+  box-shadow: var(--cart-shadow);
+  padding: 16px max(16px, env(safe-area-inset-right))
+    calc(16px + env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+.compare-tray strong,
+.compare-tray span {
+  display: block;
+}
+.compare-tray span {
+  color: var(--cart-secondary);
+  font-size: 13px;
+  margin-top: 4px;
+}
+.compare-tray-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.compare-tray .button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.has-lesson-cart .compare-tray {
+  bottom: 148px;
+}
+@media (min-width: 640px) {
+  .has-compare-tray {
+    padding-bottom: 96px;
+  }
+  .compare-tray {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-inline: max(24px, calc((100% - 1200px) / 2));
+  }
+  .has-lesson-cart .compare-tray {
+    bottom: 80px;
+  }
+}
+
+/* Comparison page: headline answers and per-column actions */
+.compare-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+}
+.compare-summary > div {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--cart-paper);
+  border: 1px solid var(--border);
+  border-left: 4px solid #1d6b38;
+  border-radius: 10px;
+}
+.compare-summary span {
+  color: var(--cart-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.compare-summary strong {
+  overflow-wrap: anywhere;
+}
+.compare-column-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.link-button {
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  background: none;
+  color: var(--blue, #1749b8);
+  font: inherit;
+  cursor: pointer;
+}
+.link-button:hover {
+  background: none;
+  text-decoration: underline;
+}
+.link-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.lesson-comparison td .compare-best {
+  display: table;
 }

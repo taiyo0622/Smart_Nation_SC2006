@@ -56,12 +56,22 @@ Centre details present published lesson slots once, in the timetable table; remo
 
 Timetable verification: 243 frontend tests, type checks and full server/frontend builds pass. New checks cover dependent subject/year/day options, exact fee/notes, exclusion of retired slots, filter clearing, centre changes, refreshed-data recovery and the empty timetable. Synthetic browser review confirms removal of duplicate lesson articles, filtering/clearing and retention of an English lesson in the shared cart while its row is hidden and restored; no console errors. The lesson preview now mounts the existing ConversationProvider required by the approved-centre message action. No database/provider call, migration, Word/diagram edit or T07 work occurred in this refinement.
 
-
 ## T09 details preservation
 
 The approved details refinement retains CentreLessonProvider and LessonShortlistProvider state. Optional provider retry must not unmount the published timetable, clear its filters, alter cart entries or apply child/preferences filtering. No new save-success notice, capacity rule or persistence change is introduced. See [Centre details](CENTRE_DETAILS.md).
 
-
 ## Timetable pagination — 25 October 2026
 
 The [centre-details guide](CENTRE_DETAILS.md#equal-height-timetable-and-pagination--25-october-2026) owns equal-height rows and five lessons per page. CentreLessonProvider owns page/filter state independently of LessonShortlistProvider; paging/filtering retains queued lessons and saved membership. No child/preferences filtering, API write or save-success notice is introduced. Local verification: 290 frontend tests, type checks/build and synthetic responsive paging/cart review pass.
+
+## Shortlist improvements — 30 October 2026
+
+This section replaces earlier rules where they conflict: "No persistence or success feedback occurs on Add", "without a … success notice", "Tags … require no child subject/year match" and the dedicated comparison action row.
+
+- **Add lesson on Results.** Matching result cards now have their own Add lesson / Remove saved lesson button for the representative lesson, so parents no longer need to open centre details to save a lesson they have just found. Centre details keep the timetable buttons.
+- **Save pop-up opens straight away.** Add lesson opens the save dialog immediately ("Save this lesson?"). The child being searched for on Results ("Searching for") is ticked for the parent to confirm when the lesson is at that child's level. The dialog shows one line on what journey will be saved: "From {address} · about N min · leave by H:MM", "Journey not worked out yet" or "No starting address set". "Add another lesson first" keeps the multi-lesson cart; the bottom bar reads "Not saved yet · Review and save".
+- **Child tags match the lesson's level.** A child can only be tagged on lessons at their academic level; subject may differ. Other children appear disabled with the reason ("P6, but this is a P3 lesson"). The server enforces this too: cart saves and tag edits reject a mismatched child with 409 `CHILD_LEVEL_MISMATCH` and the whole cart rolls back. Existing tags are kept when a child later moves up a level, and legacy centre-only saves are not checked. Saving unassigned is always allowed.
+- **Confirmation.** A successful save shows "Saved to your shortlist." and a short bottom pop-up ("✓ Saved · View shortlist"), because the page-level message is often scrolled out of view.
+- **Journeys from several starting places.** Each save still records the journey from the saved starting address as a DETAILS `travelContext`. If a lesson is already saved but has no journey from the current starting address, its Results card offers "Save this journey too". It re-saves through `POST /shortlist/lesson-cart` with no child IDs, which appends the journey and keeps tags and older journeys. No schema or migration change.
+- **Clearer saved details.** Shortlist cards show "When you saved it" with one line per saved journey ("From {address} · 32 min"). Expanded, it reads "About 32 min by public transport · Leave by 4:01 PM" and one "Checked" date. The shortlist now says "Saved without a starting address" instead of showing a blank journey.
+- **Organised for comparing.** Saved lessons are grouped by subject and year. Each group with two to four comparable lessons has "Compare these N", which replaces the selection with that group and opens the comparison. Cards have an "Add to comparison" toggle. Once one lesson is chosen, lessons from other groups are greyed out with "Can only be compared with other {subject} {year} lessons". A fixed compare tray at the bottom shows the selected group, count, centres, Clear selection and Compare lessons. Selection rules (two to four, same subject/year) are unchanged.

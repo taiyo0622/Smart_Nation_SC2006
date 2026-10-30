@@ -74,6 +74,10 @@ interface PreferenceContextValue {
     centreId: string,
     schedule?: LessonSchedule,
   ): SavedTravelContext | undefined;
+  /** The child currently being searched for ("Searching for"), used to pre-tag saves. */
+  searchChild?: { childId: string; level: string } | null;
+  /** The selected child's saved (not draft) search settings, once loaded. */
+  saved?: PreferenceDraft | null;
 }
 const deviceLabel = (address: string) =>
   /^Current location(?:\s*\(\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\))?$/i.test(
@@ -940,6 +944,13 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
         ensureMatches,
         retryRanking,
         captureTravelContext,
+        searchChild: selected
+          ? { childId: selected.child_id, level: selected.level }
+          : null,
+        saved:
+          loaded && loadedScope.current === preferenceScope
+            ? savedDraft.current
+            : null,
         retryLoad: () => setLoadAttempt((value) => value + 1),
       }}
     >
@@ -952,4 +963,8 @@ export function usePreferences(): PreferenceContextValue {
   if (!value)
     throw new Error("usePreferences must be inside PreferenceProvider");
   return value;
+}
+/** Like usePreferences, but null outside the provider (e.g. shell-only screens). */
+export function useOptionalPreferences(): PreferenceContextValue | null {
+  return useContext(Context) ?? null;
 }

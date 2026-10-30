@@ -5,27 +5,10 @@ import { usePreferences } from "../contexts/PreferenceContext";
 import { EmptyState, Notice, PageHeading } from "../components/ui";
 import { label } from "../api";
 import { LessonShortlistStatus } from "../components/LessonSaveButton";
-import { ResultCard, slot, unit } from "../components/ResultCard";
+import { ResultCard, slot } from "../components/ResultCard";
 import { timeRange } from "../timeDisplay";
 import { days } from "../types";
 import type { MatchingResponse } from "../contexts/PreferenceContext";
-
-/** Seven full-day windows (saved by an earlier version of the page) also mean any day. */
-function savedFreeTime(slots: MatchingResponse["preferences"]["slots"]) {
-  if (!slots.length) return "Any day, any time";
-  const fullWeek =
-    slots.length === days.length &&
-    days.every((day) =>
-      slots.some(
-        (s) =>
-          s.day === day &&
-          s.start_time.startsWith("00:00") &&
-          s.end_time.startsWith("23:59"),
-      ),
-    );
-  if (fullWeek) return "Any day";
-  return slots.map(slot).join("; ");
-}
 
 const notOffered = ["LEVEL_NOT_OFFERED", "SUBJECT_NOT_OFFERED"];
 const reasonOrder = [
@@ -146,7 +129,6 @@ export function ResultsPage() {
     error: preferenceError,
     retryLoad,
     dirty,
-    originLabel,
   } = usePreferences();
   useEffect(() => {
     void ensureMatches();
@@ -156,20 +138,9 @@ export function ResultsPage() {
     <>
       <LessonShortlistStatus />
       <PageHeading
-        eyebrow={
-          current
-            ? `For ${current.child.name} · ${current.child.level}`
-            : selected
-              ? `For ${selected.name} · ${selected.level}`
-              : "Your personalised search"
-        }
+        eyebrow="Your personalised search"
         title="Matching results"
-        description="Lessons that fit your saved search."
-        action={
-          <Link className="button" to="/preferences">
-            Edit preferences
-          </Link>
-        }
+        description="Lessons that fit the search shown above. Change it with Edit preferences."
       />
       {dirty && (
         <Notice>
@@ -236,60 +207,6 @@ export function ResultsPage() {
       ) : (
         current && (
           <>
-            <section
-              className="matching-search-context"
-              aria-label="Saved search"
-            >
-              <p>
-                <strong>
-                  {label(current.preferences.subject)} · {current.child.level}
-                </strong>{" "}
-                for {current.child.name}
-              </p>
-              <details>
-                <summary>Saved search settings</summary>
-                <dl className="matching-facts">
-                  <div>
-                    <dt>Budget</dt>
-                    <dd>
-                      {current.preferences.budget === null
-                        ? "Any fee"
-                        : `S$${current.preferences.budget}/${unit(current.preferences.budget_unit)}`}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Regions</dt>
-                    <dd>
-                      {current.preferences.preferred_regions.length === 5
-                        ? "All Singapore"
-                        : current.preferences.preferred_regions
-                            .map(label)
-                            .join(", ")}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Free</dt>
-                    <dd>{savedFreeTime(current.preferences.slots)}</dd>
-                  </div>
-                  <div>
-                    <dt>From</dt>
-                    <dd>
-                      {current.preferences.origin_address
-                        ? originLabel(
-                            current.preferences.origin_address,
-                            current.preferences.origin_latitude,
-                            current.preferences.origin_longitude,
-                          )
-                        : "No travel filter"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Order</dt>
-                    <dd>{current.rankingPriorities.map(label).join(" → ")}</dd>
-                  </div>
-                </dl>
-              </details>
-            </section>
             <p className="matching-travel-note">
               Travel times are approximate planning estimates for normal
               conditions, not live bus/train arrivals or traffic. Check Google

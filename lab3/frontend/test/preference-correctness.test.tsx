@@ -16,6 +16,7 @@ import {
   usePreferences,
 } from "../src/contexts/PreferenceContext";
 import { PreferencesPage } from "../src/pages/PreferencesPage";
+import { SearchProfileBar } from "../src/components/SearchProfileBar";
 import { ResultsPage } from "../src/pages/ResultsPage";
 import { matchingFixture } from "../dev-preview/matching.fixture";
 
@@ -31,6 +32,7 @@ const environment = vi.hoisted(() => ({
 }));
 vi.mock("../src/components/LessonSaveButton", () => ({
   LessonShortlistStatus: () => null,
+  LessonSaveButton: () => null,
 }));
 vi.mock("../src/contexts/AuthContext", () => ({ useAuth: () => environment }));
 vi.mock("../src/contexts/ChildContext", () => ({
@@ -54,7 +56,15 @@ function Tree({ route = "/preferences" }: { route?: string }) {
         <Probe />
         <Routes>
           <Route path="/preferences" element={<PreferencesPage />} />
-          <Route path="/results" element={<ResultsPage />} />
+          <Route
+            path="/results"
+            element={
+              <>
+                <SearchProfileBar />
+                <ResultsPage />
+              </>
+            }
+          />
         </Routes>
       </PreferenceProvider>
     </MemoryRouter>
@@ -672,8 +682,9 @@ it("reverse-labels existing saved device origins without device access or a pref
   });
   render(<Tree route="/results" />);
   await screen.findByText("Synthetic learning studio");
-  fireEvent.click(screen.getByText("Saved search settings"));
-  await screen.findByText("Current location near Synthetic nearby building");
+  await screen.findByText(
+    "From Current location near Synthetic nearby building",
+  );
   expect(screen.queryByText("Current location (1.33, 103.85)")).toBeNull();
   expect(getCurrentPosition).not.toHaveBeenCalled();
   expect(writes()).toHaveLength(0);

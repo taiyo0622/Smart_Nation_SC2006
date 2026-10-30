@@ -14,6 +14,7 @@ import {
   PreferenceProvider,
   usePreferences,
 } from "../src/contexts/PreferenceContext";
+import { SearchProfileBar } from "../src/components/SearchProfileBar";
 import { ResultsPage } from "../src/pages/ResultsPage";
 import { slot } from "../src/components/ResultCard";
 import { matchingFixture } from "../dev-preview/matching.fixture";
@@ -27,6 +28,7 @@ const environment = vi.hoisted(() => ({
 }));
 vi.mock("../src/components/LessonSaveButton", () => ({
   LessonShortlistStatus: () => null,
+  LessonSaveButton: () => null,
 }));
 vi.mock("../src/contexts/AuthContext", () => ({ useAuth: () => environment }));
 vi.mock("../src/contexts/ChildContext", () => ({
@@ -48,6 +50,7 @@ function Tree() {
     <MemoryRouter>
       <PreferenceProvider>
         <Probe />
+        <SearchProfileBar />
         <ResultsPage />
       </PreferenceProvider>
     </MemoryRouter>
@@ -211,13 +214,19 @@ describe("Compact Parent matching results", () => {
     render(<Tree />);
     await screen.findByText("Synthetic learning studio");
     act(() => state.setDraft({ ...state.draft, budget: 100 }));
-    fireEvent.click(screen.getByText("Saved search settings"));
-    expect(screen.getByText("Any fee")).toBeTruthy();
-    expect(
-      screen.getAllByText(slot(response.preferences.slots[0]!)).length,
-    ).toBeGreaterThan(0);
-    expect(screen.getByText("Current location")).toBeTruthy();
-    expect(screen.queryByText("S$100/hour")).toBeNull();
+    // The search bar above Results is the one place these settings are shown.
+    const chips = screen.getByRole("list", {
+      name: /search preferences in use/,
+    });
+    expect(chips.textContent).not.toContain("Up to");
+    expect(chips.textContent).toContain("From Current location");
+    expect(chips.textContent).not.toContain("1.33");
+    // Free time is shown in short form, e.g. "Tue 3:00 PM–6:00 PM".
+    expect(chips.textContent).toContain(
+      slot(response.preferences.slots[0]!).replace(/^(\w{3})\w*/, "$1"),
+    );
+    expect(screen.queryByText(/S\$100/)).toBeNull();
+    expect(screen.queryByText("Saved search settings")).toBeNull();
   });
   it("links missing preferences to setup without matching and recovers on save", async () => {
     loadError = new ApiError(

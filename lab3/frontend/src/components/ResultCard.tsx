@@ -1,5 +1,6 @@
 import { clockTime as time, singaporeTime } from "../timeDisplay";
 import { Link } from "react-router-dom";
+import { LessonSaveButton } from "./LessonSaveButton";
 import { label } from "../api";
 import type {
   AvailabilitySlot,
@@ -130,6 +131,17 @@ export function ResultCard({
         </div>
       )}
       <div className="matching-card-actions">
+        {entry.session && (
+          // Saves exactly the lesson shown on this card, with this search's journey.
+          <LessonSaveButton
+            summary={`${entry.centre.name} · ${label(entry.session.subject)} · ${entry.session.level} · ${slot(entry.session)}`}
+            centreId={entry.centre.centre_id}
+            sessionId={entry.session.session_id}
+            schedule={entry.session}
+            level={entry.session.level}
+            showRetry={false}
+          />
+        )}
         <Link className="button" to={`/centres/${entry.centre.centre_id}`}>
           View centre →
         </Link>
