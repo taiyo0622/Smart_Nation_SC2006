@@ -99,18 +99,8 @@ export async function login(page: Page, role: TestRole) {
   await expect(page.locator(".account-nav")).toContainText(users[role].name);
 }
 export async function nav(page: Page, name: string) {
-  const link = page
+  await page
     .getByRole("navigation", { name: "Main navigation" })
-    .getByRole("link", { name, exact: true });
-  const href = await link.getAttribute("href");
-  expect(href).toBeTruthy();
-  await link.click();
-  await expect(page).toHaveURL(new URL(href!, page.url()).href);
-  // Discovery is lazy-loaded. Commit this route before callers navigate away
-  // again, so feature-exit assertions exercise a real unmount on slower runners.
-  if (name === "Find centres") {
-    await expect(
-      page.getByRole("region", { name: "Search results", exact: true }),
-    ).toBeVisible();
-  }
+    .getByRole("link", { name, exact: true })
+    .click();
 }

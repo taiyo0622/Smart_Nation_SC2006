@@ -368,7 +368,7 @@ model ShortlistEntry {
   centre    TuitionCentre @relation(fields: [centreId], references: [centreId], onDelete: Restrict)
 
   childTags ShortlistEntryChild[]
-  session Session? @relation(fields: [sessionId, centreId], references: [sessionId, centreId], onDelete: Restrict, map: "shortlist_entries_session_centre_fkey")
+  session Session? @relation(fields: [sessionId, centreId], references: [sessionId, centreId], onDelete: Restrict)
 
   @@unique([shortlistId, sessionId], map: "shortlist_entries_lesson_key")
   // Legacy centre-only uniqueness is a partial SQL index.
