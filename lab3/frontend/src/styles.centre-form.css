@@ -65,6 +65,11 @@
   color: var(--color-placeholder);
   opacity: 1;
 }
+.centre-form input:read-only {
+  background: var(--color-soft-wash);
+  color: var(--color-muted);
+  cursor: default;
+}
 .centre-form textarea {
   min-height: 6rem;
   resize: vertical;
@@ -526,6 +531,72 @@
   background: var(--color-paper);
   color: var(--color-ink);
   padding: var(--space-lg);
+}
+.centre-workspace .centre-details-editor-panel {
+  max-width: 68rem;
+  margin-inline: auto;
+}
+.centre-workspace .centre-details-form {
+  max-width: none;
+  margin: 0;
+}
+.centre-identity-reference {
+  padding: var(--space-md);
+  margin-bottom: var(--space-xl);
+  border: 1px solid var(--color-soft-rule);
+  border-radius: var(--radius-panel);
+  background: var(--color-soft-surface);
+}
+.centre-form-section-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.centre-form-section-heading h3 {
+  margin: 0;
+}
+.centre-identity-reference > p {
+  margin-block: var(--space-xs) var(--space-md);
+  font-size: var(--text-sm);
+}
+.read-only-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding-inline: var(--space-sm);
+  border: 1px solid var(--color-rule);
+  border-radius: 999px;
+  background: var(--color-soft-wash);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.centre-form .identity-grid,
+.centre-form .editable-fields {
+  align-items: start;
+}
+.centre-form .editable-centre-details > h3 {
+  margin: 0 0 var(--space-md);
+}
+.centre-form .editable-fields > label:nth-child(3) textarea {
+  min-height: 9rem;
+}
+.centre-form .editable-fields > label:nth-child(4) textarea {
+  min-height: 6rem;
+}
+.centre-workspace .centre-details-editor-panel .button-row {
+  margin-top: var(--space-lg);
+}
+.centre-workspace .centre-details-editor-panel .button-row button.primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-weight: 700;
+}
+.centre-workspace .centre-details-editor-panel .button-row button.primary:hover {
+  background: var(--color-accent-hover, var(--color-accent));
+  color: var(--color-accent-ink);
 }
 .centre-workspace h2 {
   font-size: var(--text-lg);

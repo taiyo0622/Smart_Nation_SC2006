@@ -4,7 +4,11 @@ import type {
   TuitionCentre,
   Session,
 } from "../domain/types.js";
-import type { CentreIdentityData, ProfileData } from "../domain/validation.js";
+import type {
+  CentreIdentityData,
+  CentreContactEditData,
+  ProfileData,
+} from "../domain/validation.js";
 import type { Database } from "./Database.js";
 
 /** Explicit public projection prevents accidental disclosure of evidence or private drafts. */
@@ -268,6 +272,24 @@ export class CentreRepository {
         identity.region,
         owner,
         registrationId,
+      ],
+    );
+  }
+
+  /** Update contact details only; preserve identity, location, lessons and visibility.
+   * The caller holds the centre row lock. */
+  async updateOwnerDetails(
+    id: string,
+    profile: CentreContactEditData,
+  ): Promise<void> {
+    await this.db.rows(
+      `UPDATE tuition_centres SET contact_email=$2,phone_number=$3,description=$4,opening_hours=$5,updated_at=now() WHERE centre_id=$1`,
+      [
+        id,
+        profile.contactEmail,
+        profile.phoneNumber,
+        profile.description ?? null,
+        JSON.stringify(profile.openingHours ?? null),
       ],
     );
   }

@@ -5,6 +5,7 @@ import type { CentreProfileControl } from "../controls/CentreProfileControl.js";
 import type { CentreRegistrationControl } from "../controls/CentreRegistrationControl.js";
 import {
   centreDetailsDraftData,
+  centreContactEditData,
   hourlyPublicationData,
   registrationData,
   uuid,
@@ -112,6 +113,19 @@ export class CentreWorkspaceBoundary extends HttpBoundary {
             actor,
             this.id(req),
             hourlyPublicationData.parse(req.body),
+          ),
+        "TUITION_CENTRE",
+      ),
+    );
+    // PUT /:id/details — Stakeholders: TUITION_CENTRE. Token/role checks run before input parsing.
+    router.put(
+      "/:id/details",
+      this.protectedAction(
+        async (actor, req) =>
+          this.profiles.updateCentreDetails(
+            actor,
+            this.id(req),
+            centreContactEditData.parse(req.body),
           ),
         "TUITION_CENTRE",
       ),

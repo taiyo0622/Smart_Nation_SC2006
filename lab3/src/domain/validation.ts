@@ -236,6 +236,15 @@ export const centreDetailsData = profileBase
   .strip();
 /** New details writes reject lesson/protected fields; incomplete private drafts are valid. */
 export const centreDetailsDraftData = centreDetailsData.strict().partial();
+/** Immediately editable contact details; reviewed identity/location fields are omitted. */
+export const centreContactEditData = profileBase
+  .pick({
+    contactEmail: true,
+    phoneNumber: true,
+    description: true,
+    openingHours: true,
+  })
+  .strict();
 
 export const profileData = profileBase
   .superRefine((v, ctx) => {
@@ -481,5 +490,6 @@ export type PreferenceData = Omit<
 > & { budgetUnit?: "HOURLY" | "MONTHLY" };
 export type ProfileData = z.infer<typeof profileData>;
 export type CentreIdentityData = z.infer<typeof centreDetailsData>;
+export type CentreContactEditData = z.infer<typeof centreContactEditData>;
 export type DraftData = z.infer<typeof draftData>;
 export type SearchFilter = z.infer<typeof searchFilter>;

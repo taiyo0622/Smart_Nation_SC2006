@@ -126,6 +126,10 @@ function DetailsContent() {
                 <p className="details-source">
                   {localSource(centre.offering_source)}
                 </p>
+                <p className="details-description">
+                  {readableText(centre.description) ??
+                    "No description provided yet."}
+                </p>
                 <div className="details-contact">
                   <div>
                     <h3>

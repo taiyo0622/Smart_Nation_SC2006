@@ -108,6 +108,14 @@ body:has(.centre-details) {
   margin: 0;
   line-height: 1.5;
 }
+
+.details-description {
+  margin: 0 0 1.25rem;
+  max-width: 72ch;
+  line-height: 1.6;
+  color: var(--text, #24364b);
+  white-space: pre-wrap;
+}
 .details-contact {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
