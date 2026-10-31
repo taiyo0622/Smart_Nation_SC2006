@@ -107,7 +107,14 @@ describe(
       region: "CENTRAL",
       levelsOffered: ["P3"],
       subjectsOffered: ["MATHEMATICS"],
-      feePerMonth: 200,
+      offerings: [
+        {
+          subject: "MATHEMATICS",
+          level: "P3",
+          tutoringType: "GROUP",
+          hourlyRate: 35,
+        },
+      ],
       sessions: [
         {
           day: "MONDAY",
@@ -115,6 +122,7 @@ describe(
           endTime: "16:00",
           level: "P3",
           subject: "MATHEMATICS",
+          tutoringType: "GROUP",
         },
       ],
     });
@@ -526,7 +534,8 @@ describe(
       childId = String(created.body.child_id);
       const data = {
         subject: "MATHEMATICS",
-        budget: 300,
+        budget: 50,
+        budgetUnit: "HOURLY",
         preferredRegions: ["CENTRAL"],
         availabilitySlots: [
           { day: "MONDAY", startTime: "14:00", endTime: "18:00" },
@@ -766,6 +775,14 @@ describe(
       );
     });
     it("persists hourly offerings and separates group/individual lessons without converting legacy fees", async () => {
+      // Seed historical monthly data through SQL, never through hourly-only writers.
+      await db.rows(
+        "UPDATE tuition_centres SET fee_per_month=200,offerings='[]'::jsonb WHERE centre_id=$1",
+        [centreId],
+      );
+      const legacy = (await app.discovery.loadCentreDetails(centreId)).centre;
+      assert.equal(legacy.fee_per_month, 200);
+      assert.deepEqual(legacy.offerings, []);
       const hourly = profileData.parse({
         ...profile,
         offerings: [
@@ -877,9 +894,8 @@ describe(
       );
     });
     it("UC-11 publishes hourly offering edits, rejects monthly writes and requires review for identity changes", async () => {
-      const { feePerMonth: _monthly, ...identity } = profile;
       const hourly = profileData.parse({
-        ...identity,
+        ...profile,
         offerings: [
           {
             subject: "MATHEMATICS",
@@ -894,7 +910,10 @@ describe(
         })),
       });
       await assert.rejects(
-        app.profiles.updatePublishedProfile(owner, centreId, profile),
+        app.profiles.updatePublishedProfile(owner, centreId, {
+          ...profile,
+          feePerMonth: 200,
+        }),
       );
       const updated = await app.profiles.updatePublishedProfile(
         owner,
@@ -1037,8 +1056,8 @@ describe(
       );
       assert.equal((await app.shortlist.list(lessonParent)).entries.length, 0);
       assert.equal(converted.entry.changed, false);
-      assert.equal(converted.entry.lesson!.fee, 200);
-      assert.equal(converted.entry.lesson!.feeUnit, "MONTHLY");
+      assert.equal(converted.entry.lesson!.fee, 35);
+      assert.equal(converted.entry.lesson!.feeUnit, "HOURLY");
       const comparison = await app.lessonShortlist.compare(lessonParent, [
         converted.entryId,
         second.entryId,
