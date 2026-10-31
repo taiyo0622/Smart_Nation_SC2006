@@ -5,7 +5,3 @@ coverage/
 
 # Dotenvx private decryption keys must never be committed.
 .env.keys
-.env
-.env.example
-.env.production
-.env.production.example
