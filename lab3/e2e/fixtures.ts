@@ -110,7 +110,7 @@ export async function nav(page: Page, name: string) {
   // again, so feature-exit assertions exercise a real unmount on slower runners.
   if (name === "Find centres") {
     await expect(
-      page.getByRole("heading", { name: "Find their next step.", exact: true }),
+      page.getByRole("region", { name: "Search results", exact: true }),
     ).toBeVisible();
   }
 }
