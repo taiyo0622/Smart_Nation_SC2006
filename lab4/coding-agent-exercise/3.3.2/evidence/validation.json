@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-31",
+  "timezone": "Asia/Singapore",
+  "working_directory": "lab3",
+  "selected_tests": {
+    "command": "node --import tsx --test test/matching-black-box.test.ts test/matching-white-box.test.ts test/domain.test.ts test/matching-correctness.test.ts test/hourly-offerings.test.ts",
+    "exit_code": 0,
+    "passed": 64,
+    "failed": 0,
+    "skipped": 0
+  },
+  "typecheck": {
+    "command": "./node_modules/.bin/tsc --noEmit",
+    "exit_code": 0,
+    "diagnostics": 0
+  }
+}

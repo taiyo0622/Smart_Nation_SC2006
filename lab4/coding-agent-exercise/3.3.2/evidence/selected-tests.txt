@@ -1,0 +1,88 @@
+▶ UC-05/06 validation
+  ✔ rejects empty/duplicate subjects and unknown child fields (1.1565ms)
+  ✔ accepts adjacent slots but rejects overlapping/overnight slots (0.93075ms)
+  ✔ rejects unsupported budgets, travel ranking without origin and mode omissions (0.180625ms)
+  ✔ accepts incomplete private drafts and rejects protected approval fields (1.431791ms)
+✔ UC-05/06 validation (4.18925ms)
+▶ UC-07b matching and UC-14 ranking
+  ✔ does not combine schedule, level and subject from different sessions (0.68425ms)
+  ✔ honours every failure category in its fixed precedence order without routing rejected lessons (0.190708ms)
+  ✔ makes no routing request without an origin and chooses earliest weekly session (6.027042ms)
+  ✔ keeps decimal provider minutes and reports ceiling of minutes over the limit (0.66325ms)
+  ✔ ranks missing values last, uses rating descending and leaves verdicts unchanged (0.240958ms)
+✔ UC-07b matching and UC-14 ranking (7.990084ms)
+▶ UC-07a/13 journey semantics
+  ✔ resolves Monday lessons to the next Singapore occurrence (0.09425ms)
+  ✔ rejects rail for BUS, unsupported arrival semantics and preserves mode (0.131209ms)
+✔ UC-07a/13 journey semantics (0.286125ms)
+▶ Subject-level hourly offerings
+  ✔ validates details-only registration while keeping complete lesson-publication rules (3.2585ms)
+  ✔ keeps new identity writes strict while projecting legacy full snapshots without modifying them (0.897709ms)
+  ✔ supports years directly and strips obsolete exam metadata without enforcing a pathway (1.377542ms)
+  ✔ derives academic sets from prices and validates linked format-specific lessons (0.140375ms)
+  ✔ accepts incomplete private rates/times but rejects missing rates, duplicates, precision and invalid lesson times on publication (0.23525ms)
+  ✔ uses only the same subject, level and format's rate; lowest discovery rates respect academic filters (0.279ms)
+  ✔ matches the affordable group lesson, reports its rate/notes, and makes no monthly conversion (6.735375ms)
+  ✔ does not borrow an affordable rate from a lesson outside availability (0.121208ms)
+  ✔ validates hourly and legacy monthly budgets without relabelling old amounts (0.808584ms)
+✔ Subject-level hourly offerings (14.483083ms)
+▶ OneMap centre address normalisation
+  ✔ normalises the selected address and overrides a user-supplied region (0.190917ms)
+  ✔ rejects a forged coordinate and unresolved official region without inventing a fallback (0.258292ms)
+✔ OneMap centre address normalisation (0.533167ms)
+▶ MatchingControl black box: equivalence partitions and boundary values
+  ✔ BB01 monthly fee 299.99: matches=true for budget 300 (1.852291ms)
+  ✔ BB01 monthly fee 300: matches=true for budget 300 (0.292792ms)
+  ✔ BB01 monthly fee 300.01: matches=false for budget 300 (0.093708ms)
+  ✔ BB01 monthly fee null: matches=false for budget 300 (0.072ms)
+  ✔ BB02 lesson 14:00:00–18:00:00: matches=true for 14:00–18:00 availability (0.114833ms)
+  ✔ BB02 lesson 13:59:00–18:00:00: matches=false for 14:00–18:00 availability (0.062416ms)
+  ✔ BB02 lesson 14:00:00–18:01:00: matches=false for 14:00–18:00 availability (0.061ms)
+  ✔ BB03 effective journey 59.99 minutes: matches=true (1.646666ms)
+  ✔ BB03 effective journey 60 minutes: matches=true (0.289166ms)
+  ✔ BB03 effective journey 60.01 minutes: matches=false (0.308458ms)
+  ✔ BB04 unrestricted filters allow unknown fees and Sunday lessons but still require the selected subject (0.24775ms)
+  ✔ BB05 ranking is lexicographic, separates non-matches and preserves inputs (1.396209ms)
+  ✔ BB06 empty results return zero counts and recovery guidance (0.105958ms)
+✔ MatchingControl black box: equivalence partitions and boundary values (7.985375ms)
+▶ Nationwide preference matching and cache correctness
+  ✔ includes distant published centres regardless of legacy map/radius/location inputs (9.898958ms)
+  ✔ does not truncate the nationwide catalogue at discovery's 50-record cap (2.133333ms)
+  ✔ rejects both Monday centres after saving Tuesday-only availability and invalidates the old rank (0.649083ms)
+  ✔ ranks OneMap-enriched cached results without new region/routing calls (0.405542ms)
+  ✔ still rejects changed published lessons and catalogue membership (0.306ms)
+  ✔ keeps over-limit price and availability on the representative lesson (1.201583ms)
+  ✔ retains unsupported travel diagnostics and the representative lesson (0.207459ms)
+  ✔ loads invalid owned preferences for editing while matching still rejects them (0.167084ms)
+✔ Nationwide preference matching and cache correctness (15.888417ms)
+✔ subject-only matching skips price/time/region exclusions but retains academic checks and never routes (0.386459ms)
+▶ MatchingControl white box: branches, loops and cache guards
+  ✔ WB01 time early return skips the travel collaborator (2.184416ms)
+  ✔ WB01 level early return skips the travel collaborator (0.34325ms)
+  ✔ WB01 subject early return skips the travel collaborator (0.159584ms)
+  ✔ WB01 region early return skips the travel collaborator (0.16275ms)
+  ✔ WB01 budget early return skips the travel collaborator (0.243333ms)
+  ✔ WB02 batch loop processes 0 centres once, in input order, with at most 20 snapshots in flight (0.995375ms)
+  ✔ WB02 batch loop processes 1 centres once, in input order, with at most 20 snapshots in flight (3.432375ms)
+  ✔ WB02 batch loop processes 20 centres once, in input order, with at most 20 snapshots in flight (3.699625ms)
+  ✔ WB02 batch loop processes 21 centres once, in input order, with at most 20 snapshots in flight (3.181375ms)
+  ✔ WB02 batch loop processes 41 centres once, in input order, with at most 20 snapshots in flight (1.45975ms)
+  ✔ WB03 cache accepts ranking/timestamp-only edits and does not re-evaluate candidates (8.914708ms)
+  ✔ WB04 rejects the missing cache guard (0.380208ms)
+  ✔ WB04 rejects the actor cache guard (0.107541ms)
+  ✔ WB04 rejects the child cache guard (0.096125ms)
+  ✔ WB04 rejects the eligibility cache guard (0.097166ms)
+  ✔ WB04 rejects the catalogue cache guard (0.352209ms)
+  ✔ WB05 ten-minute TTL boundary at 599999 ms (0.64075ms)
+  ✔ WB05 ten-minute TTL boundary at 600000 ms (0.371792ms)
+  ✔ WB05 ten-minute TTL boundary at 600001 ms (0.370042ms)
+  ✔ WB06 the 1001st cached search evicts the oldest result and retains the newest (17.279208ms)
+✔ MatchingControl white box: branches, loops and cache guards (46.187041ms)
+ℹ tests 64
+ℹ suites 8
+ℹ pass 64
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 242.52525
