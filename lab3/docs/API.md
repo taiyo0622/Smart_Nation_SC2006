@@ -276,7 +276,7 @@ Illustrative complete hourly profile shape (required for publication only, not r
 }
 ```
 
-The complete example above is for approved-owner `PUT /workspace/:centreId/profile`, not registration drafts. For `POST /workspace/drafts` and `PUT /workspace/:centreId/draft`, omit `offerings`, `sessions`, `levelsOffered`, `subjectsOffered` and `feePerMonth`. Submit only representative authority to `/submit`; the server copies a complete identity-only snapshot from the saved draft. `placeId` is optional/null for centres with no provider listing; claims retain the existing identifier. Protected ownership/approval/rating fields are rejected. Business identity/name/location changes need a new review. Approval/identity/ownership/audit commit together, preserving existing lessons and visibility. First valid lesson publication separately saves rates/Sessions/public visibility atomically. Private lesson draft changes do not publish or alter immutable submissions. A version/expected-owner conflict rejects review; last-complete-lesson deletion or a failed publication write leaves the previous public state intact.
+The complete example above is for approved-owner `PUT /workspace/:centreId/profile`, not registration drafts. For `POST /workspace/drafts` and `PUT /workspace/:centreId/draft`, omit `offerings`, `sessions`, `levelsOffered`, `subjectsOffered` and `feePerMonth`. Submit only representative authority to `/submit`; the server copies a complete identity-only snapshot from the saved draft. `placeId` is optional/null for centres with no provider listing; claims retain the existing identifier. Protected ownership/approval/rating fields are rejected. Approved owners use `PUT /workspace/:centreId/details` for immediate contact email, telephone, description and opening-hours edits; strict validation rejects name, address, business-identifier, ownership and lesson fields. The update preserves approved identity/location, ownership, offerings, Sessions and visibility. Business name, address, business-identifier and authority changes need a new review. Approval/identity/ownership/audit commit together, preserving existing lessons and visibility. First valid lesson publication separately saves rates/Sessions/public visibility atomically. Private lesson draft changes do not publish or alter immutable submissions. A version/expected-owner conflict rejects review; last-complete-lesson deletion or a failed publication write leaves the previous public state intact.
 
 ## Conversations (UC-12)
 
@@ -353,13 +353,11 @@ Shared conversations/message senders and registration/audit actors may be null a
 
 Migration `20261023120000_account_deletion_history` was applied **only to development**, with all twelve migrations current and all sixteen application table counts/checksums preserved. Old migrations remain unchanged. Verification: 163 backend / 261 frontend / 32 rollback-only native development tests, type checks/builds and synthetic browser deletion/recovery/read-only history checks pass. Auth calls are mocked in tests; no actual Auth user deletion or production action. [Administrator accounts](ADMIN_ACCOUNTS.md#synchronized-removal--approved-23-october-2026) governs failure/privacy and export-reconciliation limits.
 
-
 ## Discovery and API performance reconciliation — revision 3.11, 24 October 2026
 
 Seven current Word/PDF pairs and four reviewed diagram masters/PNG exports now describe database-only centre keywords, full eligible counts, ≤200 map items, 20-centre pages, one optional coarse-to-local expansion and flat centre-detail links. Viewport refresh retains applied geography; Search this area alone applies the panned origin. Diagram geometry and historical AI/Lab1/2 originals are preserved. Transient map DTOs introduce no persistent entity or schema change.
 
 SRS 10.3/10.10–10.12 set P2 acceptance targets: 10,000 published synthetic centres, 10 concurrent users, p95 successful API response ≤1 s, visible map ≤3 s and uncompressed JSON ≤512 KiB. Cached geometry eliminates per-centre provider calls; map reads omit Session collections. Candidate scanning remains, so **load performance is unverified**. No database/schema/migration/production change is included. The scoped T08 coursework/NFR wording gap is closed; broader D01, human/live-provider and load acceptance remain open. See the current Discovery guide and SRS for benchmark conditions and measurement requirements. Existing 177 backend/276 frontend checks are synthetic functional evidence, not a load benchmark.
-
 
 ## T09 centre details contract
 

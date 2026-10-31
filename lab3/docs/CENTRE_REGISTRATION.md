@@ -38,7 +38,7 @@ Approval atomically records identity, current approved registration, ownership, 
 
 Approval and visibility are distinct. My centres includes owned approved centres without lessons. First complete lesson publication makes a new centre public; existing public provider/curated listings are not retroactively hidden. Discovery still applies its area/filters; review does not push updates to loaded map results.
 
-The badge reads Approved centre - registration reviewed and requires a valid approval plus a current ACTIVE centre-role managing account. It is not a tuition-quality guarantee. Contact/lesson publication cannot bypass business identity/address/location review. Pending/denied identity proposals preserve prior publication; identity-only approval preserves lessons. Messaging retains its separate effective-approval, visibility and participant checks.
+The badge reads Approved centre - registration reviewed and requires a valid approval plus a current ACTIVE centre-role managing account. It is not a tuition-quality guarantee. Registration proposals remain administrator-reviewed. The separate approved-owner "Edit centre details" flow immediately updates contact email, telephone, description and opening hours; name, address, business identifier and authority changes remain in registration review. Pending/denied registration proposals preserve prior publication; identity-only approval preserves lessons. Messaging retains its separate effective-approval, visibility and participant checks.
 
 ## Architecture and security
 
