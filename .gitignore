@@ -5,3 +5,8 @@ __pycache__/
 ~$*
 .venv/
 tools/
+
+# Playwright browser traces, reports and local authentication state.
+lab3/playwright-report/
+lab3/test-results/
+lab3/playwright/.auth/

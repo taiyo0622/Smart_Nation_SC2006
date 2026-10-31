@@ -1,3 +1,5 @@
+import { AdminAccountsLayout } from "./layouts/AdminAccountsLayout";
+import { WorkspaceLayout } from "./layouts/WorkspaceLayout";
 import { LessonCart } from "./components/LessonCart";
 import { lazy, Suspense, useState } from "react";
 import {
@@ -217,22 +219,13 @@ export function App() {
             <Route path="/" element={<BrowsePage />} />
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/invitation" element={<InvitationPage />} />
-            <Route
-              path="/admin/accounts"
-              element={
-                <RoleGate roles={["SYSTEM_ADMIN"]}>
-                  <AdminAccountsPage />
-                </RoleGate>
-              }
-            />
-            <Route
-              path="/admin/accounts/:id"
-              element={
-                <RoleGate roles={["SYSTEM_ADMIN"]}>
-                  <AdminAccountPage />
-                </RoleGate>
-              }
-            />
+            <Route element={<AdminAccountsLayout />}>
+              <Route path="/admin/accounts" element={<AdminAccountsPage />} />
+              <Route
+                path="/admin/accounts/:id"
+                element={<AdminAccountPage />}
+              />
+            </Route>
             <Route path="/centres/:id" element={<DetailsPage />} />
             <Route path="/places/:placeId" element={<DetailsPage />} />
             <Route
@@ -291,18 +284,18 @@ export function App() {
                 </RoleGate>
               }
             />
-            <Route
-              path="/workspace/*"
-              element={
-                <RoleGate roles={["TUITION_CENTRE", "SYSTEM_ADMIN"]}>
-                  {account?.role === "SYSTEM_ADMIN" ? (
+            <Route element={<WorkspaceLayout />}>
+              <Route
+                path="/workspace/*"
+                element={
+                  account?.role === "SYSTEM_ADMIN" ? (
                     <RegistrationReviewPage />
                   ) : (
                     <CentreWorkspacePage />
-                  )}
-                </RoleGate>
-              }
-            />
+                  )
+                }
+              />
+            </Route>
             <Route
               path="*"
               element={

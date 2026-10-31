@@ -15,8 +15,8 @@ Smaller CRUD classes would provide less scope for evaluating logic reconstructio
 1. **Inspected the original class and existing tests.** We identified its public methods and business rules. We retained the existing matching-related tests rather than replacing them.
 2. **Designed and implemented additional tests before deletion.** We added 13 black box test executions and 20 white box test executions, supported by a fresh synthetic fixture and a testing document. These were written after inspecting the original implementation; they were not independently authored before the application existed.
 3. **Established a baseline.** The 33 new cases and 31 existing cases produced 64 passing tests, with backend TypeScript checking passing. The selected baseline coverage for MatchingControl was 97.25% line, 93.44% branch and 88.10% function coverage. Coverage describes exercised structure, not complete correctness.
-4. **Removed the entire original class file and prompted Copilot.** The reconstruction stage is recorded from the user's account of using Copilot. The exact prompt supplied in this chat is reproduced below and in `transcripts/01-copilot-prompt.txt`. It named the tests and documentation, permitted inspection of the remaining codebase and prohibited recovery of the original from Git or backups.
-5. **Received a regenerated class and the supplied Copilot reply.** The user pasted the completion summary into this chat. The generated class is copied in full into `comparison/MatchingControl.regenerated.ts`. The supplied reply is reproduced below. A complete Copilot session transcript, model/version and internal file-read history were not supplied, so we cannot independently establish which named files Copilot actually read.
+4. **Removed the entire original class file and prompted Codex.** The reconstruction stage is recorded from the user's account of using Codex. The exact prompt supplied in this chat is reproduced below. It named the tests and documentation, permitted inspection of the remaining codebase and prohibited recovery of the original from Git or backups.
+5. **Received a regenerated class and the supplied Codex reply.** The user pasted the completion summary into this chat. The generated class is copied in full into `comparison/MatchingControl.regenerated.ts`. The supplied reply is reproduced below. A complete Codex session transcript, model/version and internal file-read history were not supplied, so we cannot independently establish which named files Codex actually read.
 6. **Verified and compared the result.** We independently reran the selected 64 tests and backend TypeScript checking successfully. We then compared the regenerated source with the Git original and performed additional synthetic comparisons for behaviours omitted from the supplied tests.
 7. **Reached a final verdict.** The reconstruction passed the supplied tests but introduced observable regressions. We recommended restoring the original class for continued application use and preserving the generated class, prompt, reply and comparison for the coursework report. No restoration was performed as part of this documentation step.
 
@@ -30,9 +30,9 @@ The existing tests already mix the techniques. Budget/lesson/ranking assertions 
 
 The complete case tables and commands are preserved in `inputs/lab3/docs/MATCHING_TESTING.md`. All named test files and both named documentation files are included without abbreviation.
 
-## Prompt given to Copilot
+## Prompt given to Codex
 
-See the verbatim prompt immediately below and `transcripts/01-copilot-prompt.txt`.
+See the verbatim prompt immediately below and `transcripts/01-Codex-prompt.txt`.
 
 ```text
 Reconstruct the completely deleted MatchingControl class in:
@@ -84,7 +84,7 @@ Finish by reporting:
 Keep changes focused on reconstructing MatchingControl.ts.
 ```
 
-## Copilot's supplied reply
+## Codex's supplied reply
 
 The following is the completion reply supplied by the user, with Markdown whitespace normalised. It is not a transcript of the agent's intermediate reasoning or tool calls.
 
@@ -132,13 +132,10 @@ The original implementation is a comparison baseline, not a claim that it is def
 
 ## Evidence files and provenance
 
-- `inputs/lab3/test/`: the seven named test/fixture files, including both new suites.
-- `inputs/lab3/docs/`: both documents named in the prompt. MATCHING_TESTING describes the original baseline and its historical "class remains intact" status before reconstruction; that text is intentionally preserved.
+- `inputs/test/`: the seven named test/fixture files, including both new suites.
+- `inputs/docs/`: both documents named in the prompt. MATCHING_TESTING describes the original baseline and its historical "class remains intact" status before reconstruction; that text is intentionally preserved.
 - `comparison/MatchingControl.original.ts`: original class extracted from Git HEAD when this package was prepared, after reconstruction, for comparison only.
 - `comparison/MatchingControl.regenerated.ts`: exact working-tree class at package creation; no formatting or corrections applied.
-- `transcripts/`: the supplied prompt and completion reply.
 - `evidence/`: fresh selected-test and TypeScript-check output.
-- `manifest.json`: source paths, SHA-256 hashes and Git baseline commit.
-- `ALL_MATERIALS.md`: this report followed by full, copyable contents of every referenced test/fixture/document and both class versions.
 
-The copied files preserve the original project hierarchy as evidence. They are archival snapshots, not a separate runnable application. Run validation from the original repository's `lab3` directory. Remaining production collaborators, domain types and diagrams were available in the codebase, but a definitive list of files Copilot inspected was not supplied; these should not be claimed as verified inputs.
+The copied files preserve test/document groupings as evidence, without a redundant lab3 folder. Raw transcript files were removed; the prompt and supplied reply remain within this process report. They are archival snapshots, not a separate runnable application. Run validation from the original repository's `lab3` directory. Remaining production collaborators, domain types and diagrams were available in the codebase, but a definitive list of files Codex inspected was not supplied; these should not be claimed as verified inputs.

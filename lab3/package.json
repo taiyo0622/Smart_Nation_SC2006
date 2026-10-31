@@ -36,7 +36,11 @@
     "prisma:migrate": "dotenvx run -f .env -- prisma migrate dev",
     "prisma:migrate:status": "dotenvx run -f .env -- prisma migrate status",
     "prisma:migrate:deploy": "dotenvx run -f .env.production -- prisma migrate deploy",
-    "prepare": "cd .. && husky lab3/.husky"
+    "prepare": "cd .. && husky lab3/.husky",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:report": "playwright show-report",
+    "typecheck:e2e": "tsc -p tsconfig.e2e.json"
   },
   "dependencies": {
     "@dotenvx/dotenvx": "^1.51.2",
@@ -49,6 +53,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.4.3",
+    "@playwright/test": "^1.64.1",
     "@types/express": "^5.0.3",
     "@types/node": "^24.5.2",
     "@types/pg": "^8.15.5",

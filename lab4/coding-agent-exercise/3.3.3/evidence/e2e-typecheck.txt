@@ -1,0 +1,4 @@
+
+> tuitionfinder-sg@0.1.0 typecheck:e2e
+> tsc -p tsconfig.e2e.json
+

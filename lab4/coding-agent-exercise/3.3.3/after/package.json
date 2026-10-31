@@ -1,0 +1,67 @@
+{
+  "name": "tuitionfinder-sg",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SC2006 Lab 3 TuitionFinder SG OOP TypeScript backend",
+  "type": "module",
+  "workspaces": [
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=24 <27"
+  },
+  "scripts": {
+    "dev": "concurrently --kill-others --names backend,frontend \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "dotenvx run -f .env -- tsx watch src/server.ts",
+    "stop": "tsx src/scripts/stopServer.ts",
+    "build": "npm run build:server && npm run build:frontend",
+    "build:server": "tsc -p tsconfig.build.json",
+    "build:frontend": "npm run build --workspace frontend",
+    "dev:frontend": "npm run dev --workspace frontend",
+    "test:frontend": "npm test --workspace frontend",
+    "start": "dotenvx run -f .env.production -- node dist/server.js",
+    "start:local": "dotenvx run -f .env -- node dist/server.js",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspace frontend",
+    "format": "prettier --write src test docs frontend README.md package.json",
+    "format:check": "prettier --check src test docs frontend README.md package.json",
+    "test": "dotenvx run -f .env -- node --import tsx --test test/**/*.test.ts",
+    "test:db": "dotenvx run -f .env -- env RUN_DATABASE_TESTS=1 node --import tsx --test test/backend.integration.test.ts",
+    "check": "npm run prisma:validate && npm run typecheck && npm test && npm run test:frontend && npm run build",
+    "env:encrypt": "dotenvx encrypt -f .env --no-create && dotenvx encrypt -f .env.production --no-create",
+    "env:decrypt": "dotenvx decrypt -f .env && dotenvx decrypt -f .env.production",
+    "env:keys": "dotenvx keypair && dotenvx keypair -f .env.production",
+    "prisma:format": "dotenvx run -f .env -- prisma format",
+    "prisma:validate": "dotenvx run -f .env -- prisma validate",
+    "prisma:pull": "dotenvx run -f .env -- prisma db pull",
+    "prisma:migrate": "dotenvx run -f .env -- prisma migrate dev",
+    "prisma:migrate:status": "dotenvx run -f .env -- prisma migrate status",
+    "prisma:migrate:deploy": "dotenvx run -f .env.production -- prisma migrate deploy",
+    "prepare": "cd .. && husky lab3/.husky",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:report": "playwright show-report",
+    "typecheck:e2e": "tsc -p tsconfig.e2e.json"
+  },
+  "dependencies": {
+    "@dotenvx/dotenvx": "^1.51.2",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "jose": "^6.2.12",
+    "pg": "^8.16.3",
+    "polygon-clipping": "^0.15.7",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.4.3",
+    "@playwright/test": "^1.64.1",
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.5.2",
+    "@types/pg": "^8.15.5",
+    "concurrently": "^10.0.5",
+    "husky": "^9.1.7",
+    "prettier": "^3.9.9",
+    "prisma": "6.12.0",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}

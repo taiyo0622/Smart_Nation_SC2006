@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help install dev backend frontend stop stop-frontend typecheck test test-db build check start start-local env-encrypt env-decrypt env-keys prisma-format prisma-validate db-pull db-migrate db-status db-deploy clean
+.PHONY: help install dev backend frontend stop stop-frontend typecheck test test-db test-e2e test-e2e-headed test-e2e-report build check start start-local env-encrypt env-decrypt env-keys prisma-format prisma-validate db-pull db-migrate db-status db-deploy clean
 
 help: ## Show the available commands
 	@awk 'BEGIN {FS = ":.*## "; printf "TuitionFinder SG commands:\n\n"} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -33,6 +33,15 @@ test: ## Run the automated tests
 
 test-db: ## Run database acceptance tests; all synthetic fixtures are rolled back
 	npm run test:db
+
+test-e2e: ## Run Playwright browser tests against the isolated application
+	npm run test:e2e
+
+test-e2e-headed: ## Watch Playwright browser tests run
+	npm run test:e2e:headed
+
+test-e2e-report: ## Open the latest Playwright HTML report
+	npm run test:e2e:report
 
 build: ## Build Express and React production output
 	npm run build

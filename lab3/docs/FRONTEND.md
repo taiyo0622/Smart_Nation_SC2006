@@ -19,6 +19,8 @@ Open `http://127.0.0.1:5173/app/`. Ctrl+C stops both processes started by `make 
 
 `make test` runs backend unit/API tests, isolated PostgreSQL lesson/migration tests and frontend context tests. The isolated tests use the development-only PGlite dependency, do not load a hosted database, and do not verify multi-connection locking. `make test-db` runs the database acceptance suite with synthetic fixtures rolled back. The frontend suite uses a mock SDK/API and verifies account-role resolution, token refresh, private-state cleanup, onboarding, official-region saves and failure recovery without creating real accounts.
 
+Real-browser application checks are available through `npm run test:e2e`; see [Playwright E2E testing](E2E_TESTING.md) for setup, covered flows and external-service substitutions. These complement the frontend component tests.
+
 ## Implemented screens and remaining scope
 
 | Lab 1 screen        | Implemented slice                                                                                                                                                  |
@@ -35,6 +37,8 @@ Screens 09/10 (centre registration/profile workspace) and 13 (administrator regi
 Preferences/matching were accepted on 16 October 2026 with the evidence in [Preference and ranking](PREFERENCE_RANKING.md#verification). Travel is declared in Search Preferences. Lesson comparison retains its existing table, adding historical origin/departure/duration/timestamp fields and differing-origin warnings. No separate travel screen, child selector or automatic comparison routing. OneMap estimates are used in matching with explicit planned/approximate labels; sampled live calls do not establish broad service/human acceptance.
 
 ## Context and props policy
+
+Shared application state is composed in `frontend/src/AppProviders.tsx`; `main.tsx` owns runtime configuration, authentication client/invitation startup, the React root, StrictMode and BrowserRouter. AppProviders stays inside the router and retains authentication/navigation, discovery, child selection, preferences, lesson cart/shortlist and conversations across navigation. Conversations are shared by centre details and messages. Account administration is scoped to `AdminAccountsLayout` (list/detail routes), and centre management/review is scoped to `WorkspaceLayout`. Their providers mount only after RoleGate permits access, retain state within the route group and reset when leaving it. Returning starts a fresh feature session; workspace drafts and account filters are not retained outside their feature area. Page-specific details, invitation and centre-offering providers remain local.
 
 - `AuthContext`: SDK session, current database account/role, API adapter, onboarding and logout. Refreshed sessions keep child/form state; identity changes clear private contexts.
 - `DiscoveryContext`: transient guest filters (including optional keyword), address candidates, applied search point/results, pending pan and map viewport survive navigation. Search this area applies the pending view explicitly; zoom/pan/resize refresh viewport map detail after debounce without changing the applied scope. No guest filter persistence is added.

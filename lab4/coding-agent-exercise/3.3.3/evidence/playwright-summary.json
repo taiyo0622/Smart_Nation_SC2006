@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-31",
+  "browser": "Chromium",
+  "browser_test_passed": 8,
+  "browser_test_failed": 0,
+  "browser_run_seconds": 22.1,
+  "frontend_test_passed": 349,
+  "frontend_test_files": 21,
+  "e2e_typecheck_exit_code": 0,
+  "frontend_build_exit_code": 0,
+  "application_api_mocked": false,
+  "database": "isolated in-memory PGlite",
+  "external_services": "synthetic identity/maps/places/routing; blank map tiles",
+  "live_provider_or_hosted_database_tested": false
+}

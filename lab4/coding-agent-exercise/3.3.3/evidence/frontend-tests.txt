@@ -1,0 +1,19 @@
+
+> tuitionfinder-sg@0.1.0 test:frontend
+> npm test --workspace frontend
+
+
+> @tuitionfinder/frontend@0.1.0 test
+> vitest run --environment jsdom
+
+
+ RUN  v4.1.11 /Users/shawn/Documents/GitHub/Smart_Nation_SC2006/lab3/frontend
+
+(node:60009) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  21 passed (21)
+      Tests  349 passed (349)
+   Start at  20:24:19
+   Duration  4.19s (transform 3.24s, setup 0ms, import 8.39s, tests 16.80s, environment 6.86s)
+

@@ -1,0 +1,85 @@
+
+> tuitionfinder-sg@0.1.0 test:e2e
+> playwright test
+
+[WebServer] 
+[WebServer] > tuitionfinder-sg@0.1.0 build:frontend
+[WebServer] > npm run build --workspace frontend
+[WebServer] 
+[WebServer] 
+[WebServer] > @tuitionfinder/frontend@0.1.0 build
+[WebServer] > tsc --noEmit && vite build
+[WebServer] 
+[WebServer] (node:60035) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] vite v7.3.6 building client environment for production...
+[WebServer] transforming...
+[WebServer] ../node_modules/zod/v4/core/regexes.js (74:0): A comment
+[WebServer] 
+[WebServer] "/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+[WebServer]  * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+[WebServer]  * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+[WebServer] 
+[WebServer] in "../node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+[WebServer] ../node_modules/zod/v4/core/util.js (400:0): A comment
+[WebServer] 
+[WebServer] "// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+[WebServer] 
+[WebServer] in "../node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+[WebServer] ✓ 1805 modules transformed.
+[WebServer] rendering chunks...
+[WebServer] computing gzip size...
+[WebServer] dist/index.html                                   0.57 kB │ gzip:   0.34 kB
+[WebServer] dist/assets/ChildrenPage-j6TKtLT8.css             0.50 kB │ gzip:   0.26 kB
+[WebServer] dist/assets/styles-C2pyIUzZ.css                   1.99 kB │ gzip:   0.72 kB
+[WebServer] dist/assets/styles-FA4I9gBq.css                   2.99 kB │ gzip:   1.07 kB
+[WebServer] dist/assets/PreferencesPage-DJJxV8A2.css          4.61 kB │ gzip:   1.28 kB
+[WebServer] dist/assets/DetailsPage-MkLsc2LK.css              7.35 kB │ gzip:   1.68 kB
+[WebServer] dist/assets/index-C0cXSxuq.css                   23.19 kB │ gzip:   5.66 kB
+[WebServer] dist/assets/BrowsePage-C4gLiY07.css              28.49 kB │ gzip:   9.25 kB
+[WebServer] dist/assets/styles-LsFWVZvC.css                  37.44 kB │ gzip:   5.99 kB
+[WebServer] dist/assets/travelTime-C0F7wLLn.js                0.14 kB │ gzip:   0.14 kB
+[WebServer] dist/assets/plus-CE0DFRVn.js                      0.15 kB │ gzip:   0.15 kB
+[WebServer] dist/assets/arrow-left-BS8bHgCr.js                0.16 kB │ gzip:   0.16 kB
+[WebServer] dist/assets/arrow-up-right-DMFnqFq4.js            0.16 kB │ gzip:   0.15 kB
+[WebServer] dist/assets/refresh-cw-Byu0qfw2.js                0.32 kB │ gzip:   0.22 kB
+[WebServer] dist/assets/timeDisplay-DsqtaW9l.js               0.47 kB │ gzip:   0.35 kB
+[WebServer] dist/assets/TimeInput-Du2uVlFQ.js                 0.49 kB │ gzip:   0.35 kB
+[WebServer] dist/assets/trash-2-fRWW6TIO.js                   0.58 kB │ gzip:   0.35 kB
+[WebServer] dist/assets/x-BL2jz3Yp.js                         0.62 kB │ gzip:   0.32 kB
+[WebServer] dist/assets/SavedTravelSnapshot-BPR8KsW8.js       1.05 kB │ gzip:   0.53 kB
+[WebServer] dist/assets/LessonSaveButton-BLoP0JCW.js          1.72 kB │ gzip:   0.76 kB
+[WebServer] dist/assets/ChildrenPage-CHXQswFl.js              4.01 kB │ gzip:   1.68 kB
+[WebServer] dist/assets/LessonComparisonPage-DbrI2b3Q.js      4.18 kB │ gzip:   1.71 kB
+[WebServer] dist/assets/InvitationPage-BkI_EQdY.js            5.50 kB │ gzip:   2.07 kB
+[WebServer] dist/assets/AuthPage-BCnbfivQ.js                  5.69 kB │ gzip:   2.46 kB
+[WebServer] dist/assets/ResultsPage-DBPts3co.js               6.45 kB │ gzip:   2.42 kB
+[WebServer] dist/assets/MessagesPage-DQZfJVBx.js              6.54 kB │ gzip:   2.44 kB
+[WebServer] dist/assets/ShortlistPage-DHIjJVA2.js             7.62 kB │ gzip:   2.69 kB
+[WebServer] dist/assets/RegistrationReviewPage-g8qCON1J.js    9.42 kB │ gzip:   3.01 kB
+[WebServer] dist/assets/PreferencesPage-BHvGsOD3.js          14.01 kB │ gzip:   4.05 kB
+[WebServer] dist/assets/AdminAccountsPage-DcEP90kn.js        14.80 kB │ gzip:   3.95 kB
+[WebServer] dist/assets/DetailsPage-xt4I71VA.js              19.69 kB │ gzip:   6.66 kB
+[WebServer] dist/assets/CentreWorkspacePage--lnMBIVM.js      33.21 kB │ gzip:  10.04 kB
+[WebServer] dist/assets/BrowsePage-BGmAsWcc.js              166.88 kB │ gzip:  49.28 kB
+[WebServer] dist/assets/supabase-NXRyLVor.js                223.38 kB │ gzip:  58.38 kB
+[WebServer] dist/assets/index-C2dutlxx.js                   456.59 kB │ gzip: 142.13 kB
+[WebServer] ✓ built in 1.35s
+[WebServer] (node:60058) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] Isolated E2E application: http://127.0.0.1:4179/app/
+
+Running 8 tests using 1 worker
+
+(node:60063) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/providers.spec.ts:4:1 › guest: real discovery API renders and shared filters survive account-access navigation (3.1s)
+  ✓  2 [chromium] › e2e/providers.spec.ts:30:1 › parent: child creation, preferences, matching and lesson saving persist through real APIs (1.8s)
+  ✓  3 [chromium] › e2e/providers.spec.ts:113:1 › parent: unsaved child drafts survive navigation and clear on logout (2.2s)
+  ✓  4 [chromium] › e2e/providers.spec.ts:134:1 › conversations: centre details to messages shares drafts and persists a sent enquiry (1.4s)
+  ✓  5 [chromium] › e2e/providers.spec.ts:168:1 › admin: account filters survive list/detail, reset on feature exit, and workspace review mounts (1.5s)
+  ✓  6 [chromium] › e2e/providers.spec.ts:208:1 › centre: workspace draft survives its tabs and resets when leaving the feature (1.5s)
+  ✓  7 [chromium] › e2e/providers.spec.ts:238:1 › access: guest and parent cannot enter admin/workspace routes or use protected APIs (1.2s)
+  ✓  8 [chromium] › e2e/providers.spec.ts:267:1 › mobile: guest discovery and account-access navigation mount without page overflow (1.1s)
+
+  8 passed (22.1s)

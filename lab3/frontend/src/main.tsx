@@ -2,21 +2,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { createClient } from "@supabase/supabase-js";
-import { ConversationProvider } from "./contexts/ConversationContext";
-import { AdminAccountsProvider } from "./contexts/AdminAccountsContext";
 import {
   initialiseInvitationSession,
   takeInvitationCallback,
 } from "./invitationCallback";
 import { App } from "./App";
+import { AppProviders } from "./AppProviders";
 import { AUTH_STORAGE_KEY } from "./authStorage";
-import { AuthNavigationProvider } from "./contexts/AuthNavigationContext";
-import { AuthProvider } from "./contexts/AuthContext";
-import { DiscoveryProvider } from "./contexts/DiscoveryContext";
-import { ChildProvider } from "./contexts/ChildContext";
-import { PreferenceProvider } from "./contexts/PreferenceContext";
-import { LessonShortlistProvider } from "./contexts/LessonShortlistContext";
-import { CentreProvider } from "./contexts/CentreContext";
 import "./styles.css";
 
 /**
@@ -59,25 +51,9 @@ async function start() {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <BrowserRouter basename="/app/">
-        <AuthProvider client={client}>
-          <AuthNavigationProvider>
-            <DiscoveryProvider>
-              <ChildProvider>
-                <PreferenceProvider>
-                  <LessonShortlistProvider>
-                    <CentreProvider>
-                      <ConversationProvider>
-                        <AdminAccountsProvider>
-                          <App />
-                        </AdminAccountsProvider>
-                      </ConversationProvider>
-                    </CentreProvider>
-                  </LessonShortlistProvider>
-                </PreferenceProvider>
-              </ChildProvider>
-            </DiscoveryProvider>
-          </AuthNavigationProvider>
-        </AuthProvider>
+        <AppProviders client={client}>
+          <App />
+        </AppProviders>
       </BrowserRouter>
     </StrictMode>,
   );

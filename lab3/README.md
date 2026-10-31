@@ -141,6 +141,8 @@ Use a long-running Node host or VM with Node.js 24 LTS and a service manager tha
 | `make clean`                       | Delete generated build and coverage output                                |
 | `npm run dev`                      | Run Express and React together with automatic reload                      |
 | `npm test`                         | Run the endpoint tests                                                    |
+| `npm run test:e2e`                 | Run full-stack Chromium flows with isolated SQL and synthetic external services; [setup](docs/E2E_TESTING.md) |
+| `npm run test:e2e:headed`          | Watch the same browser flows run                                           |
 | `npm run typecheck`                | Check TypeScript without emitting files                                   |
 | `npm run build`                    | Compile production JavaScript into `dist/`                                |
 | `npm run check`                    | Type-check, test and build                                                |
