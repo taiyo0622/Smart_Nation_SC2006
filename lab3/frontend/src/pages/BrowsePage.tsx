@@ -32,7 +32,7 @@ export function BrowsePage() {
         <div>
           <span className="eyebrow">SINGAPORE / DISCOVERY</span>
           <h1>
-            Find their next step<span></span>
+            Find their next step<span>.</span>
           </h1>
         </div>
         <p>Explore tuition, shaped around your child.</p>
