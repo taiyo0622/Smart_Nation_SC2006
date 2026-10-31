@@ -1,0 +1,119 @@
+TUITIONFINDER
+Presentation and live demo
+TDDA_G5
+JEREMY SAVIO HARWONO
+LEE JUN LIANG SHAWN
+LEE YI-SHINN
+LIM KON CHERN
+NGO XIN SU SANDRA
+THIAN ZHI XIN JABEZ
+
+One 15-minute presentation. Video is a fallback only.
+
+PERSONA: Alex is the parent's child, Secondary 3 Mathematics. Woodlands origin; North and North-East; S$50/hour; Tuesday 2-6 PM; departure 2 PM; Car. Priorities Fee, Travel Time, Rating.
+
+0:00-2:45 | Product, architecture and data flows | Slides 1-3
+2:45-8:15 | The parent journey | Live application
+8:15-12:00 | Centre and administrator workflows | Live application
+12:00-12:50 | Optimisation examples | Slide 4
+12:50-13:35 | Security and reliability | Slide 5
+13:35-14:35 | Tests and development workflow | Slide 6
+14:35-15:00 | Closing | Product slide or public centre
+
+0:00-0:45  Introduce the product and the family
+Slide 1. Product purpose and the parent persona. Keep the opening focused on the problem rather than a feature list.
+
+TuitionFinder helps parents find and compare lessons that fit their child's needs. We will follow a parent looking for Secondary Three Mathematics tuition for Alex. The family is based in Woodlands, prefers North and North East, and has a budget of fifty dollars an hour. Alex is free on Tuesday from two until six PM. We will follow that search, then show how a centre's lessons reach the public application through registration, review and publication.
+
+0:45-2:00  Show how the system is built
+Slide 2. One system diagram with the browser, Express application, PostgreSQL and external services. Put the source folders beside their corresponding components.
+
+The frontend is React with TypeScript. Pages use context providers for shared state such as the selected child, preferences, cart and conversations. Requests go to an Express backend. Boundary classes handle the HTTP interaction, control classes coordinate the use cases, and repositories read and write our PostgreSQL data. Gateways handle Supabase Auth, OneMap and optional Google integrations. Application.ts connects these dependencies. In the repository, these responsibilities sit in pages and contexts on the frontend, and boundaries, controls, repositories and gateways on the backend. Prisma maintains our schema and migrations; runtime queries use pg. This is a modular monolith, with the different use cases separated inside one backend application.
+
+2:00-2:45  Explain the two main data flows
+Slide 3. Use two short sequences: parent preferences to matching results, and centre registration to public lessons. Mark the database writes and external travel call.
+
+For the parent, saved preferences go through validation and ownership checks before matching evaluates published lessons. The same lesson must satisfy the subject, level, fee and timetable criteria together. A saved origin adds travel checks, and the results are ranked by the parent's priorities. For a centre, registration creates a pending submission. Administrator approval establishes reviewed ownership. The centre then adds complete lessons and publishes them. That final publication makes a new centre visible to parents.
+
+2:45-3:20  Find centres on the map
+Public Browse. Select North, S3, Mathematics and the hourly-fee filter. Open a marker summary and then View centre. Keep the whole website visible.
+
+We can start on the public map without signing in. These filters narrow the centres by area, academic level, subject and fee. Opening a marker gives us a summary, and View centre takes us to its published details.
+
+3:20-4:00  Add a child profile
+Sign in with the prepared Parent account. Create Alex with level S3 and Mathematics, save, and select the saved profile. Alex is the child throughout this presentation.
+
+In the parent account, we add Alex's profile and select Secondary Three Mathematics. The saved profile supplies the academic context for the personalised search. A parent can maintain separate profiles for different children.
+
+4:00-5:10  Set preferences and demonstrate validation
+Set S$50/hour, North and North-East, and Tuesday. Enter start 7 PM with end 6 PM and attempt Save preferences. Show the inline error, then correct the start to 2 PM. Retain end 6 PM and departure readiness at 2 PM. Select the prepared Woodlands origin, Car, then Fee, Travel Time and Rating in that order.
+
+This parent is looking in North and North East, with a fifty-dollar hourly budget. Alex is available on Tuesday afternoon. Here, the start time is later than the end time, so the form highlights the problem and blocks the save. Changing the start to two PM clears the warning. We then choose the travel origin and car travel. For this family, fee comes first, travel time second and rating third.
+
+5:10-5:50  Save and inspect the matches
+Choose Save and find matches. Show the saved search context, exact lesson fees and Tuesday times, plus available travel estimates. Open the results from saved preferences rather than silently using an unsaved draft.
+
+The search uses Alex's saved preferences. These results show suitable lessons with their fees and schedules. When travel information is available, the parent can also inspect an estimated arrival and journey duration. Those values are approximate planning estimates. The budget, region and time choices we entered still govern which lessons qualify.
+
+5:50-6:50  Choose lessons and confirm the cart
+Open the North centre, filter its timetable to S3 Mathematics and add the Tuesday 4-5:30 PM lesson at S$40/hour. Open the North-East centre and add its Tuesday 5-6 PM lesson at S$50/hour. Review the shared cart, assign Alex, and Confirm save. Open Shortlist to verify both items.
+
+We choose the actual lesson slots from each centre's timetable. The first is forty dollars an hour; the second is fifty. Both are Secondary Three Mathematics and fit Alex's Tuesday window. The cart lets us review selections across centres, tag Alex and confirm the save before comparing them.
+
+6:50-7:35  Compare the saved lessons
+Show the shortlist child and lesson filters. Select the two compatible S3 Mathematics lessons and open comparison. Point to the two columns without zooming away from the table.
+
+The saved list can be organised by child and lesson details. Here, we compare the centre on the left with the centre on the right. The left costs forty dollars an hour and runs from four to five-thirty. The right costs fifty dollars an hour and runs from five to six. Both fit this parent's budget and Alex's availability. Other information is shown when available.
+
+7:35-8:15  Send the parent enquiry
+Parent account. Open Message centre on the approved public centre on the left. Send the prepared question about the Tuesday S3 Mathematics group and algebra practice.
+
+We ask whether this group is suitable for a student who needs more practice with algebra. The enquiry appears in the parent's conversation with that centre.
+
+8:15-8:45  Reply as the centre representative
+Show the concise Centre account label and open the representative inbox in its separate session. Read the enquiry and reply with a prepared plain-text answer. Return briefly to the Parent thread after its update.
+
+In the centre account, the representative opens the enquiry and replies in the same conversation. The parent can then see the response. Messages remain within the authorised conversation participants.
+
+8:45-9:25  Submit a new centre registration
+Stay in the Centre account. Use the prepared new-centre form with its identity, contact and representative details. Explicitly select the OneMap address result, submit, and open the Pending status entry. This is a new demonstration centre, separate from the two lessons Alex compared.
+
+The same representative can register another centre. We provide its details and select the address lookup result. Submission creates a pending application, with the submitted information preserved for review. The registration log shows that it is awaiting an administrator's decision.
+
+9:25-10:05  Approve the registration
+Show Administrator account and open the application just submitted. Inspect the submitted information and history, enter the prepared demonstration review reason, approve, then show the recorded decision.
+
+The administrator reviews this application and records a reason for the decision. Approval establishes the reviewed centre ownership and becomes part of the registration history. The newly approved centre can now manage its lessons. It still needs a complete published offering before it appears publicly.
+
+10:05-11:15  Add and publish a lesson
+Show Centre account. Open the new approved centre in My centres. Add S3 Mathematics, Group, S$45/hour, Tuesday 4-5:30 PM. Save the card, show the level filter and full offered-lessons view, then Publish offered lessons. Open the public centre to show the published lesson.
+
+The approved representative now adds a Secondary Three Mathematics group lesson, its hourly fee and its Tuesday timetable. Saving the card updates the working lesson selection. Publishing validates and commits the complete offering. We can then open the public centre and see the same lesson available to families. This completes the registration-to-publication flow.
+
+11:15-12:00  Manage an application account
+Show Administrator account. Filter and search for a separate demonstration account, open its details, change its contact information, save and reopen. Keep the entire centre/admin view visible. Use role labels to distinguish staff accounts from Alex the student.
+
+Administrators can also search accounts by role, open their details and save authorised contact updates. Reopening the account shows the persisted change. This edits application contact information; account authentication remains with Supabase Auth. Administrator access does not grant access to private parent-centre message content.
+
+12:00-12:50  Connect the demo to the optimisations
+Slide 4. Three concise examples with their source locations: MatchingControl, DiscoveryControl, and ConversationContext. A real request trace or small code excerpt can support the explanation.
+
+The workflows we just used have a few deliberate efficiency measures. Matching results are cached for ten minutes, so a change to ranking priorities can reuse eligible results without recalculating routes. Discovery clusters its map data and uses twenty-centre member pages to bound the data sent to the browser. Messaging checks visible threads every five seconds and inboxes every fifteen seconds, and stops polling hidden views. These reduce repeated computation and data transfer.
+
+12:50-13:35  Explain access control and consistency
+Slide 5. Identity, role and ownership checks; input validation; rate limiting; parameterised SQL and transactional writes. Highlight the approval/publication example from the live demo.
+
+Permissions are enforced in the backend using verified identity, current role, account status and record ownership. Inputs are validated there as well as in the interface. SQL queries are parameterised, and publication and review use transactions so related changes commit together. The API rate limiter defaults to one hundred and twenty requests per IP per minute within one server process. Request IDs and health endpoints support basic diagnosis.
+
+13:35-14:35  Show tests and the development workflow
+Slide 6. Show actual test evidence linking a requirement to the selected control or method, inputs and recorded outcomes. Include the coursework boundary cases and two basis-path methods. Display GitHub Actions checks/build, browser tests, PostgreSQL acceptance and the CI gate, then the Render deployment configuration.
+
+We test backend rules, frontend behaviour, browser journeys and native PostgreSQL acceptance. This example traces a requirement to its code, input, expected outcome and recorded result. The report also identifies our formal boundary and path-based cases. GitHub Actions runs checks and builds, Chromium browser tests, and PostgreSQL fresh-install and migration-upgrade tests. The CI gate requires all three suites to pass. The Render blueprint configures deployment from main after CI passes, with migrations applied at startup before the server starts. Supabase provides the database and authentication. These workflows and the opening architecture correspond to what you will find in the repository.
+
+14:35-15:00  Close on the completed journey
+Return to the product slide or the new public centre. Use the same clean TuitionFinder branding as the intro. Finish at 15:00.
+
+We have followed one parent's search, comparison and enquiry, then shown a centre moving from registration through review to publication. The design separates those responsibilities while keeping the user journeys connected. That is TuitionFinder, and we are ready for your questions.
+
+VIDEO FALLBACK
+Keep the video closed during the normal presentation. If a live step fails, identify and play the corresponding prerecorded chapter, then resume. Stay within the same 15-minute schedule.
