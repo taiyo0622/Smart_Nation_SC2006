@@ -64,6 +64,7 @@ const details = (id = "a"): CentreDetails => ({
     ...matchingFixture().matches[0]!.centre,
     centre_id: id,
     name: `Centre ${id}`,
+    description: "A welcoming neighbourhood tuition centre.",
     phone_number: "61234567",
     opening_hours: { notes: "Weekdays 2–9 pm" },
     updated_at: "2026-10-25T01:00:00Z",
@@ -206,6 +207,22 @@ it("shows separately sourced contact/count/dates and safe attribution links with
       .getByRole("link", { name: "Open in Google Maps" })
       .getAttribute("target"),
   ).toBe("_blank");
+});
+it("shows the local centre description before contact details and an empty placeholder", async () => {
+  render(<Harness />);
+  await screen.findByText("A welcoming neighbourhood tuition centre.");
+  expect(
+    screen
+      .getByText("A welcoming neighbourhood tuition centre.")
+      .compareDocumentPosition(
+        screen.getByRole("heading", { name: "Telephone" }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  cleanup();
+  local = details();
+  local.centre.description = "";
+  render(<Harness />);
+  await screen.findByText("No description provided yet.");
 });
 it("retains the dated successful provider snapshot during loading and a failed refresh", async () => {
   render(<Harness />);

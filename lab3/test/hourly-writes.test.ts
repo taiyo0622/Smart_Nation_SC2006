@@ -3,6 +3,7 @@ import { it } from "node:test";
 import { once } from "node:events";
 import express from "express";
 import {
+  centreContactEditData,
   hourlyPublicationData,
   lessonDraftData,
   profileData,
@@ -121,6 +122,57 @@ it("direct centre control calls reject monthly pricing after approval/ownership 
   );
   assert.ok(calls.length > 0);
   assert.ok(calls.every((sql) => sql.startsWith("SELECT")));
+});
+it("immediately updates only approved-owner contact details and preserves reviewed data, lessons and visibility", async () => {
+  const writes: { sql: string; values?: unknown[] }[] = [];
+  const database = {
+    rows: async <T>(sql: string, values?: unknown[]) => {
+      if (sql.includes("WHERE centre_id<>$1")) return [] as T[];
+      if (sql.startsWith("UPDATE tuition_centres SET")) {
+        writes.push(
+          values === undefined ? { sql } : { sql, values },
+        );        
+        return [] as T[];
+      }
+      return [centre] as T[];
+    },
+  } as unknown as Database;
+  const accounts = {
+    transaction: async (
+      _actor: ActorContext,
+      _role: string,
+      work: (db: Database) => Promise<unknown>,
+    ) => work(database),
+    authorise: () => {},
+  } as unknown as AccountControl;
+  const profiles = new CentreProfileControl(
+    accounts,
+    {} as CentreRegistrationControl,
+  );
+  const edit = {
+    contactEmail: "updated@example.invalid",
+    phoneNumber: "61234568",
+    description: "Updated description",
+    openingHours: { notes: "Weekdays 2–9 pm" },
+  };
+  await profiles.updateCentreDetails(actor, id, centreContactEditData.parse(edit));
+  assert.equal(writes.length, 1);
+  assert.match(
+    writes[0]!.sql,
+    /SET contact_email=\$2,phone_number=\$3,description=\$4,opening_hours=\$5/,
+  );
+  assert.doesNotMatch(
+    writes[0]!.sql,
+    /name\s*=|address\s*=|postal_code|latitude|longitude|region|is_public|offerings|sessions|business_identifier|authority/,
+  );
+  assert.deepEqual(writes[0]!.values, [
+    id,
+    edit.contactEmail,
+    edit.phoneNumber,
+    edit.description,
+    JSON.stringify(edit.openingHours),
+  ]);
+  assert.equal(centreContactEditData.safeParse({ ...edit, name: "Tamper" }).success, false);
 });
 it("HTTP publication and lesson drafts reject monthly bypasses; unauthenticated writes stay forbidden", async () => {
   const { accounts, profiles } = fixture();
