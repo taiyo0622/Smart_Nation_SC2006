@@ -109,6 +109,9 @@ Use Supabase's direct connection for a persistent production backend only when i
 
 ## Production without Docker
 
+For CI verification commands and isolated database requirements, see
+[pipeline verification](pipeline/README.md).
+
 Build and run the compiled service:
 
 ```bash

@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: lab3
+
+env:
+  HUSKY: "0"
+
+jobs:
+  checks:
+    name: Checks and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: lab3/.nvmrc
+          cache: npm
+          cache-dependency-path: lab3/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Validate, test, and build
+        run: npm run test:pipeline:checks
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: lab3/.nvmrc
+          cache: npm
+          cache-dependency-path: lab3/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser tests
+        run: npm run test:pipeline:e2e
+      - name: Upload browser reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-results
+          path: |
+            lab3/playwright-report/
+            lab3/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  database:
+    name: PostgreSQL acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pipeline
+          POSTGRES_PASSWORD: pipeline
+          POSTGRES_DB: pipeline_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pipeline -d pipeline_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: lab3/.nvmrc
+          cache: npm
+          cache-dependency-path: lab3/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Test fresh install and upgrade from the target schema
+        run: npm run test:pipeline:db
+        env:
+          PIPELINE_DATABASE_URL: postgresql://pipeline:pipeline@127.0.0.1:5432/pipeline_test
+          # PR: target branch tip; push: previous branch tip; manual: parent.
+          MIGRATION_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || format('{0}^', github.sha) }}
+
+  gate:
+    name: CI gate
+    if: ${{ always() }}
+    needs: [checks, browser, database]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Require every suite to succeed
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+          DATABASE_RESULT: ${{ needs.database.result }}
+        run: |
+          test "$CHECKS_RESULT" = success
+          test "$BROWSER_RESULT" = success
+          test "$DATABASE_RESULT" = success
