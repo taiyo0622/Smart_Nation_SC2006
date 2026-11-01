@@ -982,11 +982,6 @@ th {
 .matching-card-heading h3 {
   margin: 0;
 }
-.matching-rating {
-  font-size: 14px;
-  white-space: nowrap;
-  color: var(--muted);
-}
 .matching-lesson {
   margin: 14px 0;
   line-height: 1.7;

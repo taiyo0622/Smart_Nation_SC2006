@@ -156,15 +156,14 @@ describe("Compact Parent matching results", () => {
       screen.queryByRole("link", { name: /Check in Google Maps/ }),
     ).toBeNull();
   });
-  it("distinguishes zero duration/fee/rating from absent data", async () => {
+  it("keeps zero duration and fee distinct from absent data", async () => {
     response.matches[0]!.travel!.providerMinutes = 0;
     response.matches[0]!.fee = 0;
-    response.matches[0]!.rating = 0;
     render(<Tree />);
     await screen.findByText("Synthetic learning studio");
     expect(screen.getByText("0 min")).toBeTruthy();
     expect(screen.getByText("S$0/hour")).toBeTruthy();
-    expect(screen.getByText("★ 0/5")).toBeTruthy();
+    expect(screen.queryByText(/rating|reviews/i)).toBeNull();
   });
   it("keeps missing travel unavailable without exposing internal diagnostics", async () => {
     response.matches[0]!.travel = null;

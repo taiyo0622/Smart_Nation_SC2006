@@ -70,9 +70,6 @@ export function ResultCard({
     <article className="panel matching-card">
       <header className="matching-card-heading">
         <h3>{entry.centre.name}</h3>
-        {entry.rating != null && (
-          <span className="matching-rating">★ {entry.rating}/5</span>
-        )}
       </header>
       {entry.session && (
         <p className="matching-lesson">

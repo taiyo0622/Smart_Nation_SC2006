@@ -257,7 +257,7 @@ function cheapest(c: LessonComparison): string[] {
     ? c.highlights.lowestFee
     : [];
 }
-/** Supporting rows, after the fee and journeys. Ratings only when any exist. */
+/** Supporting rows, after the fee and journeys. */
 function details(c: LessonComparison): [string, (e: Column) => string][] {
   const rows: [string, (e: Column) => string][] = [
     [
@@ -279,14 +279,6 @@ function details(c: LessonComparison): [string, (e: Column) => string][] {
       (e) => (e.centre.approved ? "Approved centre" : "Not platform-approved"),
     ],
   ];
-  if (c.columns.some((e) => e.rating !== null))
-    rows.push([
-      "Provider rating",
-      (e) =>
-        e.rating === null
-          ? "Unavailable"
-          : `${e.rating}/5${c.highlights.highestRating.includes(e.entryId) ? " · Highest rating" : ""} · ${e.ratingSource ?? "Provider"}`,
-    ]);
   return rows;
 }
 /** "480 LORONG 6 TOA PAYOH HDB HUB" from a full address ending in the postcode. */

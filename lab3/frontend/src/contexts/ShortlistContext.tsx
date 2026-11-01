@@ -46,15 +46,10 @@ interface Value {
   dayOptions: string[];
   visibleEntries: ShortlistEntry[];
   reload(): Promise<void>;
-  savedId(centreId?: string, placeId?: string): string | undefined;
-  toggle(
-    centreId?: string,
-    placeId?: string,
-    context?: FoundUsingSnapshot,
-  ): Promise<void>;
+  savedId(centreId?: string): string | undefined;
+  toggle(centreId?: string, context?: FoundUsingSnapshot): Promise<void>;
   addContext(
     centreId: string | undefined,
-    placeId: string | undefined,
     context: FoundUsingSnapshot,
   ): Promise<void>;
   notes: Record<string, string>;
@@ -92,7 +87,6 @@ function ScopedProvider({ children }: { children: ReactNode }) {
     listVersion = useRef(0),
     writing = useRef(false),
     reading = useRef(false);
-  const placeReferences = useRef(new Map<string, string>());
   useLayoutEffect(() => {
     alive.current = true;
     return () => {
@@ -113,10 +107,6 @@ function ScopedProvider({ children }: { children: ReactNode }) {
       setEntries(data.entries);
       setLoaded(true);
       setActionError("");
-      // Retain place mappings for confirmed writes whose details have not reloaded yet.
-      for (const entry of data.entries)
-        if (entry.centre?.place_id)
-          placeReferences.current.set(entry.centre.place_id, entry.centreId);
     } catch (failure) {
       if (alive.current && version === listVersion.current)
         setError(
@@ -194,24 +184,11 @@ function ScopedProvider({ children }: { children: ReactNode }) {
     setSubjectFilter("");
     setDayFilter("");
   }
-  function savedId(centreId?: string, placeId?: string) {
-    return (
-      entries.find(
-        (entry) =>
-          entry.centreId === centreId ||
-          (!!placeId && entry.centre?.place_id === placeId),
-      )?.centreId ??
-      (placeId &&
-      entries.some(
-        (entry) => entry.centreId === placeReferences.current.get(placeId),
-      )
-        ? placeReferences.current.get(placeId)
-        : undefined)
-    );
+  function savedId(centreId?: string) {
+    return entries.find((entry) => entry.centreId === centreId)?.centreId;
   }
   async function write(
     centreId?: string,
-    placeId?: string,
     context?: FoundUsingSnapshot,
     appendContext = false,
   ) {
@@ -220,10 +197,10 @@ function ScopedProvider({ children }: { children: ReactNode }) {
       !loaded ||
       loading ||
       writing.current ||
-      (!centreId && !placeId)
+      !centreId
     )
       return;
-    const saved = savedId(centreId, placeId);
+    const saved = savedId(centreId);
     const removing = !!saved && !appendContext;
     if (!saved && entries.length >= SHORTLIST_LIMIT) {
       setActionError(
@@ -244,9 +221,7 @@ function ScopedProvider({ children }: { children: ReactNode }) {
       }>(
         saved
           ? `/shortlist/${encodeURIComponent(saved)}`
-          : centreId
-            ? `/shortlist/${encodeURIComponent(centreId)}`
-            : `/shortlist/places/${encodeURIComponent(placeId!)}`,
+          : `/shortlist/${encodeURIComponent(centreId)}`,
         {
           method: removing ? "DELETE" : "PUT",
           ...(!removing && context
@@ -261,8 +236,7 @@ function ScopedProvider({ children }: { children: ReactNode }) {
           current.filter((entry) => entry.centreId !== saved),
         );
       else {
-        const id = result?.centreId ?? saved ?? centreId!;
-        if (placeId) placeReferences.current.set(placeId, id);
+        const id = result?.centreId ?? saved ?? centreId;
         setEntries((current) =>
           current.some((entry) => entry.centreId === id)
             ? current.map((entry) =>
@@ -308,14 +282,12 @@ function ScopedProvider({ children }: { children: ReactNode }) {
   }
   const toggle = (
     centreId?: string,
-    placeId?: string,
     context?: FoundUsingSnapshot,
-  ) => write(centreId, placeId, context);
+  ) => write(centreId, context);
   const addContext = (
     centreId: string | undefined,
-    placeId: string | undefined,
     context: FoundUsingSnapshot,
-  ) => write(centreId, placeId, context, true);
+  ) => write(centreId, context, true);
   return (
     <Context.Provider
       value={{

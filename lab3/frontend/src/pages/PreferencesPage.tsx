@@ -23,7 +23,7 @@ import { preferenceData } from "../../../src/domain/validation";
 import "../styles.preferences.css";
 
 const searchModes = ["PUBLIC_TRANSPORT", "CAR", "WALKING"] as const;
-/** Rating needs Google Places (not configured), so it is not offered for sorting. */
+/** Ratings are retired from sorting; ignore legacy saved RATING values. */
 const sortOptions = priorities.filter(
   (priority): priority is Exclude<Priority, "RATING"> => priority !== "RATING",
 );

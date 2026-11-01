@@ -13,11 +13,9 @@ import { Notice } from "./ui";
 /** Leaf identity props only; shared workflow state stays in the provider. */
 export function ShortlistToggle({
   centreId,
-  placeId,
   context,
 }: {
-  centreId?: string;
-  placeId?: string;
+  centreId: string;
   context?: FoundUsingSnapshot;
 }) {
   const { account, loading } = useAuth();
@@ -32,19 +30,16 @@ export function ShortlistToggle({
   if (account.role !== "PARENT" || account.status !== "ACTIVE") return null;
   return (
     <ParentToggle
-      {...(centreId ? { centreId } : {})}
-      {...(placeId ? { placeId } : {})}
+      centreId={centreId}
       {...(context ? { context } : {})}
     />
   );
 }
 function ParentToggle({
   centreId,
-  placeId,
   context,
 }: {
-  centreId?: string;
-  placeId?: string;
+  centreId: string;
   context?: FoundUsingSnapshot;
 }) {
   const {
@@ -60,7 +55,7 @@ function ParentToggle({
     reload,
   } = useShortlist();
   const noteId = useId();
-  const noteKey = centreId ? `centre:${centreId}` : `place:${placeId}`;
+  const noteKey = `centre:${centreId}`;
   const note =
     notes[noteKey] ??
     (context?.source === "DETAILS" ? (context.note ?? "") : "");
@@ -71,7 +66,7 @@ function ParentToggle({
           ...(note.trim() ? { note: note.trim() } : {}),
         }
       : context;
-  const saved = savedId(centreId, placeId);
+  const saved = savedId(centreId);
   const recorded =
     !!snapshot &&
     entries
@@ -107,7 +102,7 @@ function ParentToggle({
             busy ||
             (!saved && entries.length >= SHORTLIST_LIMIT)
           }
-          onClick={() => void toggle(centreId, placeId, snapshot)}
+          onClick={() => void toggle(centreId, snapshot)}
         >
           {!loaded
             ? "Checking saved centres…"
@@ -122,7 +117,7 @@ function ParentToggle({
         <button
           className="button"
           disabled={loading || busy}
-          onClick={() => void addContext(centreId, placeId, snapshot)}
+          onClick={() => void addContext(centreId, snapshot)}
         >
           {snapshot.source === "DETAILS"
             ? "Save note / context"

@@ -222,7 +222,6 @@ export function App() {
               }
             />
             <Route path="/centres/:id" element={<DetailsPage />} />
-            <Route path="/places/:placeId" element={<DetailsPage />} />
             <Route
               path="/messages"
               element={

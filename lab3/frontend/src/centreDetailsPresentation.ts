@@ -50,20 +50,6 @@ export function safeExternalUrl(value: unknown): string | null {
     return null;
   }
 }
-export function attributionItems(
-  values: unknown[],
-): { name: string; url: string | null }[] {
-  return values.flatMap((value) => {
-    if (typeof value === "string")
-      return readableText(value) ? [{ name: value, url: null }] : [];
-    if (!value || typeof value !== "object") return [];
-    const record = value as Record<string, unknown>,
-      name = readableText(record.provider) ?? readableText(record.displayName);
-    return name
-      ? [{ name, url: safeExternalUrl(record.providerUri ?? record.uri) }]
-      : [];
-  });
-}
 export function localSource(value: string | undefined): string {
   switch (value) {
     case "CENTRE_MANAGED":
@@ -73,7 +59,7 @@ export function localSource(value: string | undefined): string {
     case "SYNTHETIC":
       return "Synthetic project data";
     case "PROVIDER_ONLY":
-      return "Stored provider listing reference";
+      return "Published local information";
     default:
       return "Published local information · source unspecified";
   }
