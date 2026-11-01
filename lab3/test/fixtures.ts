@@ -2,13 +2,12 @@ import { randomUUID } from "node:crypto";
 import type {
   ChildProfile,
   JourneyContext,
-  PlacesSnapshot,
   Preferences,
   RouteOutcome,
   Session,
   TuitionCentre,
 } from "../src/domain/types.js";
-import type { PlacesGateway, RoutingGateway } from "../src/gateways/ports.js";
+import type { RoutingGateway } from "../src/gateways/ports.js";
 
 export function contextFixture() {
   const child: ChildProfile = {
@@ -71,17 +70,6 @@ export function centreFixture(
     sessions: [sessionFixture()],
     ...overrides,
   };
-}
-export class TestPlacesGateway implements PlacesGateway {
-  async searchPlaces() {
-    return [];
-  }
-  async getDetails(): Promise<PlacesSnapshot> {
-    throw new Error("Test provider unavailable");
-  }
-  async locate() {
-    return { latitude: 1.3521, longitude: 103.8198 };
-  }
 }
 export class TestRoutingGateway implements RoutingGateway {
   requests: JourneyContext[] = [];

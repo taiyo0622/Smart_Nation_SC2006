@@ -22,7 +22,7 @@ import type {
 } from "../src/gateways/ports.js";
 import { AppError } from "../src/domain/errors.js";
 import { profileData, centreDetailsData } from "../src/domain/validation.js";
-import { TestPlacesGateway, TestRoutingGateway } from "./fixtures.js";
+import { TestRoutingGateway } from "./fixtures.js";
 
 /** Real SQL tests use one outer transaction; savepoints isolate failures and everything rolls back. */
 class RollbackDatabase implements Database {
@@ -181,7 +181,6 @@ describe(
       const dependencies = {
         database: db,
         identity,
-        places: new TestPlacesGateway(),
         routing: new TestRoutingGateway(),
       };
       app = new Application(dependencies);
@@ -252,7 +251,6 @@ describe(
         ["DELETE", `/shortlist/entries/${id}`, ["PARENT"]],
         ["POST", "/shortlist/compare-lessons", ["PARENT"]],
         ["PUT", `/shortlist/${id}`, ["PARENT"]],
-        ["PUT", "/shortlist/places/test-place", ["PARENT"]],
         ["DELETE", `/shortlist/${id}`, ["PARENT"]],
         ["POST", "/shortlist/compare", ["PARENT"]],
         ["POST", "/shortlist/compare-modes", ["PARENT"]],
@@ -297,7 +295,6 @@ describe(
         const matrix = createApp({
           database: db,
           identity,
-          places: new TestPlacesGateway(),
           routing: new TestRoutingGateway(),
         }).listen(0, "127.0.0.1");
         await once(matrix, "listening");
@@ -732,7 +729,6 @@ describe(
       const brokenApp = new Application({
         database: broken,
         identity,
-        places: new TestPlacesGateway(),
         routing: new TestRoutingGateway(),
       });
       await assert.rejects(
@@ -802,7 +798,6 @@ describe(
       const matched = await app.matching.evaluateCandidate(
         context,
         published,
-        null,
       );
       assert.equal(matched.matches, true);
       assert.equal(matched.fee, 35.5);
@@ -863,10 +858,7 @@ describe(
       );
       assert.equal(ranked.status, 200);
       assert.deepEqual(ranked.body.counts, result.body.counts);
-      assert.deepEqual(ranked.body.rankingPriorities, [
-        "RATING",
-        "MONTHLY_FEE",
-      ]);
+      assert.deepEqual(ranked.body.rankingPriorities, ["MONTHLY_FEE"]);
       assert.equal(
         (
           await http(`/children/${childId}/matches/rank`, otherParent, "POST", {
@@ -1543,11 +1535,11 @@ describe(
       );
       await app.preferences.setPriorities(parent, childId, [
         "TRAVEL_TIME",
-        "RATING",
+        "MONTHLY_FEE",
       ]);
       const withoutOrigin = await app.preferences.removeOrigin(parent, childId);
       assert.equal(withoutOrigin.origin_address, null);
-      assert.deepEqual(withoutOrigin.ranking_priorities, ["RATING"]);
+      assert.deepEqual(withoutOrigin.ranking_priorities, ["MONTHLY_FEE"]);
     });
     it("UC-16 denial preserves prior publication and a failed audit rolls back the decision", async () => {
       await app.registrations.prepareDraft(
@@ -1592,7 +1584,6 @@ describe(
       const failureApp = new Application({
         database: failing,
         identity,
-        places: new TestPlacesGateway(),
         routing: new TestRoutingGateway(),
       });
       await assert.rejects(

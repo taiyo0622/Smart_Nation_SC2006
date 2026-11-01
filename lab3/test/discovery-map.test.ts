@@ -12,7 +12,7 @@ import {
 } from "../src/domain/mapClusters.js";
 import type { RegionBoundaryCollection } from "../src/domain/regionBoundaries.js";
 import type { MapsGateway } from "../src/gateways/OneMapGateway.js";
-import { centreFixture, TestPlacesGateway } from "./fixtures.js";
+import { centreFixture } from "./fixtures.js";
 const polygon: RegionBoundaryCollection = {
   type: "FeatureCollection",
   source: "OneMap / URA",
@@ -56,18 +56,11 @@ function fixture(count = 125, maps?: MapsGateway) {
       postal_code: "123456",
     }),
   );
-  const places = new TestPlacesGateway();
-  let providerCalls = 0;
-  places.searchPlaces = async () => {
-    providerCalls++;
-    throw new Error("Must not call Places");
-  };
   const control = new DiscoveryControl(
     { publicMapCentres: async () => centres } as unknown as CentreRepository,
-    places,
     maps,
   );
-  return { centres, control, providerCalls: () => providerCalls };
+  return { centres, control };
 }
 const query = (v: Record<string, unknown> = {}) =>
   mapSearchFilter.parse({ radiusKm: 20, ...v });
@@ -80,7 +73,6 @@ describe("Database-centre map aggregation", () => {
     assert.equal(result.mapItems[0]!.kind, "cluster");
     assert.equal(result.visibleCount, 125);
     assert.equal(result.truncated, false);
-    assert.equal(f.providerCalls(), 0);
     for (const field of ["owner_account_id", "sessions", "id-0001"])
       assert.ok(!JSON.stringify(result).includes(field));
   });
@@ -120,7 +112,6 @@ describe("Database-centre map aggregation", () => {
       (await f.control.searchMap(query({ keyword: "not present" }))).empty,
       true,
     );
-    assert.equal(f.providerCalls(), 0);
   });
   it("preserves radius, whole-region and same-offering fee/academic constraints", async () => {
     const f = fixture(3);
@@ -273,7 +264,6 @@ it("coarsens oversized viewports without dropping eligible records", async () =>
   );
   const control = new DiscoveryControl(
     { publicMapCentres: async () => centres } as unknown as CentreRepository,
-    new TestPlacesGateway(),
   );
   const result = await control.searchMap(
     query({ zoom: 18, region: "CENTRAL" }),
@@ -341,7 +331,6 @@ it("separates representative Toa Payoh and Tiong Bahru locations even with only 
   ];
   const control = new DiscoveryControl(
     { publicMapCentres: async () => candidates } as unknown as CentreRepository,
-    new TestPlacesGateway(),
   );
   const overview = await control.searchMap(query({ zoom: 9 }));
   assert.equal(overview.mapItems.length, 1);

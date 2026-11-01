@@ -225,12 +225,7 @@ beforeEach(() => {
         return {
           columns: saved
             .filter((e) => ids.includes(e.entryId))
-            .map((e) => ({
-              ...e,
-              rating: null,
-              ratingSource: null,
-              ratingFetchedAt: null,
-            })),
+            .map((e) => ({ ...e })),
           subject: "MATHEMATICS",
           level: "P3",
           capturedAt: new Date().toISOString(),
@@ -242,7 +237,6 @@ beforeEach(() => {
                   e.lesson!.fee === Math.min(...fees),
               )
               .map((e) => e.entryId),
-            highestRating: [],
           },
         };
       }
@@ -781,7 +775,7 @@ describe("Lesson shortlist and comparison", () => {
       finish({
         columns: [],
         capturedAt: new Date().toISOString(),
-        highlights: { lowestFee: [], highestRating: [] },
+        highlights: { lowestFee: [] },
       });
       await request;
     });
@@ -869,7 +863,7 @@ describe("Lesson shortlist and comparison", () => {
       finish({
         columns: [],
         capturedAt: new Date().toISOString(),
-        highlights: { lowestFee: [], highestRating: [] },
+        highlights: { lowestFee: [] },
       });
       await comparing;
     });

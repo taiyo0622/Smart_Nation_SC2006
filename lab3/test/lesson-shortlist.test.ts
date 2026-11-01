@@ -20,7 +20,6 @@ import type { TravelControl } from "../src/controls/TravelControl.js";
 import type {
   Account,
   ActorContext,
-  PlacesSnapshot,
   Row,
   Session,
   TuitionCentre,
@@ -28,7 +27,7 @@ import type {
 import type { IdentityGateway } from "../src/gateways/ports.js";
 import { profileData } from "../src/domain/validation.js";
 import { createApp } from "../src/app.js";
-import { TestPlacesGateway, TestRoutingGateway } from "./fixtures.js";
+import { TestRoutingGateway } from "./fixtures.js";
 
 /** Real PostgreSQL SQL/constraints in an isolated WASM engine; no .env or hosted access.
  * This verifies migrations and transactional behaviour, not multi-connection locking.
@@ -264,7 +263,7 @@ describe("Lesson shortlist and publication against isolated PostgreSQL", () => {
     await engine.exec("BEGIN");
     accounts = new AccountControl(new AccountRepository(db), identity);
     centres = new CentreRepository(db);
-    discovery = new DiscoveryControl(centres, new TestPlacesGateway());
+    discovery = new DiscoveryControl(centres);
     control = new LessonShortlistControl(accounts, db, discovery);
     parent = await actor(db);
     other = await actor(db);
@@ -798,7 +797,6 @@ describe("Lesson shortlist and publication against isolated PostgreSQL", () => {
     assert.equal(result.level, "P3");
     assert.equal(result.columns[0]!.lesson.day, sessions()[1]!.day);
     assert.equal(result.highlights.lowestFee.length, 2);
-    assert.deepEqual(result.highlights.highestRating, []);
     assert.equal((await db.rows("SELECT * FROM search_preferences")).length, 0);
   });
   it("rejects duplicate, out-of-range, incompatible, and centre-only comparisons", async () => {
@@ -840,45 +838,25 @@ describe("Lesson shortlist and publication against isolated PostgreSQL", () => {
       ["HOURLY", "MONTHLY"],
     );
   });
-  it("highlights only known current ratings and the lowest exact same-unit fee", async () => {
+  it("omits rating/review data from comparison for legacy-linked centres", async () => {
     const cheaper = await publicCentre(db, 0);
     await db.rows("UPDATE tuition_centres SET place_id=$2 WHERE centre_id=$1", [
       cheaper.centre_id,
       "rated",
     ]);
-    const places = new TestPlacesGateway();
-    places.getDetails = async () =>
-      ({
-        placeId: "rated",
-        name: "Live name",
-        address: null,
-        coordinate: null,
-        rating: 4.5,
-        reviewCount: 10,
-        phone: null,
-        openingHours: null,
-        postalCode: null,
-        source: "Synthetic test provider",
-        retrievedAt: new Date().toISOString(),
-        attributions: [],
-      }) satisfies PlacesSnapshot;
-    const ratings = new LessonShortlistControl(
-      accounts,
-      db,
-      new DiscoveryControl(centres, places),
-    );
     const a = await save(),
-      b = await ratings.save(
+      b = await control.save(
         parent,
         cheaper.sessions.find((s) => s.subject === "MATHEMATICS")!.session_id,
         {},
       );
-    const result = await ratings.compare(parent, [a.entryId, b.entryId]);
+    const result = await control.compare(parent, [a.entryId, b.entryId]);
     assert.deepEqual(result.highlights.lowestFee, [b.entryId]);
-    assert.deepEqual(result.highlights.highestRating, [b.entryId]);
-    assert.equal(result.columns[1]!.ratingSource, "Synthetic test provider");
+    assert.equal("highestRating" in result.highlights, false);
+    assert.equal("rating" in result.columns[1]!, false);
+    assert.equal("ratingSource" in result.columns[1]!, false);
   });
-  it("rechecks publication after a provider refresh retires a selected lesson", async () => {
+  it("rechecks publication after the current details read retires a selected lesson", async () => {
     const a = await save(sessions()[0]),
       b = await save(sessions()[1]);
     const original = discovery.loadCentreDetails.bind(discovery);
@@ -893,7 +871,7 @@ describe("Lesson shortlist and publication against isolated PostgreSQL", () => {
       code: "LESSON_UNAVAILABLE",
     });
   });
-  it("rechecks current subject/year and changed fees after provider refresh", async () => {
+  it("rechecks current subject/year and changed fees after the details read", async () => {
     const a = await save(sessions()[0]),
       b = await save(sessions()[1]);
     const original = discovery.loadCentreDetails.bind(discovery);
@@ -918,7 +896,7 @@ describe("Lesson shortlist and publication against isolated PostgreSQL", () => {
       code: "COMPARISON_CONTEXT",
     });
   });
-  it("returns no hidden current data when a centre becomes private during provider refresh", async () => {
+  it("returns no hidden current data when a centre becomes private during comparison", async () => {
     const a = await save(sessions()[0]),
       b = await save(sessions()[1]);
     const original = discovery.loadCentreDetails.bind(discovery);
@@ -1057,7 +1035,7 @@ describe("Lesson shortlist and publication against isolated PostgreSQL", () => {
         c.sessions.every((s) => s.session_id !== retired.session_id),
       ),
     );
-    const registration = new CentreRegistrationControl(accounts, db, discovery);
+    const registration = new CentreRegistrationControl(accounts, db);
     await db.rows(
       "UPDATE tuition_centres SET owner_account_id=$2 WHERE centre_id=$1",
       [centre.centre_id, owner.account.account_id],
@@ -1140,7 +1118,6 @@ describe("Lesson shortlist and publication against isolated PostgreSQL", () => {
     const server = createApp({
       database: db,
       identity: verified,
-      places: new TestPlacesGateway(),
       routing: new TestRoutingGateway(),
       maps: {
         search: async () => [],

@@ -8,7 +8,6 @@ import type { Database } from "../src/repositories/Database.js";
 import {
   centreFixture,
   contextFixture,
-  TestPlacesGateway,
 } from "./fixtures.js";
 const context: JourneyContext = {
   origin: { latitude: 1.3, longitude: 103.8 },
@@ -250,7 +249,6 @@ describe("Departure-aware travel and matching", () => {
     const app = new Application({
       database: db,
       routing,
-      places: new TestPlacesGateway(),
     });
     return {
       search,
@@ -329,7 +327,6 @@ describe("Departure-aware travel and matching", () => {
     const result = await s.app.matching.evaluateCandidate(
       s.search,
       s.centre,
-      null,
     );
     assert.equal(result.matches, false);
     assert.equal(result.failure?.category, "TRAVEL_TIME_EXCEEDED");
@@ -346,7 +343,6 @@ describe("Departure-aware travel and matching", () => {
     const result = await s.app.matching.evaluateCandidate(
       s.search,
       s.centre,
-      null,
     );
     assert.equal(result.matches, true);
     assert.equal(result.travel!.arrivalFeasible, undefined);
@@ -356,7 +352,6 @@ describe("Departure-aware travel and matching", () => {
     const result = await s.app.matching.evaluateCandidate(
       s.search,
       s.centre,
-      null,
     );
     assert.equal(result.matches, true);
     assert.equal(result.travel!.honoursArrival, false);

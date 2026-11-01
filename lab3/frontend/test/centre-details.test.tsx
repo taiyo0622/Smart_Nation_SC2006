@@ -97,7 +97,7 @@ beforeEach(() => {
   env.api.request.mockReset().mockImplementation(async (path: string) => {
     if (path === "/shortlist/lessons") return { entries: [] };
     if (path === "/children") return [];
-    if (path.includes("includeProvider=false"))
+    if (path.startsWith("/centres/"))
       return path.includes("/b?") ? details("b") : local;
     throw new Error(`Unexpected test request ${path}`);
   });
@@ -143,7 +143,7 @@ it("retries a failed local centre read without requesting provider data", async 
   const implementation = env.api.request.getMockImplementation()!;
   let fail = true;
   env.api.request.mockImplementation((path: string) =>
-    path.includes("includeProvider=false") && fail
+    path.startsWith("/centres/") && fail
       ? Promise.reject(new Error("offline"))
       : implementation(path),
   );

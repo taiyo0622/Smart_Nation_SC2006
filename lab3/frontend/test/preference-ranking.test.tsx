@@ -14,6 +14,7 @@ import { ApiError } from "../src/api";
 import {
   PreferenceProvider,
   usePreferences,
+  type PreferenceDraft,
   type MatchingResponse,
 } from "../src/contexts/PreferenceContext";
 import { ResultsPage } from "../src/pages/ResultsPage";
@@ -159,7 +160,7 @@ beforeEach(() => {
         return {
           ...ordered,
           matches: [...ordered.matches].reverse(),
-          rankingPriorities: ["RATING", "MONTHLY_FEE"],
+          rankingPriorities: ["MONTHLY_FEE"],
         };
       }
       throw new Error(`Unexpected synthetic request ${path}`);
@@ -179,7 +180,7 @@ async function changePriorities() {
     state.setDraft({
       ...state.draft,
       rankingPriorities: ["RATING", "MONTHLY_FEE"],
-    }),
+    } as unknown as PreferenceDraft),
   );
   await act(async () => {
     await state.save();
@@ -207,7 +208,10 @@ describe("T01 preference and cached ranking cycle (synthetic API)", () => {
     act(() => state.removeOrigin());
     expect(state.draft.rankingPriorities).toEqual(["MONTHLY_FEE"]);
     act(() =>
-      state.setDraft({ ...state.draft, rankingPriorities: ["RATING"] }),
+      state.setDraft({
+        ...state.draft,
+        rankingPriorities: ["RATING"],
+      } as unknown as PreferenceDraft),
     );
     act(() => state.chooseOrigin(address));
     expect(state.draft.rankingPriorities).toEqual(["RATING"]);
@@ -261,7 +265,7 @@ describe("T01 preference and cached ranking cycle (synthetic API)", () => {
     expect(state.result?.child).toEqual(original.child);
     expect(state.result?.preferences).toEqual(original.preferences);
     // The order is shown in the search bar above Results, not on the page.
-    expect(state.result?.rankingPriorities).toEqual(["RATING", "MONTHLY_FEE"]);
+    expect(state.result?.rankingPriorities).toEqual(["MONTHLY_FEE"]);
     view.rerender(<Tree />);
     view.rerender(<Tree results />);
     await screen.findByText("Centre b");
