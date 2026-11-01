@@ -193,6 +193,9 @@ test("admin: account filters survive list/detail, reset on feature exit, and wor
     page.getByLabel("Search name or contact email", { exact: true }),
   ).toHaveValue("E2E Parent");
   await nav(page, "Find centres");
+  await expect(
+    page.getByLabel("Search name or contact email", { exact: true }),
+  ).toHaveCount(0);
   await nav(page, "Accounts");
   await expect(
     page.getByLabel("Search name or contact email", { exact: true }),
