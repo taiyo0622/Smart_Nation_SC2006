@@ -512,8 +512,7 @@ export class LessonShortlistControl {
         ),
       ),
     );
-    // Provider refresh can take seconds. Re-read publication/visibility afterwards,
-    // rather than treating the centre read before that request as still current.
+    // Re-read publication/visibility immediately before building current columns.
     const refreshed = new Map(
       await Promise.all(
         [...details.keys()].map(async (id) => {
@@ -540,8 +539,6 @@ export class LessonShortlistControl {
       ),
     );
     const columns = entries.map((e) => {
-      const detail = details.get(e.centreId)!;
-      // Revalidate current lesson after live detail refresh, which may span publication.
       const centre = refreshed.get(e.centreId)!;
       const session = centre.sessions.find((s) => s.session_id === e.sessionId);
       requireCondition(
@@ -562,16 +559,10 @@ export class LessonShortlistControl {
         centre,
         lesson,
         changed: lessonChanged(lesson, e.savedLesson),
-        rating: detail.snapshot?.rating ?? null,
-        ratingSource: detail.snapshot?.source ?? null,
-        ratingFetchedAt: detail.snapshot?.retrievedAt ?? null,
       };
     });
     const fees = columns
       .map((c) => c.lesson.fee)
-      .filter((n): n is number => n !== null);
-    const ratings = columns
-      .map((c) => c.rating)
       .filter((n): n is number => n !== null);
     const sameUnit =
       new Set(
@@ -591,11 +582,6 @@ export class LessonShortlistControl {
                 .filter((c) => c.lesson.fee === Math.min(...fees))
                 .map((c) => c.entryId)
             : [],
-        highestRating: ratings.length
-          ? columns
-              .filter((c) => c.rating === Math.max(...ratings))
-              .map((c) => c.entryId)
-          : [],
       },
     };
   }

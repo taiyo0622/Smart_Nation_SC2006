@@ -15,7 +15,7 @@ const Context = createContext<ReturnType<typeof useDetails> | undefined>(
   undefined,
 );
 
-/** Public route-scoped local reads; provider details are not requested by the UI. */
+/** Route-scoped public reads from the local centre catalogue. */
 export function CentreDetailsProvider({
   id,
   children,
@@ -59,7 +59,7 @@ function useDetails(id?: string) {
     setLoading(true);
     try {
       const value = await api.request<CentreDetails>(
-        `/centres/${encodeURIComponent(id ?? "")}?includeProvider=false`,
+        `/centres/${encodeURIComponent(id ?? "")}`,
         { signal: request.signal },
       );
       if (current !== epoch.current || request.signal.aborted) return;

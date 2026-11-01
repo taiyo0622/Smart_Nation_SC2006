@@ -53,20 +53,14 @@ export class CentreWorkspaceBoundary extends HttpBoundary {
         const data = z
           .strictObject({
             centreId: uuid.optional(),
-            placeId: z.string().min(1).max(255).optional(),
             profile: centreDetailsDraftData,
           })
-          .refine(
-            (v) => !(v.centreId && v.placeId),
-            "Supply centreId or placeId, not both",
-          )
           .parse(req.body);
         res.status(201);
         return this.registrations.prepareDraft(
           actor,
           data.profile,
           data.centreId,
-          data.placeId,
         );
       }, "TUITION_CENTRE"),
     );

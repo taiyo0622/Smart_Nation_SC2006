@@ -3,7 +3,6 @@ import {
   days,
   levels,
   modes,
-  priorities,
   regions,
   primarySubjectMessage,
   roles,
@@ -16,6 +15,19 @@ const text = (max: number) => z.string().trim().min(1).max(max);
 const unique = <T>(items: T[]) => new Set(items).size === items.length;
 const set = <T extends z.ZodType>(item: T, min: number, max: number) =>
   z.array(item).min(min).max(max).refine(unique, "Values must be distinct");
+/** Accept and discard the retired priority so older clients remain compatible. */
+export const rankingPrioritiesData = z
+  .array(z.enum(["TRAVEL_TIME", "MONTHLY_FEE", "RATING"]))
+  .min(1)
+  .max(3)
+  .refine(unique, "Values must be distinct")
+  .transform((values) => {
+    const supported = values.filter(
+      (priority): priority is "TRAVEL_TIME" | "MONTHLY_FEE" =>
+        priority !== "RATING",
+    );
+    return supported.length ? supported : ["MONTHLY_FEE" as const];
+  });
 const time = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:mm in Asia/Singapore");
@@ -79,7 +91,7 @@ export const preferenceData = z
       "CAR",
       "BUS",
     ]),
-    rankingPriorities: set(z.enum(priorities), 1, 3).optional(),
+    rankingPriorities: rankingPrioritiesData.optional(),
   })
   .superRefine((v, ctx) => {
     if (v.budgetUnit === "MONTHLY" && v.budget !== null && v.budget < 50)

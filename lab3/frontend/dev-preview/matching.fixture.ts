@@ -67,8 +67,6 @@ export function matchingFixture(): MatchingResponse {
     feeUnit: "HOURLY",
     feeComments: "Synthetic fee note.",
     monthlyFee: null,
-    rating: 4.2,
-    snapshot: null,
     travel,
     effectiveMinutes: 32.5,
   };
@@ -123,7 +121,6 @@ export function matchingFixture(): MatchingResponse {
         availability: null,
         fee: null,
         feeComments: null,
-        rating: null,
         travel: null,
         effectiveMinutes: null,
       },

@@ -1,10 +1,4 @@
-import type {
-  Coordinate,
-  IdentityAssertion,
-  JourneyContext,
-  PlacesSnapshot,
-  RouteOutcome,
-} from "../domain/types.js";
+import type { IdentityAssertion, JourneyContext, RouteOutcome } from "../domain/types.js";
 
 export interface IdentityRemovalTarget {
   issuer: string | null;
@@ -20,15 +14,6 @@ export interface IdentityGateway {
   assertIdentityRemoval?(target: IdentityRemovalTarget): void;
   removeIdentity?(target: IdentityRemovalTarget): Promise<void>;
   terminateSession(token: string): Promise<void>;
-}
-export interface PlacesGateway {
-  searchPlaces(
-    coordinate: Coordinate,
-    keyword?: string,
-    radiusKm?: number,
-  ): Promise<PlacesSnapshot[]>;
-  getDetails(placeId: string): Promise<PlacesSnapshot>;
-  locate(query: string): Promise<Coordinate>;
 }
 export interface RoutingGateway {
   estimateJourney(context: JourneyContext): Promise<RouteOutcome>;

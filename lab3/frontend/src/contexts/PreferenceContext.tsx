@@ -127,11 +127,10 @@ function draftFromSaved(saved: Preferences): PreferenceDraft {
         : null,
     primaryTransportMode: saved.primary_transport_mode,
     comparisonModes: saved.comparison_modes,
-    // Rating ranking is retired in the frontend. Drop legacy RATING values from
-    // the editable draft while the backend remains API-compatible.
+    // Drop legacy RATING values returned by older API deployments.
     rankingPriorities: (() => {
       const kept = saved.ranking_priorities.filter(
-        (priority) => priority !== "RATING",
+        (priority) => (priority as string) !== "RATING",
       );
       return kept.length ? kept : (["MONTHLY_FEE"] as typeof kept);
     })(),

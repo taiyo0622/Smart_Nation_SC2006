@@ -23,9 +23,9 @@ import { preferenceData } from "../../../src/domain/validation";
 import "../styles.preferences.css";
 
 const searchModes = ["PUBLIC_TRANSPORT", "CAR", "WALKING"] as const;
-/** Ratings are retired from sorting; ignore legacy saved RATING values. */
+/** Only supported priorities are offered; legacy RATING values are discarded. */
 const sortOptions = priorities.filter(
-  (priority): priority is Exclude<Priority, "RATING"> => priority !== "RATING",
+  (priority): priority is Priority => (priority as string) !== "RATING",
 );
 const sortCopy: Record<(typeof sortOptions)[number], [string, string]> = {
   MONTHLY_FEE: ["Fee", "Cheapest lessons first"],
@@ -163,7 +163,7 @@ export function PreferencesPage() {
   const allRegions = draft.preferredRegions.length === regions.length;
   const ranking = (draft.rankingPriorities ?? []).filter(
     (priority): priority is (typeof sortOptions)[number] =>
-      priority !== "RATING",
+      (priority as string) !== "RATING",
   );
   const setRanking = (next: (typeof sortOptions)[number][]) =>
     setDraft({ ...draft, rankingPriorities: next });

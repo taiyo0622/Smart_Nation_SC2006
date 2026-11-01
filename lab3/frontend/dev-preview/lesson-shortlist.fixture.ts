@@ -238,9 +238,6 @@ export class LessonPreviewApi extends ApiClient {
         .entryIds;
       const columns = ids.map((id) => ({
         ...this.entries.find((e) => e.entryId === id)!,
-        rating: null,
-        ratingSource: null,
-        ratingFetchedAt: null,
       }));
       if (columns.some((e) => !e.lesson))
         throw new Error("Choose active lessons");
@@ -257,7 +254,6 @@ export class LessonPreviewApi extends ApiClient {
           lowestFee: columns
             .filter((e) => e.lesson!.fee === Math.min(...fees))
             .map((e) => e.entryId),
-          highestRating: [],
         },
       }) as T;
     }

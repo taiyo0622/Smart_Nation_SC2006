@@ -6,7 +6,6 @@ import { days } from "../domain/types.js";
 import type {
   ActorContext,
   MatchResult,
-  PlacesSnapshot,
   Priority,
   SearchContext,
   Session,
@@ -101,7 +100,6 @@ export class MatchingControl {
   async evaluateCandidate(
     context: SearchContext,
     centre: TuitionCentre,
-    snapshot: PlacesSnapshot | null,
   ): Promise<MatchResult> {
     // Share discovery's official boundary lookup for matching and shortlist evaluation.
     centre = await this.discovery.resolveRegion(centre);
@@ -115,13 +113,11 @@ export class MatchingControl {
           : centre.fee_per_month;
     const base: MatchResult = {
       centre: this.discovery.publicProjection(centre),
-      snapshot,
       matches: false,
       failure: null,
       session: null,
       availability: null,
       travel: null,
-      rating: snapshot?.rating ?? null,
       monthlyFee: feeUnit === "MONTHLY" ? centre.fee_per_month : null,
       fee:
         feeUnit === "MONTHLY" && !centre.offerings?.length
@@ -309,27 +305,21 @@ export class MatchingControl {
   /**
    * Order matches and non-matches without changing classification.
    *
-   * Apply priorities lexicographically, sort missing values last and reverse only
-   * rating order. Stable centre IDs break ties; return distinct groups, counts and an
+   * Apply supported priorities lexicographically, sort missing values last and use
+   * stable centre IDs to break ties; return distinct groups, counts and an
    * empty-result suggestion.
    */
   rankResults(results: MatchResult[], ranking: Priority[]) {
     // Lexicographic priorities: the first differing known metric decides; null never wins.
     const compare = (a: MatchResult, b: MatchResult) => {
       for (const priority of ranking) {
-        const field =
-          priority === "TRAVEL_TIME"
-            ? "effectiveMinutes"
-            : priority === "RATING"
-              ? "rating"
-              : "fee";
+        const field = priority === "TRAVEL_TIME" ? "effectiveMinutes" : "fee";
         const av =
             (field === "fee" ? (a.fee ?? a.monthlyFee) : a[field]) ?? null,
           bv = (field === "fee" ? (b.fee ?? b.monthlyFee) : b[field]) ?? null;
         if (av === null && bv !== null) return 1;
         if (bv === null && av !== null) return -1;
-        if (av !== null && bv !== null && av !== bv)
-          return priority === "RATING" ? bv - av : av - bv;
+        if (av !== null && bv !== null && av !== bv) return av - bv;
       }
       return a.centre.centre_id.localeCompare(b.centre.centre_id);
     };
@@ -350,27 +340,21 @@ export class MatchingControl {
   /**
    * Evaluate candidates in bounded parallel batches.
    *
-   * At most twenty centres are scheduled in each batch; each candidate retrieves its
-   * own optional snapshot. Preserve result ordering for the caller’s centre list.
+   * At most twenty centres are scheduled in each batch. Preserve result ordering for
+   * the caller’s centre list.
    */
   async evaluateCentres(
     context: SearchContext,
     centres: TuitionCentre[],
   ): Promise<MatchResult[]> {
-    // Batches bound provider concurrency without blocking unrelated candidates on an error.
+    // Batches bound concurrent classification work.
     const output: MatchResult[] = [];
     for (let i = 0; i < centres.length; i += 20)
       output.push(
         ...(await Promise.all(
           centres
             .slice(i, i + 20)
-            .map(async (c) =>
-              this.evaluateCandidate(
-                context,
-                c,
-                await this.discovery.snapshot(c),
-              ),
-            ),
+            .map((c) => this.evaluateCandidate(context, c)),
         )),
       );
     return output;
@@ -379,8 +363,8 @@ export class MatchingControl {
   /**
    * Compute and cache an actor-owned child matching result set.
    *
-   * Resolve the owned child context and location-scoped candidates, classify
-   * local/provider results, then store an expiring bounded in-process cache. The
+   * Resolve the owned child context and nationwide local candidates, classify
+   * results, then store an expiring bounded in-process cache. The
    * signature excludes presentation ranking so priority changes can reuse
    * classifications safely.
    */
@@ -412,13 +396,6 @@ export class MatchingControl {
       child: context.child,
       preferences: context.preferences,
       candidateScope: "SINGAPORE_PUBLIC_CENTRES" as const,
-      providerState: centres.some(
-        (c) =>
-          c.place_id &&
-          !results.find((r) => r.centre.centre_id === c.centre_id)?.snapshot,
-      )
-        ? "UNAVAILABLE"
-        : "AVAILABLE",
       ...this.rankResults(results, context.preferences.ranking_priorities),
     };
   }
@@ -451,7 +428,7 @@ export class MatchingControl {
   /**
    * Reuse fresh owned classifications with updated ranking priorities.
    *
-   * Verify actor, child, cache expiry and eligibility signature. Reload centre/provider
+   * Verify actor, child, cache expiry and eligibility signature. Reload centre
    * offerings and reject changed projections; only sort cached results, never silently
    * recompute travel or verdicts.
    */

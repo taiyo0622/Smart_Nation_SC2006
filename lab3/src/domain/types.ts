@@ -71,7 +71,7 @@ export const days = [
   "SUNDAY",
 ] as const;
 export const modes = ["CAR", "BUS", "PUBLIC_TRANSPORT", "WALKING"] as const;
-export const priorities = ["TRAVEL_TIME", "RATING", "MONTHLY_FEE"] as const;
+export const priorities = ["TRAVEL_TIME", "MONTHLY_FEE"] as const;
 export type Role = (typeof roles)[number];
 export type Status = (typeof statuses)[number];
 export type Mode = (typeof modes)[number];
@@ -175,26 +175,6 @@ export interface Coordinate {
   latitude: number;
   longitude: number;
 }
-export interface PlacesSnapshot {
-  placeId: string;
-  name: string | null;
-  address: string | null;
-  coordinate: Coordinate | null;
-  rating: number | null;
-  reviewCount: number | null;
-  phone: string | null;
-  openingHours: string[] | null;
-  postalCode: string | null;
-  source: string;
-  retrievedAt: string;
-  attributions: unknown[];
-}
-/** Transient, public provider read; absence of linkage is not an outage. */
-export interface CentreProviderDetails {
-  snapshot: PlacesSnapshot | null;
-  providerState: "AVAILABLE" | "NOT_LINKED" | "NOT_CONFIGURED" | "UNAVAILABLE";
-  retryAvailable: boolean;
-}
 export interface JourneyContext {
   origin: Coordinate;
   destination: Coordinate;
@@ -257,13 +237,11 @@ export interface MatchResult {
   feeUnit?: "HOURLY" | "MONTHLY";
   feeComments?: string | null;
   centre: TuitionCentre;
-  snapshot: PlacesSnapshot | null;
   matches: boolean;
   failure: FailureReason | null;
   session: Session | null;
   availability: AvailabilitySlot | null;
   travel: TravelEstimate | null;
-  rating: number | null;
   monthlyFee: number | null;
   effectiveMinutes: number | null;
 }

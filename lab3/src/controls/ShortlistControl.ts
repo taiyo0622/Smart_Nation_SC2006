@@ -246,81 +246,6 @@ export class ShortlistControl {
   }
 
   /**
-   * Import and save a live listing after an explicit Parent action.
-   *
-   * Fetch provider details before locking, then serialize shortlist edits, handle
-   * duplicate references and enforce capacity before importing the stable place
-   * reference. Import and shortlist insertion share the transaction.
-   */
-  async addPlace(
-    actor: ActorContext,
-    placeId: string,
-    foundUsing?: FoundUsingSnapshot,
-  ) {
-    const contextSnapshot =
-      foundUsing === undefined ? undefined : foundUsingData.parse(foundUsing);
-    this.accounts.authorise(actor.account, "PARENT");
-    const snapshot = await this.discovery.loadPlaceDetails(placeId);
-    return this.accounts.transaction(actor, "PARENT", async (db) => {
-      const parentId = await new AccountRepository(db).parentId(
-        actor.account.account_id,
-      );
-      const [shortlist] = await db.rows<{ shortlist_id: string }>(
-        "SELECT shortlist_id FROM shortlists WHERE parent_id=$1 FOR UPDATE",
-        [parentId],
-      );
-      requireCondition(
-        shortlist,
-        409,
-        "SHORTLIST_MISSING",
-        "Parent shortlist is missing",
-      );
-      const [existing] = await db.rows<{ centre_id: string }>(
-        "SELECT e.centre_id FROM shortlist_entries e JOIN tuition_centres c ON c.centre_id=e.centre_id WHERE e.shortlist_id=$1 AND c.place_id=$2 AND e.session_id IS NULL",
-        [shortlist.shortlist_id, placeId],
-      );
-      if (existing)
-        return {
-          centreId: existing.centre_id,
-          added: false,
-          alreadySaved: true,
-          ...(await this.recordContext(
-            db,
-            shortlist.shortlist_id,
-            existing.centre_id,
-            contextSnapshot,
-          )),
-        };
-      const [count] = await db.rows<{ count: number }>(
-        "SELECT count(*)::int AS count FROM shortlist_entries WHERE shortlist_id=$1",
-        [shortlist.shortlist_id],
-      );
-      requireCondition(
-        count!.count < SHORTLIST_LIMIT,
-        409,
-        "SHORTLIST_FULL",
-        "Remove a saved centre before adding another",
-      );
-      const centre = await new CentreRepository(db).importPlace(snapshot);
-      await db.rows(
-        "INSERT INTO shortlist_entries(shortlist_id,centre_id) VALUES($1,$2)",
-        [shortlist.shortlist_id, centre.centre_id],
-      );
-      return {
-        centreId: centre.centre_id,
-        added: true,
-        alreadySaved: false,
-        ...(await this.recordContext(
-          db,
-          shortlist.shortlist_id,
-          centre.centre_id,
-          contextSnapshot,
-        )),
-      };
-    });
-  }
-
-  /**
    * Remove a reference only from the requesting Parent’s shortlist.
    *
    * Use both centre ID and actor-derived parent ownership in the delete. Absence is an
@@ -376,7 +301,7 @@ export class ShortlistControl {
    * Build comparison columns using the shared matching rules.
    *
    * Verify selected shortlist entries and the owned child, evaluate fresh results and
-   * highlight known extrema. Missing fee/rating/travel values cannot win a comparison;
+   * highlight known extrema. Missing fee/travel values cannot win a comparison;
    * ties may highlight multiple centres.
    */
   async compareCentres(actor: ActorContext, childId: string, ids: string[]) {
@@ -384,17 +309,12 @@ export class ShortlistControl {
     const context = await this.preferences.context(actor, childId);
     const results = await this.matching.evaluateCentres(context, centres);
     const known = (
-      field: "fee" | "rating" | "effectiveMinutes",
-      highest = false,
+      field: "fee" | "effectiveMinutes",
     ) => {
       const values = results
         .filter((r) => r[field] !== null && r[field] !== undefined)
         .map((r) => r[field]!);
-      const best = values.length
-        ? highest
-          ? Math.max(...values)
-          : Math.min(...values)
-        : null;
+      const best = values.length ? Math.min(...values) : null;
       return best === null
         ? []
         : results
@@ -406,7 +326,6 @@ export class ShortlistControl {
       columns: results,
       highlights: {
         lowestFee: known("fee"),
-        highestRating: known("rating", true),
         shortestTravel: known("effectiveMinutes"),
       },
       addOrigin: !context.preferences.origin_address,
@@ -432,11 +351,7 @@ export class ShortlistControl {
       capabilities: this.travel.reportCapabilities(),
       centres: await Promise.all(
         centres.map(async (c) => {
-          const result = await this.matching.evaluateCandidate(
-            context,
-            c,
-            null,
-          );
+          const result = await this.matching.evaluateCandidate(context, c);
           const sessions = this.matching
             .compatibleSessions(context, c)
             .sort(

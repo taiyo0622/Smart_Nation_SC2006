@@ -1,5 +1,5 @@
 import { requireCondition } from "../domain/errors.js";
-import type { ChildProfile, Preferences } from "../domain/types.js";
+import type { ChildProfile, Preferences, Priority } from "../domain/types.js";
 import type { ChildData, PreferenceData } from "../domain/validation.js";
 import type { Database } from "./Database.js";
 
@@ -87,7 +87,18 @@ export class ParentRepository {
       "PREFERENCES_REQUIRED",
       "Save search preferences for this child first",
     );
-    return preferences;
+    const ranking = (preferences.ranking_priorities as string[]).filter(
+      (priority): priority is Priority =>
+        priority === "TRAVEL_TIME" || priority === "MONTHLY_FEE",
+    );
+    return {
+      ...preferences,
+      ranking_priorities: ranking.length
+        ? ranking
+        : preferences.origin_address
+          ? ["TRAVEL_TIME", "MONTHLY_FEE"]
+          : ["MONTHLY_FEE"],
+    };
   }
 
   /**

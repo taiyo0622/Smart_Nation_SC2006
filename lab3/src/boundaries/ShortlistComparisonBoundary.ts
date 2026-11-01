@@ -166,19 +166,6 @@ export class ShortlistComparisonBoundary extends HttpBoundary {
         "PARENT",
       ),
     );
-    // PUT /places/:placeId — Stakeholders: PARENT. Token/role checks run before input parsing.
-    router.put(
-      "/places/:placeId",
-      this.protectedAction(
-        async (actor, req) =>
-          this.shortlist.addPlace(
-            actor,
-            z.string().min(1).max(255).parse(req.params.placeId),
-            shortlistSaveData.parse(req.body ?? {}).foundUsing,
-          ),
-        "PARENT",
-      ),
-    );
     // DELETE /:id — Stakeholders: PARENT. Token/role checks run before input parsing.
     router.delete(
       "/:id",

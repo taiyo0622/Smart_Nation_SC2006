@@ -1,6 +1,5 @@
 import { requireCondition } from "../domain/errors.js";
 import type {
-  PlacesSnapshot,
   TuitionCentre,
   Session,
 } from "../domain/types.js";
@@ -79,44 +78,6 @@ export class CentreRepository {
       "CENTRE_NOT_FOUND",
       "Centre not found",
     );
-  }
-
-  /**
-   * Persist a stable reference after an explicit save or claim action.
-   *
-   * Require essential listing/location fields and deduplicate by provider ID. Store no
-   * rating, reviews or invented academic data; return the resulting public centre
-   * projection.
-   */
-  async importPlace(snapshot: PlacesSnapshot): Promise<TuitionCentre> {
-    requireCondition(
-      snapshot.placeId &&
-        snapshot.name &&
-        snapshot.address &&
-        snapshot.coordinate &&
-        snapshot.postalCode &&
-        /^\d{6}$/.test(snapshot.postalCode),
-      409,
-      "PLACE_INCOMPLETE",
-      "This listing lacks the location fields needed for a saved reference",
-    );
-    const [existing] = await this.db.rows<{ centre_id: string }>(
-      "SELECT centre_id FROM tuition_centres WHERE place_id=$1",
-      [snapshot.placeId],
-    );
-    if (existing) return this.byId(existing.centre_id);
-    const [centre] = await this.db.rows<{ centre_id: string }>(
-      "INSERT INTO tuition_centres(place_id,name,address,postal_code,latitude,longitude,levels_offered,subjects_offered,offering_source,is_public,published_at) VALUES($1,$2,$3,$4,$5,$6,'{}','{}','CURATED',true,now()) ON CONFLICT(place_id) DO UPDATE SET place_id=EXCLUDED.place_id RETURNING centre_id",
-      [
-        snapshot.placeId,
-        snapshot.name,
-        snapshot.address,
-        snapshot.postalCode,
-        snapshot.coordinate.latitude,
-        snapshot.coordinate.longitude,
-      ],
-    );
-    return this.byId(centre!.centre_id);
   }
 
   /**
