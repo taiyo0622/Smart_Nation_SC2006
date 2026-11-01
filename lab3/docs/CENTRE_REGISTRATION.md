@@ -14,6 +14,8 @@ Traceability: Lab 1 screens 09/10/13; SRS 15.1–15.8, 16.1–16.9 and 21.1–21
 
 Claim this local listing for review on an existing local public detail page prepares a proposal linked to that centre, not a duplicate. Another owner's listing or editor's draft cannot be taken over. Provider-only listings do not gain a Google claim/picker integration.
 
+Centre claims continue to use the local `centreId` and administrator review. Creating a draft from a Google Place ID and fetching Google details for that draft are retired. Preserve legacy Place-ID columns/values and their existing identity-preservation checks; do not use them to call Google. No data cleanup or migration is included. Do not break centre-ID-based claim, correction, ownership or review behavior.
+
 ## Registration status
 
 A read-only log, not a management entry point. Each immutable version shows Pending, Approved or Rejected (stored DENIED), submission/decision dates, reason and submitted details/history. Pending says Awaiting review; historical missing reasons say No reason provided. Refresh retrieves decisions; editing working data never changes a submitted snapshot. Centre configuration belongs in My centres.

@@ -4,7 +4,7 @@ Approved by Shawn on 18 October 2026: discover centres, open centre details, the
 
 ## Saved items and discovery
 
-Public discovery and matching continue to find centres. Their cards link to centre details to choose lessons; they do not silently choose or save a representative Session. Provider-only centres without published lessons explain that no lessons can yet be saved. Centre details show subject, year, format, weekday/time and exact fee/unit for each Session, with Add lesson / In selection controls. Optional notes up to 200 characters are entered in the cart review panel. Never borrow another offering's price.
+Public discovery and matching use local published centre records. Their cards link to centre details to choose lessons; they do not silently choose or save a representative Session. Centres without published lessons explain that no lessons can yet be saved. Centre details show subject, year, format, weekday/time and exact fee/unit for each Session, with Add lesson / In selection controls. Optional notes up to 200 characters are entered in the cart review panel. Never borrow another offering's price. Provider-only Places results are not discovered or saved through a Place ID.
 
 One Parent account shares twenty total saved items, including unavailable lessons and unconverted historical centre-only saves. Different Sessions at the same centre are separate items. Duplicate lesson saves are idempotent and do not consume another slot. Saved lessons may be tagged for multiple owned children; tags organise lessons without applying profile subjects or Search Preferences. One shared Session remains one saved item regardless of its child tags. Independent subject/year/day filters operate on the saved lesson itself, not unrelated Sessions at its centre. Options respect other filters and recover after refresh/removal. Private workflow state stays in context providers; reusable components receive only necessary identity/display props.
 
@@ -34,7 +34,7 @@ Fees remain in `tuition_centres.offerings`, matched by the exact subject/year/fo
 
 Child tags persist in `shortlist_entry_children(entry_id, child_id)` with a composite primary key and cascading tag-link deletion. New owner-scoped cart/assignment operations: POST `/shortlist/lesson-cart` with items and childIds; PUT `/shortlist/entries/:entryId/children` replaces that entry’s tags. The lesson list includes assigned child IDs/names. No child data is exposed to centre/public callers.
 
-Existing owner-scoped operations: GET `/shortlist/lessons`, PUT `/shortlist/lessons/:sessionId` (optional note and explicit legacy replacement), DELETE `/shortlist/entries/:entryId`, POST `/shortlist/compare-lessons` (two to four entry IDs). Keep old centre-save/list/comparison APIs compatible for existing callers; legacy mutations must not overwrite or remove lesson entries. No new centre-only save controls are offered in the UI.
+Existing owner-scoped operations: GET `/shortlist/lessons`, PUT `/shortlist/lessons/:sessionId` (optional note and explicit legacy replacement), DELETE `/shortlist/entries/:entryId`, POST `/shortlist/compare-lessons` (two to four entry IDs). Keep old local centre-save/list/comparison APIs compatible for existing callers; legacy mutations must not overwrite or remove lesson entries. Place-ID-based save/import is retired. No new centre-only save controls are offered in the UI.
 
 Cleanup policy: centre-only saves are existing Parent selections, not disposable migration residue. Retain their nullable lesson fields and partial uniqueness index until explicit conversion/removal. Monthly fee/budget fields and `MONTHLY_FEE` remain part of current compatibility code, even when no development rows use monthly pricing. Retired Sessions, immutable snapshots, private history and applied/rolled-back migration records are retained. Do not drop these structures or infer replacement lessons during housekeeping.
 
@@ -58,7 +58,7 @@ Timetable verification: 243 frontend tests, type checks and full server/frontend
 
 ## T09 details preservation
 
-The approved details refinement retains CentreLessonProvider and LessonShortlistProvider state. Optional provider retry must not unmount the published timetable, clear its filters, alter cart entries or apply child/preferences filtering. No new save-success notice, capacity rule or persistence change is introduced. See [Centre details](CENTRE_DETAILS.md).
+The earlier T09 details refinement retained CentreLessonProvider and LessonShortlistProvider state while provider retry was part of the design. Google Places retry is now retired. The current local-only details flow preserves the published timetable, its filters and cart entries without applying child/preferences filtering. No new save-success notice, capacity rule or persistence change is introduced. See [Centre details](CENTRE_DETAILS.md).
 
 ## Timetable pagination — 25 October 2026
 
