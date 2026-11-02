@@ -31,6 +31,27 @@ export const subjects = [
   "GEOGRAPHY",
   "LITERATURE",
 ] as const;
+/**
+ * Primary school (P1–P6) is taught English, Mathematics, Science and the mother
+ * tongue languages only; the rest are secondary or JC subjects.
+ */
+export const primarySubjects = [
+  "ENGLISH",
+  "MATHEMATICS",
+  "SCIENCE",
+  "CHINESE",
+  "MALAY",
+  "TAMIL",
+] as const satisfies readonly (typeof subjects)[number][];
+export const isPrimaryLevel = (level: string) => /^P[1-6]$/.test(level);
+/** Subjects that can be chosen for an academic level. */
+export function subjectsForLevel(
+  level: string,
+): readonly (typeof subjects)[number][] {
+  return isPrimaryLevel(level) ? primarySubjects : subjects;
+}
+export const primarySubjectMessage =
+  "Primary levels only take English, Mathematics, Science, Chinese, Malay or Tamil.";
 /** URA planning regions; North-East replaces the earlier mockup's unofficial South. */
 export const regions = [
   "NORTH",
@@ -50,7 +71,7 @@ export const days = [
   "SUNDAY",
 ] as const;
 export const modes = ["CAR", "BUS", "PUBLIC_TRANSPORT", "WALKING"] as const;
-export const priorities = ["TRAVEL_TIME", "RATING", "MONTHLY_FEE"] as const;
+export const priorities = ["TRAVEL_TIME", "MONTHLY_FEE"] as const;
 export type Role = (typeof roles)[number];
 export type Status = (typeof statuses)[number];
 export type Mode = (typeof modes)[number];
@@ -154,26 +175,6 @@ export interface Coordinate {
   latitude: number;
   longitude: number;
 }
-export interface PlacesSnapshot {
-  placeId: string;
-  name: string | null;
-  address: string | null;
-  coordinate: Coordinate | null;
-  rating: number | null;
-  reviewCount: number | null;
-  phone: string | null;
-  openingHours: string[] | null;
-  postalCode: string | null;
-  source: string;
-  retrievedAt: string;
-  attributions: unknown[];
-}
-/** Transient, public provider read; absence of linkage is not an outage. */
-export interface CentreProviderDetails {
-  snapshot: PlacesSnapshot | null;
-  providerState: "AVAILABLE" | "NOT_LINKED" | "NOT_CONFIGURED" | "UNAVAILABLE";
-  retryAvailable: boolean;
-}
 export interface JourneyContext {
   origin: Coordinate;
   destination: Coordinate;
@@ -196,6 +197,10 @@ export interface RouteOutcome {
 }
 export interface TravelEstimate extends RouteOutcome {
   readyAt?: string;
+  /** Latest departure that still arrives by the buffered lesson deadline. */
+  leaveBy?: string;
+  /** Start of the parent's free time when it, not the journey limit, sets the earliest departure. */
+  freeFrom?: string;
   arrivalDeadline?: string;
   arrivalFeasible?: boolean;
   maxTravelMinutes?: number | null;
@@ -224,19 +229,19 @@ export interface FailureReason {
   category: string;
   message: string;
   minutesOver?: number;
+  /** Within the journey limit, but they are not free early enough to arrive on time. */
+  late?: boolean;
 }
 export interface MatchResult {
   fee?: number | null;
   feeUnit?: "HOURLY" | "MONTHLY";
   feeComments?: string | null;
   centre: TuitionCentre;
-  snapshot: PlacesSnapshot | null;
   matches: boolean;
   failure: FailureReason | null;
   session: Session | null;
   availability: AvailabilitySlot | null;
   travel: TravelEstimate | null;
-  rating: number | null;
   monthlyFee: number | null;
   effectiveMinutes: number | null;
 }

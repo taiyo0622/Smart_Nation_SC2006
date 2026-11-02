@@ -2,6 +2,7 @@ import { requireCondition } from "../domain/errors.js";
 import type { ActorContext } from "../domain/types.js";
 import {
   lessonDraftData,
+  centreContactEditData,
   hourlyPublicationData,
   type ProfileData,
 } from "../domain/validation.js";
@@ -61,6 +62,25 @@ export class CentreProfileControl {
         "Another account is editing this draft",
       );
       return saved;
+    });
+  }
+
+  /** Apply the approved owner's editable contact details upon saving. */
+  async updateCentreDetails(actor: ActorContext, id: string, input: unknown) {
+    this.accounts.authorise(actor.account, "TUITION_CENTRE");
+    const profile = centreContactEditData.parse(input);
+    return this.accounts.transaction(actor, "TUITION_CENTRE", async (db) => {
+      const centres = new CentreRepository(db);
+      await centres.lock(id);
+      const centre = await centres.byId(id, false);
+      requireCondition(
+        centre.owner_account_id === actor.account.account_id && centre.approved,
+        403,
+        "APPROVED_OWNER_REQUIRED",
+        "Only the active owner of an approved centre may edit its details",
+      );
+      await centres.updateOwnerDetails(id, profile);
+      return centres.byId(id, false);
     });
   }
 

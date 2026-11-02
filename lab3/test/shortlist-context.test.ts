@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { ShortlistControl } from "../src/controls/ShortlistControl.js";
 import {
   foundUsingData,
+  journeysByOrigin,
   shortlistSaveData,
   type FoundUsingContext,
   type FoundUsingSnapshot,
@@ -196,5 +197,49 @@ describe("UC-08 private historical search contexts", () => {
       assert.equal(saved.budget.amount, 50);
       assert.equal(saved.wasMatch, false);
     }
+  });
+});
+
+describe("saved journeys by starting place", () => {
+  const journey = (address: string, longitude: number, capturedAt: string) => ({
+    capturedAt,
+    origin: { address, latitude: 1.33, longitude } as {
+      address: string;
+      latitude: number;
+      longitude: number;
+    } | null,
+    mode: "PUBLIC_TRANSPORT" as const,
+    departureTime: null,
+    leaveBy: "15:20",
+    estimate: null,
+  });
+  const context = (
+    id: string,
+    travelContext: ReturnType<typeof journey> | undefined,
+  ): FoundUsingContext => ({
+    id,
+    capturedAt: travelContext?.capturedAt ?? "2026-10-01T00:00:00.000Z",
+    snapshot: {
+      source: "DETAILS",
+      ...(travelContext ? { travelContext } : { note: "No journey" }),
+    },
+  });
+  it("keeps the latest journey per place, merges relabelled places, and skips saves without a start", () => {
+    const result = journeysByOrigin([
+      context("a", journey("Home", 103.85, "2026-10-01T00:00:00.000Z")),
+      context("b", journey("School", 103.9, "2026-10-02T00:00:00.000Z")),
+      context("c", journey("Home again", 103.85, "2026-10-03T00:00:00.000Z")),
+      context("d", {
+        ...journey("x", 1, "2026-10-04T00:00:00.000Z"),
+        origin: null,
+      }),
+      context("e", undefined),
+    ]);
+    assert.deepEqual(
+      result.map((r) => r.journey.origin!.address),
+      ["Home again", "School"],
+    );
+    assert.equal(result[0]!.key, "1.330000,103.850000");
+    assert.deepEqual(journeysByOrigin([]), []);
   });
 });

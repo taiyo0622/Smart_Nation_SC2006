@@ -42,7 +42,7 @@ describe("Found using captures actual result snapshots", () => {
     response.child.name = "Different child";
     response.preferences.budget = 999;
     response.preferences.slots = [];
-    response.rankingPriorities = ["RATING"];
+    response.rankingPriorities = ["MONTHLY_FEE"];
     expect(snapshot).toMatchObject({
       source: "MATCHING",
       child: { name: "Synthetic child", level: "P4" },

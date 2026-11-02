@@ -27,7 +27,8 @@ interface ChildEditor {
   begin(child?: ChildProfile): void;
   change(draft: ChildDraft): void;
   cancel(): void;
-  save(): Promise<void>;
+  /** Resolves true once the profile is saved. */
+  save(): Promise<boolean>;
   remove(id: string): Promise<boolean>;
 }
 interface ChildContextValue {
@@ -37,6 +38,8 @@ interface ChildContextValue {
   select(id: string): void;
   reload(): Promise<void>;
   error: string;
+  /** True once the child list has loaded (or failed) for the current account. */
+  loaded?: boolean;
 }
 export interface ChildProviderProps {
   children: ReactNode;
@@ -49,6 +52,7 @@ export function ChildProvider({ children: content }: ChildProviderProps) {
   const [children, setChildren] = useState<ChildProfile[]>([]),
     [selectedId, select] = useState("");
   const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
   const version = useRef(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<ChildDraft>(blankChild);
@@ -117,13 +121,13 @@ export function ChildProvider({ children: content }: ChildProviderProps) {
   function cancel() {
     begin(children.find((child) => child.child_id === editingId));
   }
-  async function save() {
-    if (active.current) return;
+  async function save(): Promise<boolean> {
+    if (active.current) return false;
     if (account?.role !== "PARENT" || account.status !== "ACTIVE") {
       setEditorError(
         "An active Parent account is required to edit child profiles.",
       );
-      return;
+      return false;
     }
     validationActive.current = true;
     const errors = localFields(draft);
@@ -132,7 +136,7 @@ export function ChildProvider({ children: content }: ChildProviderProps) {
     setMessage("");
     if (Object.keys(errors).length) {
       setEditorError(validationMessage);
-      return;
+      return false;
     }
     const current = ++editorEpoch.current;
     active.current = true;
@@ -147,13 +151,13 @@ export function ChildProvider({ children: content }: ChildProviderProps) {
         },
         true,
       );
-      if (current !== editorEpoch.current) return;
+      if (current !== editorEpoch.current) return false;
       setChildren((previous) => [
         ...previous.filter((item) => item.child_id !== child.child_id),
         child,
       ]);
       await reload();
-      if (current !== editorEpoch.current) return;
+      if (current !== editorEpoch.current) return false;
       select(child.child_id);
       setEditingId(child.child_id);
       setDraft({
@@ -165,8 +169,9 @@ export function ChildProvider({ children: content }: ChildProviderProps) {
       serverFields.current = {};
       validationActive.current = false;
       setMessage("Child profile saved.");
+      return true;
     } catch (failure) {
-      if (current !== editorEpoch.current) return;
+      if (current !== editorEpoch.current) return false;
       const incoming =
         failure instanceof ApiError
           ? Object.fromEntries(
@@ -192,6 +197,7 @@ export function ChildProvider({ children: content }: ChildProviderProps) {
             ? failure.message
             : "Unable to save profile",
       );
+      return false;
     } finally {
       if (current === editorEpoch.current) {
         active.current = false;
@@ -257,12 +263,15 @@ export function ChildProvider({ children: content }: ChildProviderProps) {
       if (current === version.current) {
         setChildren(response);
         setError("");
+        setLoaded(true);
       }
     } catch (failure) {
-      if (current === version.current)
+      if (current === version.current) {
         setError(
           failure instanceof Error ? failure.message : "Cannot load profiles",
         );
+        setLoaded(true);
+      }
     }
   }
   useEffect(() => {
@@ -271,6 +280,7 @@ export function ChildProvider({ children: content }: ChildProviderProps) {
     setBusy(false);
     begin();
     setChildren([]);
+    setLoaded(false);
     select("");
     void reload();
     return () => {
@@ -290,6 +300,7 @@ export function ChildProvider({ children: content }: ChildProviderProps) {
         select,
         reload,
         error,
+        loaded,
         editor: {
           id: editingId,
           draft,
@@ -313,4 +324,8 @@ export function useChildren(): ChildContextValue {
   const value = useContext(Context);
   if (!value) throw new Error("useChildren must be inside ChildProvider");
   return value;
+}
+/** Like useChildren, but null outside the provider (e.g. isolated screens/tests). */
+export function useOptionalChildren(): ChildContextValue | null {
+  return useContext(Context) ?? null;
 }

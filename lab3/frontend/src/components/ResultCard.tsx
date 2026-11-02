@@ -1,7 +1,7 @@
-import { clockTime as time } from "../timeDisplay";
+import { clockTime as time, singaporeTime } from "../timeDisplay";
 import { Link } from "react-router-dom";
+import { LessonSaveButton } from "./LessonSaveButton";
 import { label } from "../api";
-import { journeyTime } from "../travelTime";
 import type {
   AvailabilitySlot,
   MatchResult,
@@ -70,9 +70,6 @@ export function ResultCard({
     <article className="panel matching-card">
       <header className="matching-card-heading">
         <h3>{entry.centre.name}</h3>
-        {entry.rating != null && (
-          <span className="matching-rating">★ {entry.rating}/5</span>
-        )}
       </header>
       {entry.session && (
         <p className="matching-lesson">
@@ -94,10 +91,10 @@ export function ResultCard({
         <div className="matching-journey">
           <dl>
             <div>
-              <dt>Estimated arrival</dt>
+              <dt>Leave by</dt>
               <dd>
-                {travel?.available && travel.estimatedArrivalTime
-                  ? journeyTime(travel.estimatedArrivalTime)
+                {travel?.available && travel.leaveBy
+                  ? singaporeTime(travel.leaveBy)
                   : "Not available"}
               </dd>
             </div>
@@ -110,6 +107,12 @@ export function ResultCard({
               </dd>
             </div>
           </dl>
+          {travel?.available && travel.freeFrom && (
+            <p className="matching-free-from">
+              Free from {singaporeTime(travel.freeFrom)}, which leaves enough
+              time to get there.
+            </p>
+          )}
           {directions && (
             <a
               className="matching-directions"
@@ -125,6 +128,17 @@ export function ResultCard({
         </div>
       )}
       <div className="matching-card-actions">
+        {entry.session && (
+          // Saves exactly the lesson shown on this card, with this search's journey.
+          <LessonSaveButton
+            summary={`${entry.centre.name} · ${label(entry.session.subject)} · ${entry.session.level} · ${slot(entry.session)}`}
+            centreId={entry.centre.centre_id}
+            sessionId={entry.session.session_id}
+            schedule={entry.session}
+            level={entry.session.level}
+            showRetry={false}
+          />
+        )}
         <Link className="button" to={`/centres/${entry.centre.centre_id}`}>
           View centre →
         </Link>

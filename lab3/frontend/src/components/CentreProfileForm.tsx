@@ -14,8 +14,14 @@ interface ProfileFieldProps {
   name: TextField;
   title: string;
   type?: string;
+  multiline?: boolean;
 }
-function ProfileField({ name, title, type = "text" }: ProfileFieldProps) {
+function ProfileField({
+  name,
+  title,
+  type = "text",
+  multiline = false,
+}: ProfileFieldProps) {
   const { draft, setDraft, fields, busy } = useCentres();
   const [touched, setTouched] = useState(false);
   const checked = touched ? centreDetailsData.safeParse(draft) : null;
@@ -27,22 +33,41 @@ function ProfileField({ name, title, type = "text" }: ProfileFieldProps) {
   return (
     <label>
       {title}
-      <input
-        type={type}
-        aria-label={title}
-        aria-required={name !== "description"}
-        aria-invalid={Boolean(error)}
-        aria-describedby={`field-${name}`}
-        disabled={busy}
-        value={draft[name] ?? ""}
-        onBlur={() => setTouched(true)}
-        onChange={(e) => {
-          const next = { ...draft };
-          if (e.target.value) next[name] = e.target.value;
-          else delete next[name];
-          setDraft(next);
-        }}
-      />
+      {multiline ? (
+        <textarea
+          rows={4}
+          aria-label={title}
+          aria-required={name !== "description"}
+          aria-invalid={Boolean(error)}
+          aria-describedby={`field-${name}`}
+          disabled={busy}
+          value={draft[name] ?? ""}
+          onBlur={() => setTouched(true)}
+          onChange={(e) => {
+            const next = { ...draft };
+            if (e.target.value) next[name] = e.target.value;
+            else delete next[name];
+            setDraft(next);
+          }}
+        />
+      ) : (
+        <input
+          type={type}
+          aria-label={title}
+          aria-required={name !== "description"}
+          aria-invalid={Boolean(error)}
+          aria-describedby={`field-${name}`}
+          disabled={busy}
+          value={draft[name] ?? ""}
+          onBlur={() => setTouched(true)}
+          onChange={(e) => {
+            const next = { ...draft };
+            if (e.target.value) next[name] = e.target.value;
+            else delete next[name];
+            setDraft(next);
+          }}
+        />
+      )}
       <small
         id={`field-${name}`}
         className={error ? "field-help field-error" : "field-help"}
@@ -53,7 +78,11 @@ function ProfileField({ name, title, type = "text" }: ProfileFieldProps) {
   );
 }
 /** Hallmark: progressive disclosure and eight-state controls, without changing the application shell. */
-export function CentreProfileForm() {
+export function CentreProfileForm({
+  editMode = false,
+}: {
+  editMode?: boolean;
+}) {
   const state = useCentres(),
     {
       draft,
@@ -72,14 +101,21 @@ export function CentreProfileForm() {
     fields.latitude ||
     fields.longitude ||
     fields.region;
+  const address = (draft.address ?? "").trim();
+  const postalCode = (draft.postalCode ?? "").trim();
+  const addressWithPostalCode =
+    postalCode && !address.endsWith(postalCode)
+      ? `${address} ${postalCode}`.trim()
+      : address;
   useEffect(() => {
+    if (editMode) return;
     const timer = setTimeout(() => void state.lookupAddress(), 350);
     return () => clearTimeout(timer);
-  }, [addressQuery]);
+  }, [addressQuery, editMode]);
   return (
     <fieldset
       disabled={busy}
-      className="centre-form"
+      className={editMode ? "centre-form centre-details-form" : "centre-form"}
       aria-busy={busy}
       data-state={
         busy
@@ -92,14 +128,42 @@ export function CentreProfileForm() {
       }
     >
       <legend>Centre details</legend>
-      <div className="form-grid">
-        <ProfileField name="name" title="Centre name" />
-        <ProfileField
-          name="businessIdentifier"
-          title="Business registration identifier"
-        />
-      </div>
-      <section className="address-section">
+      {editMode ? (
+        <section className="centre-identity-reference">
+          <div className="centre-form-section-heading">
+            <h3>Centre identity</h3>
+            <span className="read-only-badge">Read-only</span>
+          </div>
+          <p></p>
+          <div className="form-grid identity-grid">
+            <label>
+              Centre name
+              <input
+                aria-label="Centre name"
+                value={draft.name ?? ""}
+                readOnly
+              />
+            </label>
+            <label>
+              Centre address
+              <input
+                aria-label="Centre address"
+                value={addressWithPostalCode}
+                readOnly
+              />
+            </label>
+          </div>
+        </section>
+      ) : (
+        <div className="form-grid">
+          <ProfileField name="name" title="Centre name" />
+          <ProfileField
+            name="businessIdentifier"
+            title="Business registration identifier"
+          />
+        </div>
+      )}
+      {!editMode && <section className="address-section">
         <h3>Where do you teach?</h3>
         <label>
           Business address or postal code
@@ -152,23 +216,31 @@ export function CentreProfileForm() {
             {label(draft.region)} region
           </p>
         )}
-      </section>
-      <div className="form-grid">
-        <ProfileField name="contactEmail" title="Contact email" type="email" />
-        <ProfileField name="phoneNumber" title="Telephone" />
-        <ProfileField name="description" title="Description (optional)" />
-        <label>
-          Opening hours
-          <textarea
-            value={String(draft.openingHours?.notes ?? "")}
-            placeholder="Mon–Fri 2–9 pm; Sat 9 am–6 pm"
-            onChange={(e) =>
-              setDraft({ ...draft, openingHours: { notes: e.target.value } })
-            }
+      </section>}
+      <section className={editMode ? "editable-centre-details" : undefined}>
+        {editMode && <h3>Contact and public information</h3>}
+        <div className="form-grid editable-fields">
+          <ProfileField name="contactEmail" title="Contact email" type="email" />
+          <ProfileField name="phoneNumber" title="Telephone" />
+          <ProfileField
+            name="description"
+            title="Description (optional)"
+            multiline
           />
-        </label>
-      </div>
-      <section className="authority-section">
+          <label>
+            Opening hours
+            <textarea
+              rows={3}
+              value={String(draft.openingHours?.notes ?? "")}
+              placeholder="Mon–Fri 2–9 pm; Sat 9 am–6 pm"
+              onChange={(e) =>
+                setDraft({ ...draft, openingHours: { notes: e.target.value } })
+              }
+            />
+          </label>
+        </div>
+      </section>
+      {!editMode && <section className="authority-section">
         <h3>Representative authority</h3>
         <label>
           Representative name
@@ -209,7 +281,7 @@ export function CentreProfileForm() {
           this tab; reload or logout discards it. Submission does not grant
           approval.
         </p>
-      </section>
+      </section>}
     </fieldset>
   );
 }

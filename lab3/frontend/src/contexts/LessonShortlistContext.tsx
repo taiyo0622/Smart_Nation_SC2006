@@ -9,9 +9,11 @@ import {
   type ReactNode,
 } from "react";
 import { usePreferences } from "./PreferenceContext";
-import type {
-  LessonSchedule,
-  SavedTravelContext,
+import {
+  journeysByOrigin,
+  travelOriginKey,
+  type LessonSchedule,
+  type SavedTravelContext,
 } from "../../../src/domain/shortlistContext";
 import { useAuth } from "./AuthContext";
 import type { LessonShortlistControl } from "../../../src/controls/LessonShortlistControl";
@@ -28,6 +30,8 @@ export interface CartLesson {
   sessionId: string;
   centreId: string;
   summary: string;
+  /** Academic level of the lesson; child tags must match it. */
+  level?: string | undefined;
   travelContext?: SavedTravelContext | undefined;
   replaceEntryId?: string | undefined;
 }
@@ -39,7 +43,9 @@ interface Value {
   setCartChildIds(ids: string[]): void;
   childFilter: string;
   setChildFilter(id: string): void;
-  availableChildren: { childId: string; name: string }[];
+  availableChildren: { childId: string; name: string; level: string }[];
+  /** Why a child cannot be tagged on the current cart or edited entry, or null if they can. */
+  childBlock(childId: string): string | null;
   childrenError: string;
   reloadChildren(): Promise<void>;
   queue(
@@ -47,6 +53,7 @@ interface Value {
     centreId: string,
     summary: string,
     schedule?: LessonSchedule,
+    options?: { level?: string; preselectChildId?: string },
   ): void;
   removeFromCart(id: string): void;
   clearCart(): void;
@@ -80,12 +87,29 @@ interface Value {
   notes: Record<string, string>;
   setNote(id: string, s: string): void;
   save(sessionId: string, centreId: string): Promise<void>;
+  /**
+   * The journey from the current starting address when a saved lesson does not
+   * have one from there yet (e.g. saved from Home, now searching from School).
+   */
+  missingJourney(
+    sessionId: string,
+    centreId: string,
+    schedule?: LessonSchedule,
+  ): SavedTravelContext | null;
+  /** Records that journey on the saved lesson, keeping its tags and older journeys. */
+  addJourney(
+    sessionId: string,
+    centreId: string,
+    schedule?: LessonSchedule,
+  ): Promise<void>;
   remove(entryId: string): Promise<void>;
   replacement: LessonEntry | null;
   beginConversion(entryId: string): void;
   cancelConversion(): void;
   selected: string[];
   select(entryId: string): void;
+  /** Replaces the comparison selection, e.g. "Compare these" on a subject/year group. */
+  selectOnly(entryIds: string[]): void;
   clearSelection(): void;
   comparison: LessonComparison | null;
   comparing: boolean;
@@ -102,7 +126,7 @@ export function LessonShortlistProvider({ children }: { children: ReactNode }) {
   );
 }
 function Scoped({ children }: { children: ReactNode }) {
-  const { captureTravelContext } = usePreferences();
+  const { captureTravelContext, searchChild } = usePreferences();
   const { api, account } = useAuth(),
     active = account?.role === "PARENT" && account.status === "ACTIVE";
   const [cart, setCart] = useState<CartLesson[]>([]),
@@ -110,7 +134,7 @@ function Scoped({ children }: { children: ReactNode }) {
     [cartChildIds, setCartChildIds] = useState<string[]>([]),
     [childFilter, setChildFilter] = useState("");
   const [availableChildren, setAvailableChildren] = useState<
-      { childId: string; name: string }[]
+      { childId: string; name: string; level: string }[]
     >([]),
     [childrenError, setChildrenError] = useState("");
   const [assignmentEntryId, setAssignmentEntryId] = useState(""),
@@ -224,14 +248,16 @@ function Scoped({ children }: { children: ReactNode }) {
   const reloadChildren = useCallback(async () => {
     const stamp = version.current;
     try {
-      const data = await api.request<{ child_id: string; name: string }[]>(
-        "/children",
-        {},
-        true,
-      );
+      const data = await api.request<
+        { child_id: string; name: string; level: string }[]
+      >("/children", {}, true);
       if (alive.current && stamp === version.current) {
         setAvailableChildren(
-          (data ?? []).map((c) => ({ childId: c.child_id, name: c.name })),
+          (data ?? []).map((c) => ({
+            childId: c.child_id,
+            name: c.name,
+            level: c.level,
+          })),
         );
         const known = new Set((data ?? []).map((c) => c.child_id));
         setCartChildIds((ids) => ids.filter((id) => known.has(id)));
@@ -430,6 +456,7 @@ function Scoped({ children }: { children: ReactNode }) {
     centreId: string,
     summary: string,
     schedule?: LessonSchedule,
+    options: { level?: string; preselectChildId?: string } = {},
   ) {
     if (!active || !loaded || loading || write.current) return;
     const replacement = entries.find(
@@ -453,6 +480,7 @@ function Scoped({ children }: { children: ReactNode }) {
           sessionId,
           centreId,
           summary,
+          level: options.level,
           replaceEntryId: replacement?.entryId,
           travelContext,
         },
@@ -470,6 +498,44 @@ function Scoped({ children }: { children: ReactNode }) {
       }
       return next;
     });
+    // Ask straight away instead of waiting for the parent to find the selection bar,
+    // pre-tagging the child being searched for when the lesson is at their level.
+    const preselect =
+      options.preselectChildId ??
+      (searchChild && options.level === searchChild.level
+        ? searchChild.childId
+        : undefined);
+    if (preselect)
+      setCartChildIds((ids) =>
+        ids.includes(preselect) ? ids : [...ids, preselect],
+      );
+    setCartOpen(true);
+    void reloadChildren();
+  }
+  // Tags mean "a lesson this child could take": the child's level must match.
+  const cartLevels = [
+    ...new Set(cart.flatMap((i) => (i.level ? [i.level] : []))),
+  ];
+  const assignmentEntry = entries.find((e) => e.entryId === assignmentEntryId);
+  const assignmentLevel = (
+    assignmentEntry?.lesson ?? assignmentEntry?.savedLesson
+  )?.level;
+  function childBlock(childId: string): string | null {
+    const child = availableChildren.find((c) => c.childId === childId);
+    if (!child) return null;
+    if (assignmentEntryId) {
+      // Existing tags stay valid after a child moves up a level.
+      if (assignmentEntry?.children?.some((c) => c.childId === childId))
+        return null;
+      return assignmentLevel && assignmentLevel !== child.level
+        ? `${child.level}, but this is a ${assignmentLevel} lesson`
+        : null;
+    }
+    const other = cartLevels.find((level) => level !== child.level);
+    if (!other) return null;
+    return cartLevels.length === 1
+      ? `${child.level}, but this is a ${other} lesson`
+      : `${child.level}; not every selected lesson is ${child.level}`;
   }
   async function commitDraft(assignment = false) {
     if (
@@ -490,7 +556,9 @@ function Scoped({ children }: { children: ReactNode }) {
             `/shortlist/entries/${encodeURIComponent(assignmentEntryId)}/children`,
             {
               method: "PUT",
-              body: JSON.stringify({ childIds: assignmentChildIds }),
+              body: JSON.stringify({
+                childIds: assignmentChildIds.filter((id) => !childBlock(id)),
+              }),
             },
             true,
           )
@@ -511,7 +579,7 @@ function Scoped({ children }: { children: ReactNode }) {
                     ? { note: notes[i.sessionId]!.trim() }
                     : {}),
                 })),
-                childIds: cartChildIds,
+                childIds: cartChildIds.filter((id) => !childBlock(id)),
               }),
             },
             true,
@@ -537,6 +605,9 @@ function Scoped({ children }: { children: ReactNode }) {
         setCart([]);
         setCartOpen(false);
         setCartChildIds([]);
+        setMessage(
+          `Saved to your shortlist${confirmed.length > 1 ? ` (${confirmed.length} lessons)` : ""}.`,
+        );
         setNotes((current) =>
           Object.fromEntries(
             Object.entries(current).filter(
@@ -545,7 +616,6 @@ function Scoped({ children }: { children: ReactNode }) {
           ),
         );
         setReplacementId("");
-        setMessage("");
       }
       write.current = false;
       setBusy(false);
@@ -556,6 +626,67 @@ function Scoped({ children }: { children: ReactNode }) {
           e instanceof Error
             ? e.message
             : "Unable to save. Your selection is retained.",
+        );
+    } finally {
+      if (alive.current && stamp === version.current) {
+        write.current = false;
+        setBusy(false);
+      }
+    }
+  }
+  function missingJourney(
+    sessionId: string,
+    centreId: string,
+    schedule?: LessonSchedule,
+  ): SavedTravelContext | null {
+    const entry = entries.find((e) => e.sessionId === sessionId);
+    if (!entry) return null;
+    const journey = captureTravelContext(sessionId, centreId, schedule);
+    const key = journey?.estimate ? travelOriginKey(journey) : null;
+    if (!journey || !key) return null;
+    return journeysByOrigin(entry.foundContexts).some((j) => j.key === key)
+      ? null
+      : journey;
+  }
+  async function addJourney(
+    sessionId: string,
+    centreId: string,
+    schedule?: LessonSchedule,
+  ) {
+    const journey = missingJourney(sessionId, centreId, schedule);
+    if (!active || !journey || read.current || write.current) return;
+    write.current = true;
+    setBusy(true);
+    setActionError("");
+    setMessage("");
+    invalidateComparison();
+    const stamp = ++version.current;
+    try {
+      // Re-saving an already-saved lesson adds the journey to its history and
+      // leaves its child tags as they are.
+      const result = await api.request<{ entries: LessonEntry[] }>(
+        "/shortlist/lesson-cart",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            items: [{ sessionId, travelContext: journey }],
+            childIds: [],
+          }),
+        },
+        true,
+      );
+      if (!alive.current || stamp !== version.current) return;
+      setEntries((es) =>
+        es.map((e) => result.entries.find((r) => r.entryId === e.entryId) ?? e),
+      );
+      setMessage(`Journey from ${journey.origin!.address} added.`);
+      write.current = false;
+      setBusy(false);
+      await reload();
+    } catch (e) {
+      if (alive.current && stamp === version.current)
+        setActionError(
+          e instanceof Error ? e.message : "Unable to add the journey. Retry.",
         );
     } finally {
       if (alive.current && stamp === version.current) {
@@ -589,6 +720,23 @@ function Scoped({ children }: { children: ReactNode }) {
       return;
     }
     updateSelection([...current, id]);
+  }
+  function selectOnly(ids: string[]) {
+    if (loading || read.current || write.current) return;
+    const chosen = ids
+      .map((id) => entries.find((e) => e.entryId === id))
+      .filter((e): e is LessonEntry => !!e?.lesson && !e.unavailable);
+    const first = chosen[0]?.lesson;
+    const valid = chosen
+      .filter(
+        (e) =>
+          e.lesson!.subject === first?.subject &&
+          e.lesson!.level === first?.level,
+      )
+      .slice(0, 4)
+      .map((e) => e.entryId);
+    setActionError("");
+    updateSelection(valid);
   }
   const compare = useCallback(async () => {
     if (
@@ -643,6 +791,7 @@ function Scoped({ children }: { children: ReactNode }) {
         childFilter,
         setChildFilter,
         availableChildren,
+        childBlock,
         childrenError,
         reloadChildren,
         queue,
@@ -719,6 +868,8 @@ function Scoped({ children }: { children: ReactNode }) {
         notes,
         setNote: (id, s) => setNotes((n) => ({ ...n, [id]: s })),
         save: (id, centreId) => mutate(id, undefined, centreId),
+        missingJourney,
+        addJourney,
         remove: (id) => mutate(undefined, id),
         replacement: entries.find((e) => e.entryId === replacementId) ?? null,
         beginConversion: (id) => {
@@ -729,6 +880,7 @@ function Scoped({ children }: { children: ReactNode }) {
         cancelConversion: () => setReplacementId(""),
         selected,
         select,
+        selectOnly,
         clearSelection: () => {
           setActionError("");
           updateSelection([]);

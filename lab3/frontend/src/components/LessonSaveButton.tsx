@@ -7,11 +7,17 @@ export function LessonSaveButton({
   schedule,
   centreId,
   summary = "Selected lesson",
+  level,
+  showRetry = true,
 }: {
   sessionId: string;
   schedule?: LessonSchedule;
   centreId: string;
   summary?: string;
+  /** Lesson's academic level; the searched child is pre-tagged only when it matches. */
+  level?: string;
+  /** Hide the per-button retry where the page already offers one (Results). */
+  showRetry?: boolean;
 }) {
   const { account, loading } = useAuth();
   if (loading) return null;
@@ -24,6 +30,8 @@ export function LessonSaveButton({
       centreId={centreId}
       summary={summary}
       {...(schedule ? { schedule } : {})}
+      {...(level ? { level } : {})}
+      showRetry={showRetry}
     />
   );
 }
@@ -32,15 +40,22 @@ function Save({
   schedule,
   centreId,
   summary,
+  level,
+  showRetry,
 }: {
   sessionId: string;
   schedule?: LessonSchedule;
   centreId: string;
   summary: string;
+  level?: string;
+  showRetry: boolean;
 }) {
   const s = useLessonShortlist(),
     entry = s.entries.find((e) => e.sessionId === sessionId);
   const converting = s.replacement?.centreId === centreId;
+  const journey = entry
+    ? s.missingJourney(sessionId, centreId, schedule)
+    : null;
   return (
     <div className="shortlist-actions">
       <button
@@ -55,7 +70,10 @@ function Save({
           if (s.cart.some((i) => i.sessionId === sessionId))
             s.removeFromCart(sessionId);
           else if (entry && !converting) void s.remove(entry.entryId);
-          else s.queue(sessionId, centreId, summary, schedule);
+          else
+            s.queue(sessionId, centreId, summary, schedule, {
+              ...(level ? { level } : {}),
+            });
         }}
       >
         {s.cart.some((i) => i.sessionId === sessionId)
@@ -64,7 +82,17 @@ function Save({
             ? "Remove saved lesson"
             : "Add lesson"}
       </button>
-      {!s.loaded && !s.loading && (
+      {entry && !converting && journey && (
+        <button
+          className="button"
+          disabled={!s.loaded || s.loading || s.busy}
+          title={`Your saved lesson has no journey from ${journey.origin!.address} yet`}
+          onClick={() => void s.addJourney(sessionId, centreId, schedule)}
+        >
+          Save this journey too
+        </button>
+      )}
+      {showRetry && !s.loaded && !s.loading && (
         <button className="button" onClick={() => void s.reload()}>
           Retry saved lessons
         </button>

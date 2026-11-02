@@ -75,25 +75,41 @@ export class TravelControl {
         session.start_time >= a.start_time &&
         session.end_time <= a.end_time,
     );
+    // Departure is worked out, never entered: plan from one journey limit before the
+    // lesson, or from when the child becomes free if that is later. Only a free time
+    // that starts that late can make a trip "too late"; otherwise they could leave
+    // earlier, so just the journey limit applies. Saved departure_time is not used.
     let readyAt: string | undefined;
-    if (planning && window?.departure_time) {
-      const [lessonHours, lessonMinutes] = session.start_time
-        .split(":")
-        .map(Number);
-      const [readyHours, readyMinutes] = window.departure_time
-        .split(":")
-        .map(Number);
-      let ready =
-        Date.parse(arrivalTime) +
-        ((readyHours! - lessonHours!) * 60 + readyMinutes! - lessonMinutes!) *
-          60000;
+    let freeFrom: string | undefined;
+    let freeTimeLimitsDeparture = false;
+    if (planning) {
+      const lessonStart = Date.parse(arrivalTime);
+      let ready = lessonStart - MAX_EFFECTIVE_TRAVEL_MINUTES * 60000;
+      let free: number | null = null;
+      if (window) {
+        const [lessonHours, lessonMinutes] = session.start_time
+          .split(":")
+          .map(Number);
+        const [freeHours, freeMinutes] = window.start_time
+          .split(":")
+          .map(Number);
+        free =
+          lessonStart +
+          ((freeHours! - lessonHours!) * 60 + freeMinutes! - lessonMinutes!) *
+            60000;
+        if (free >= ready) {
+          ready = free;
+          freeTimeLimitsDeparture = true;
+        }
+      }
       if (ready <= now.getTime()) {
         ready += 7 * 86400000;
-        arrivalTime = new Date(
-          Date.parse(arrivalTime) + 7 * 86400000,
-        ).toISOString();
+        if (free !== null) free += 7 * 86400000;
+        arrivalTime = new Date(lessonStart + 7 * 86400000).toISOString();
       }
       readyAt = new Date(ready).toISOString();
+      if (freeTimeLimitsDeparture && free !== null)
+        freeFrom = new Date(free).toISOString();
     }
     const arrivalDeadline = new Date(Date.parse(arrivalTime)).toISOString();
     const origin = {
@@ -112,18 +128,6 @@ export class TravelControl {
       requestedAt: new Date().toISOString(),
       bufferMinutes: 0,
     };
-    if (planning && !readyAt)
-      return {
-        ...base,
-        status: "UNSUPPORTED_TIMING",
-        available: false,
-        minutes: null,
-        providerMinutes: null,
-        effectiveMinutes: null,
-        reason: window ? "DEPARTURE_REQUIRED" : "NO_DEPARTURE_WINDOW",
-        honoursArrival: false,
-        transitVehicles: [],
-      };
     if (centre.latitude === null || centre.longitude === null)
       return {
         ...base,
@@ -220,11 +224,19 @@ export class TravelControl {
       bufferMinutes,
       arrivalDeadline: bufferedDeadline,
       status,
-      ...(planning && route.available
+      ...(planning && route.available && freeTimeLimitsDeparture
         ? {
             arrivalFeasible:
               Date.parse(route.estimatedArrivalTime!) <=
               Date.parse(bufferedDeadline),
+          }
+        : {}),
+      ...(freeFrom ? { freeFrom } : {}),
+      ...(route.available && route.minutes !== null
+        ? {
+            leaveBy: new Date(
+              Date.parse(bufferedDeadline) - route.minutes * 60000,
+            ).toISOString(),
           }
         : {}),
       providerMinutes: route.available ? route.minutes : null,

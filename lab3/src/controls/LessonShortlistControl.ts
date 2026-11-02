@@ -297,9 +297,13 @@ export class LessonShortlistControl {
       "INVALID_CHILD_TAGS",
       "Choose distinct children",
     );
-    if (!ids.length) return;
-    const children = await db.rows(
-      `SELECT child_id FROM child_profiles WHERE parent_id=$1 AND child_id=ANY($2::uuid[]) FOR SHARE`,
+    if (!ids.length) return [];
+    const children = await db.rows<{
+      child_id: string;
+      name: string;
+      level: string;
+    }>(
+      `SELECT child_id,name,level FROM child_profiles WHERE parent_id=$1 AND child_id=ANY($2::uuid[]) FOR SHARE`,
       [parent, ids],
     );
     requireCondition(
@@ -308,6 +312,28 @@ export class LessonShortlistControl {
       "CHILD_NOT_FOUND",
       "Choose only your own current child profiles",
     );
+    return children;
+  }
+  /**
+   * Child tags mean "a lesson this child could take", so a tagged child must be at the
+   * lesson's academic level (subject may differ). Children already tagged on the entry
+   * keep their tag even if their level has since changed.
+   */
+  private requireLevelMatch(
+    children: { child_id: string; name: string; level: string }[],
+    lessonLevels: string[],
+    alreadyTagged: Set<string> = new Set(),
+  ) {
+    for (const child of children) {
+      if (alreadyTagged.has(child.child_id)) continue;
+      const other = lessonLevels.find((level) => level !== child.level);
+      requireCondition(
+        !other,
+        409,
+        "CHILD_LEVEL_MISMATCH",
+        `${child.name} is ${child.level}, but this lesson is ${other}. Save it unassigned or choose a ${other} child.`,
+      );
+    }
   }
   async saveCart(
     actor: ActorContext,
@@ -344,7 +370,17 @@ export class LessonShortlistControl {
         "SELECT shortlist_id FROM shortlists WHERE parent_id=$1 FOR UPDATE",
         [parent],
       );
-      await this.validateChildren(db, parent, childIds);
+      const children = await this.validateChildren(db, parent, childIds);
+      if (children.length) {
+        const levels = await db.rows<{ level: string }>(
+          "SELECT DISTINCT level FROM sessions WHERE session_id=ANY($1::uuid[])",
+          [items.map((i) => i.sessionId)],
+        );
+        this.requireLevelMatch(
+          children,
+          levels.map((l) => l.level),
+        );
+      }
       const entries = [];
       for (const item of items) {
         const result = await this.saveIn(db, parent, item.sessionId, item);
@@ -387,7 +423,23 @@ export class LessonShortlistControl {
         "NOT_SHORTLISTED",
         "Choose your own saved item",
       );
-      await this.validateChildren(db, parent, childIds);
+      const children = await this.validateChildren(db, parent, childIds);
+      if (children.length && entry.session_id) {
+        const [lesson] = await db.rows<{ level: string }>(
+          "SELECT level FROM sessions WHERE session_id=$1",
+          [entry.session_id],
+        );
+        const tagged = await db.rows<{ child_id: string }>(
+          "SELECT child_id FROM shortlist_entry_children WHERE entry_id=$1",
+          [entryId],
+        );
+        if (lesson)
+          this.requireLevelMatch(
+            children,
+            [lesson.level],
+            new Set(tagged.map((t) => t.child_id)),
+          );
+      }
       await db.rows("DELETE FROM shortlist_entry_children WHERE entry_id=$1", [
         entryId,
       ]);
@@ -460,8 +512,7 @@ export class LessonShortlistControl {
         ),
       ),
     );
-    // Provider refresh can take seconds. Re-read publication/visibility afterwards,
-    // rather than treating the centre read before that request as still current.
+    // Re-read publication/visibility immediately before building current columns.
     const refreshed = new Map(
       await Promise.all(
         [...details.keys()].map(async (id) => {
@@ -488,8 +539,6 @@ export class LessonShortlistControl {
       ),
     );
     const columns = entries.map((e) => {
-      const detail = details.get(e.centreId)!;
-      // Revalidate current lesson after live detail refresh, which may span publication.
       const centre = refreshed.get(e.centreId)!;
       const session = centre.sessions.find((s) => s.session_id === e.sessionId);
       requireCondition(
@@ -510,16 +559,10 @@ export class LessonShortlistControl {
         centre,
         lesson,
         changed: lessonChanged(lesson, e.savedLesson),
-        rating: detail.snapshot?.rating ?? null,
-        ratingSource: detail.snapshot?.source ?? null,
-        ratingFetchedAt: detail.snapshot?.retrievedAt ?? null,
       };
     });
     const fees = columns
       .map((c) => c.lesson.fee)
-      .filter((n): n is number => n !== null);
-    const ratings = columns
-      .map((c) => c.rating)
       .filter((n): n is number => n !== null);
     const sameUnit =
       new Set(
@@ -539,11 +582,6 @@ export class LessonShortlistControl {
                 .filter((c) => c.lesson.fee === Math.min(...fees))
                 .map((c) => c.entryId)
             : [],
-        highestRating: ratings.length
-          ? columns
-              .filter((c) => c.rating === Math.max(...ratings))
-              .map((c) => c.entryId)
-          : [],
       },
     };
   }

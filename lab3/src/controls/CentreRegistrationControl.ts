@@ -10,7 +10,6 @@ import { AccountRepository } from "../repositories/AccountRepository.js";
 import { CentreRepository } from "../repositories/CentreRepository.js";
 import type { Database } from "../repositories/Database.js";
 import type { AccountControl } from "./AccountControl.js";
-import type { DiscoveryControl } from "./DiscoveryControl.js";
 import type { CentreLocationControl } from "./CentreLocationControl.js";
 
 interface Registration extends Row {
@@ -27,7 +26,7 @@ interface Registration extends Row {
 /** UC-10/16. Details-only submissions and identity approval, independent of lessons. */
 export class CentreRegistrationControl {
   /**
-   * Construct CentreRegistrationControl with accounts, db, discovery.
+   * Construct CentreRegistrationControl with accounts, db, and optional location.
    *
    * Retain injected collaborators so use-case orchestration can be tested independently
    * of HTTP and external providers. Construction performs no business write.
@@ -35,7 +34,6 @@ export class CentreRegistrationControl {
   constructor(
     private readonly accounts: AccountControl,
     private readonly db: Database,
-    private readonly discovery: DiscoveryControl,
     private readonly location?: CentreLocationControl,
   ) {}
 
@@ -80,15 +78,14 @@ export class CentreRegistrationControl {
   /**
    * Create or update a private centre draft without granting ownership.
    *
-   * Validate the partial draft, obtain optional live listing data before locking, then
-   * resolve/import/create the centre. Lock centre and draft and reject another
+   * Validate the partial draft, resolve its address through OneMap, then use the
+   * supplied local centre ID or create a new local centre. Lock centre and draft and reject another
    * owner/editor before upserting the private JSON snapshot.
    */
   async prepareDraft(
     actor: ActorContext,
     profile: unknown,
     centreId?: string,
-    placeId?: string,
   ) {
     this.accounts.authorise(actor.account, "TUITION_CENTRE");
     const input = centreDetailsDraftData.parse(profile);
@@ -96,13 +93,8 @@ export class CentreRegistrationControl {
       ? await this.location.resolve(input)
       : input;
     this.accounts.authorise(actor.account, "TUITION_CENTRE");
-    const snapshot = placeId
-      ? await this.discovery.loadPlaceDetails(placeId)
-      : null;
     return this.accounts.transaction(actor, "TUITION_CENTRE", async (db) => {
       let id = centreId;
-      if (!id && snapshot)
-        id = (await new CentreRepository(db).importPlace(snapshot)).centre_id;
       if (!id) {
         const [centre] = await db.rows<{ centre_id: string }>(
           "INSERT INTO tuition_centres(offering_source,levels_offered,subjects_offered) VALUES('CENTRE_MANAGED','{}','{}') RETURNING centre_id",
@@ -141,8 +133,8 @@ export class CentreRegistrationControl {
    * Turn the representative’s complete private draft into a submission.
    *
    * Lock centre and owned draft, validate identity only and distinguish new
-   * registration, claim or identity change. Record expected ownership; claims must
-   * retain the existing provider listing identifier.
+   * registration, claim or identity change. Record expected ownership; a claim is
+   * bound to its local centre ID and retains that record's existing identity.
    */
   async submitRegistration(
     actor: ActorContext,
@@ -178,13 +170,15 @@ export class CentreRegistrationControl {
         : centre.is_public
           ? "CLAIM"
           : "NEW_CENTRE";
+      // A claim targets this local centreId; keep any legacy Place ID stable as
+      // part of the existing identity-protection check without looking it up.
       requireCondition(
         type !== "CLAIM" ||
           !centre.place_id ||
           profile.placeId === centre.place_id,
         400,
         "CLAIM_PLACE_MISMATCH",
-        "A claim must retain the existing listing's provider place identifier",
+        "A claim must preserve the existing centre identity",
       );
       return this.createSnapshot(
         db,

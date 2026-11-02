@@ -1,7 +1,7 @@
 import { AdminAccountsLayout } from "./layouts/AdminAccountsLayout";
 import { WorkspaceLayout } from "./layouts/WorkspaceLayout";
 import { LessonCart } from "./components/LessonCart";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   Link,
   NavLink,
@@ -13,11 +13,11 @@ import {
 import { Compass, GraduationCap, LogOut } from "lucide-react";
 import { useAuth } from "./contexts/AuthContext";
 import { useChildren } from "./contexts/ChildContext";
+import { SearchProfileBar } from "./components/SearchProfileBar";
 import { RoleGate } from "./components/RoleGate";
 import { AuthContinuation } from "./components/AuthContinuation";
 import { useAuthNavigation } from "./contexts/AuthNavigationContext";
 import { Notice } from "./components/ui";
-import { label } from "./api";
 
 // Route-level loading keeps Leaflet and each form out of screens that do not use them.
 const BrowsePage = lazy(() =>
@@ -92,8 +92,13 @@ const MessagesPage = lazy(() =>
 );
 export function App() {
   const { pathname } = useLocation();
+  // Start each screen at the top rather than at the previous screen's scroll.
+  useEffect(() => {
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [pathname]);
   const { account, logout } = useAuth(),
-    { children, selected, select } = useChildren();
+    { selected } = useChildren();
   const [logoutError, setLogoutError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const navigate = useNavigate();
@@ -137,8 +142,8 @@ export function App() {
             </NavLink>
             {account?.role === "PARENT" && (
               <>
-                <NavLink to="/children">Children</NavLink>
-                <NavLink to="/preferences">Preferences</NavLink>
+                {/* Children and Preferences are reached from the child bar
+                    (dropdown and Edit preferences), not separate tabs. */}
                 <NavLink to="/results">Results</NavLink>
                 <NavLink to="/shortlist">Shortlist</NavLink>
               </>
@@ -181,28 +186,11 @@ export function App() {
       </header>
       {account?.role === "PARENT" &&
         selected &&
-        !/^\/(?:shortlist(?:\/compare)?|messages(?:\/.*)?)\/?$/.test(
+        // Children and Preferences manage the child themselves; the shortlist
+        // and messages are shared across children.
+        !/^\/(?:children|preferences|shortlist(?:\/compare)?|messages(?:\/.*)?)\/?$/.test(
           pathname,
-        ) && (
-          <div className="child-strip">
-            <div>
-              <span>Searching for</span>
-              <select
-                aria-label="Selected child"
-                value={selected.child_id}
-                onChange={(event) => select(event.target.value)}
-              >
-                {children.map((child) => (
-                  <option key={child.child_id} value={child.child_id}>
-                    {child.name} · {child.level}
-                  </option>
-                ))}
-              </select>
-              <span>{selected.subjects.map(label).join(" · ")}</span>
-              <Link to="/preferences">Change preferences →</Link>
-            </div>
-          </div>
-        )}
+        ) && <SearchProfileBar />}
       <main
         id="main-content"
         className={`main-container${pathname === "/" ? " explorer-container" : ""}`}
@@ -227,7 +215,6 @@ export function App() {
               />
             </Route>
             <Route path="/centres/:id" element={<DetailsPage />} />
-            <Route path="/places/:placeId" element={<DetailsPage />} />
             <Route
               path="/messages"
               element={

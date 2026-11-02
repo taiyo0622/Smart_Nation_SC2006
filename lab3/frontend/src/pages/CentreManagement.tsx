@@ -14,6 +14,7 @@ import {
   CentreOfferingsEditor,
   useCentreOfferingFlow,
 } from "../components/CentreOfferingsEditor";
+import { CentreProfileForm } from "../components/CentreProfileForm";
 import { label } from "../api";
 import { ArrowLeft, Plus, Pencil, Copy, ArrowUpRight } from "lucide-react";
 
@@ -46,6 +47,7 @@ export function CentreManagement() {
   const list = pathname === "/workspace/centres";
   const entry = pathname.endsWith("/lesson-entry");
   const importing = pathname.endsWith("/import");
+  const editingDetails = pathname.endsWith("/edit");
   const detailsUrl = `/workspace/centres/details?centre=${encodeURIComponent(state.centreId)}`;
   const target = (id: string) =>
     `/workspace/centres/details?centre=${encodeURIComponent(id)}`;
@@ -60,11 +62,11 @@ export function CentreManagement() {
         navigate(detailsUrl);
       } else open({ subject: "", level: "P1" });
     } else editorSeen.current = false;
-    if (!list && !entry && !importing && editor)
+    if (!list && !entry && !importing && !editingDetails && editor)
       navigate(
         `/workspace/centres/lesson-entry?centre=${encodeURIComponent(state.centreId)}`,
       );
-  }, [editor, list, entry, importing, state.centreId]);
+  }, [editor, list, entry, importing, editingDetails, state.centreId]);
 
   if (list)
     return (
@@ -170,6 +172,46 @@ export function CentreManagement() {
         </button>
       </section>
     );
+  if (editingDetails)
+    return (
+      <section className="panel centre-editor-panel centre-details-editor-panel">
+        <h2>Edit centre details · {centre.name}</h2>
+        <p>
+          Centre name and address are shown for reference. Changes to the
+          contact details below take effect as soon as you save.
+        </p>
+        {state.error && <p role="alert">{state.error}</p>}
+        <form
+          className="centre-form"
+          noValidate
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (await state.saveCentreDetails()) navigate(detailsUrl);
+          }}
+        >
+          <CentreProfileForm editMode />
+          <div className="button-row">
+            <button
+              type="submit"
+              className="primary"
+              disabled={state.busy}
+            >
+              Save changes
+            </button>
+            <button
+              type="button"
+              disabled={state.busy}
+              onClick={() => {
+                state.begin(centre.centre_id, true);
+                navigate(detailsUrl);
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </section>
+    );
   if (importing)
     return (
       <ImportProvider key={centre.centre_id}>
@@ -203,8 +245,10 @@ export function CentreManagement() {
           <button
             disabled={state.busy}
             onClick={() => {
-              state.begin(centre.centre_id);
-              navigate("/workspace/register/details");
+              state.begin(centre.centre_id, true);
+              navigate(
+                `/workspace/centres/edit?centre=${encodeURIComponent(centre.centre_id)}`,
+              );
             }}
           >
             <Pencil size={16} aria-hidden="true" />

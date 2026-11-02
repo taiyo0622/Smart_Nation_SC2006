@@ -4,7 +4,7 @@ Keep one current document per feature/topic. Edit it in place when decisions cha
 
 ## Feature guides
 
-[Centre details](CENTRE_DETAILS.md) owns T09 contact/provenance, independent loading/retry, external-map and action-guidance behaviour, approved 25 October 2026.
+[Centre details](CENTRE_DETAILS.md) owns local-centre details, approved-owner editing, description presentation, external Maps and action guidance. Its current local-only contract supersedes the earlier T09 provider-details design.
 
 Public map/list search: [Discovery](DISCOVERY.md), including radius, full-region scope, explicit Search this area, server-side clusters, compact marker summaries and database-only centre keywords. T08 is implemented locally; synthetic checks and human/live-provider acceptance limits are recorded there. Preferences and nationwide matching were accepted on 16 October 2026; T05/R01 implements departure-aware matching with OneMap planning estimates. Travel is declared in Search Preferences; lesson comparison displays historical travel snapshots and differing-origin warnings. There is no separate travel page; human acceptance remains open. Shortlist, including historical Found using tags, was accepted on the same date. The approved 18 October cycle replaces centre saves with [lesson saves](SHORTLIST.md) and [lesson comparison](LESSON_COMPARISON.md); the replacement is implemented and locally tested, with development migration applied; user acceptance pending. See [current preference contract](PREFERENCE_RANKING.md) and [next-cycle priorities](TASK_PRIORITIES.md).
 
@@ -58,7 +58,7 @@ SRS 10.3/10.10–10.12 set P2 acceptance targets: 10,000 published synthetic cen
 
 ## Centre details documentation review
 
-The SRS and T09-reconciled companions are revision 3.12: independent local/provider recovery, attributed optional ratings and five-lesson equal-height timetable pages. UC-04, the dictionary, boundary/control and initial-dialog notes, current technology decision notes and scoped CD0/CD2/dialog/architecture exports are aligned. The unchanged entity analysis remains 3.11; historical material stays original. **Human/model review remains open**, alongside D01–D03/V01–V04. This documentation cycle does not add live-provider, functional or performance acceptance.
+The SRS and T09-reconciled companions are revision 3.12 and record the earlier provider-details proposal and review. The current approved implementation scope retires Google Places details and ratings; this historical export wording is not the current runtime contract and coursework reconciliation remains open. The unchanged entity analysis remains 3.11; historical material stays original. **Human/model review remains open**, alongside D01–D03/V01–V04. This documentation cycle does not add live-provider, functional or performance acceptance.
 
 [Authentication navigation](AUTH_NAVIGATION.md) governs approved T10 safe return/setup/logout behaviour (25 October 2026); implementation, local verification and scoped UC-02/dialog Word/PDF follow-up are complete; human/model/live-provider reviews remain open.
 

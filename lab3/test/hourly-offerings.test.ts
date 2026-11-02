@@ -13,7 +13,6 @@ import { lowestHourlyRate, sessionOffering } from "../src/domain/pricing.js";
 import {
   centreFixture,
   contextFixture,
-  TestPlacesGateway,
   TestRoutingGateway,
 } from "./fixtures.js";
 import { Application } from "../src/Application.js";
@@ -82,7 +81,6 @@ const database: Database = {
 };
 const app = new Application({
   database,
-  places: new TestPlacesGateway(),
   routing: new TestRoutingGateway(),
 });
 describe("Subject-level hourly offerings", () => {
@@ -253,7 +251,6 @@ describe("Subject-level hourly offerings", () => {
     const result = await app.matching.evaluateCandidate(
       context,
       centre(),
-      null,
     );
     assert.equal(result.matches, true);
     assert.equal(result.session?.tutoring_type, "GROUP");
@@ -265,7 +262,6 @@ describe("Subject-level hourly offerings", () => {
     const legacyBudget = await app.matching.evaluateCandidate(
       context,
       centre(),
-      null,
     );
     assert.equal(legacyBudget.matches, false);
     assert.match(legacyBudget.failure!.message, /budget unit/);
@@ -277,7 +273,7 @@ describe("Subject-level hourly offerings", () => {
     const c = centre();
     c.sessions[0]!.start_time = "08:00";
     c.sessions[0]!.end_time = "09:00";
-    const result = await app.matching.evaluateCandidate(context, c, null);
+    const result = await app.matching.evaluateCandidate(context, c);
     assert.equal(result.matches, false);
     assert.equal(result.failure?.category, "OVER_BUDGET");
   });

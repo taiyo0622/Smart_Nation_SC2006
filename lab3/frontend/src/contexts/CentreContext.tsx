@@ -9,6 +9,7 @@ import {
 import {
   centreDetailsDraftData,
   centreDetailsData,
+  centreContactEditData,
   lessonDraftData,
   profileData,
   registrationData,
@@ -84,6 +85,7 @@ interface CentreState {
   begin(id?: string, published?: boolean): void;
   cancel(): void;
   save(submit?: boolean, publish?: boolean): Promise<boolean | void>;
+  saveCentreDetails(): Promise<boolean>;
   openReview(id: string): Promise<void>;
   closeReview(): void;
   decide(decision: "APPROVED" | "DENIED"): Promise<void>;
@@ -728,6 +730,55 @@ function CentreStateProvider({ children }: CentreProviderProps) {
     }
   }
 
+  /** Save approved-owner details independently from registration and lesson publish. */
+  async function saveCentreDetails(): Promise<boolean> {
+    if (action.current || !canManageLessons || !centreId) return false;
+    const parsed = centreContactEditData.safeParse({
+      contactEmail: draft.contactEmail,
+      phoneNumber: draft.phoneNumber,
+      ...(draft.description !== undefined
+        ? { description: draft.description }
+        : {}),
+      ...(draft.openingHours !== undefined
+        ? { openingHours: draft.openingHours }
+        : {}),
+    });
+    const issues = parsed.success ? [] : parsed.error.issues;
+    setFields(
+      Object.fromEntries(
+        issues.map((issue) => [issue.path.join("."), issue.message]),
+      ),
+    );
+    if (!parsed.success) {
+      setError("Correct the highlighted fields before saving.");
+      return false;
+    }
+    action.current = true;
+    setBusy(true);
+    const current = epoch.current;
+    try {
+      await api.request<TuitionCentre>(
+        `/workspace/${centreId}/details`,
+        { method: "PUT", body: JSON.stringify(parsed.data) },
+        true,
+      );
+      if (current !== epoch.current) return false;
+      setError("");
+      setFields({});
+      setNotification("Centre details updated.");
+      await reload();
+      return true;
+    } catch (value) {
+      if (current === epoch.current) failure(value);
+      return false;
+    } finally {
+      if (current === epoch.current) {
+        action.current = false;
+        setBusy(false);
+      }
+    }
+  }
+
   /** Import published values only, after refreshing the authenticated workspace.
    * This replaces the entire editable lesson buffer, never identity or live data.
    * The ordinary save/publish endpoints independently recheck destination authority.
@@ -971,6 +1022,7 @@ function CentreStateProvider({ children }: CentreProviderProps) {
         begin,
         cancel,
         save,
+        saveCentreDetails,
         claim,
         openReview,
         closeReview,

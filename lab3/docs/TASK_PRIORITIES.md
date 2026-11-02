@@ -26,7 +26,7 @@ Completed locally: T01 preference/ranking correctness, T02 matching presentation
 | 6 / T06    | P1       | Build Parent/centre messaging                        | Implemented and locally/native-tested; human acceptance pending                         | Existing auth, ownership and approval rules; can move earlier than T04/T05 if agreed                 |
 | 7 / T07    | P1       | Build administrator account management               | Implemented; local/native verification passed                                           | Invitation delivery/configuration and human acceptance remain open; coursework reconciled at revision 3.10 |
 | 8 / T08    | P2       | Complete discovery interactions                      | Implemented locally: device-only radius centre, viewport clusters, marker summaries and keyword     | Human/live-provider acceptance remains open; see Discovery                                            |
-| 9 / T09    | P2       | Complete centre details                              | Implemented locally: contact/provenance, external map and independent provider retry                 | Human/live-provider acceptance remains open; see Centre details                                                    |
+| 9 / T09    | P2       | Complete centre details                              | Implemented locally: local contact/description, external map and approved-owner editing; Places/reviews retired                 | Human/model/export review remains open; see Centre details                                                    |
 | 10 / T10   | P2       | Resume protected actions after login                 | Implemented locally; human/live-provider acceptance open                        | Reuse existing auth/context cleanup                                                                  |
 | 11 / T11   | P2       | Unify validation, cancellation and time display      | Implemented locally: child/preference validation and Cancel, shared AM/PM display | Coordinate shared API error contract across affected screens                                         |
 
@@ -48,7 +48,7 @@ Status: **implemented, locally tested and accepted by Shawn on 16 October 2026; 
 
 References: audit G03; UC-07/07a/07b/14; SRS 7.7–7.9, 7.13–7.15, 7.17, 19.6.
 
-- Current presentation refinement: show matching centres only, essential lesson/fee/region/rating information, one ETA and rounded route duration with an explicit Google Maps link. Rejected groups and buffer/limit diagnostics remain API-only; saved constraints are expandable.
+- Current presentation refinement: show matching centres only, essential lesson/fee/region information, one ETA and rounded route duration with an explicit Google Maps link. Ratings/reviews are retired. Rejected groups and buffer/limit diagnostics remain API-only; saved constraints are expandable.
 - Render server-supplied explanations/no-match guidance and purposeful missing-preference actions. Distinguish unavailable values from zero or success; do not recreate matching logic in the frontend.
 - Accept when users can explain a verdict from the displayed lesson/preferences and unavailable/empty/error states are covered by tests.
 
@@ -99,18 +99,18 @@ Implemented locally on 24 October 2026: [radius, whole-region scope, explicit ma
 References: audit G04/G05; UC-03; SRS 3.6, 3.8, 3.11.
 
 - Approved journey: pan then Search this area; zoom changes map detail only. Retain the applied point/results until activation; whole-region mode stays whole-region.
-- Marker summaries show name, available rating and straight-line distance; View centre navigates. Optional keyword uses existing local name/address matching separately from address lookup. Provider-owned state and stale-response guards are retained.
+- Marker summaries show name and straight-line distance; View centre navigates. Optional keyword uses existing local name/address matching separately from address lookup. DiscoveryProvider-owned state and stale-response guards are retained.
 - Local evidence: 176 backend / 275 frontend tests, type checks/full builds and synthetic browser checks at 320/375/414/768px. The subsequent approved server-clustering refinement removes the map cap, adds all-eligible counts and paged group expansion, and makes centre keywords database-only. Earlier T08 exports were reconciled; clustering/map-only Word/PDF/diagram wording and SRS NFR targets are now reconciled at revision 3.11; load acceptance remains open. Human/live-provider acceptance remains open. No database/schema/migration change.
 
-### T09 — Details completeness
+### T09 — Details completeness (current scope supersedes original provider proposal)
 
-Status: implemented and locally verified on 25 October 2026; [Centre details](CENTRE_DETAILS.md) governs the Hallmark UI and evidence. 183 backend tests from the T09 cycle and 290 frontend tests from the pagination refinement, with their recorded type/build and scoped synthetic responsive/recovery checks. This documentation cycle reruns no functional acceptance. Live-provider/human acceptance remains open. Existing lesson/cart/messaging actions are retained; provider retry and local display are independent. T10/T11 remain separate.
+Status: local centre details, description display and approved-owner editing are current; Google Places-fed details and ratings/reviews are retired under the 1 November 2026 approval. The 183 backend / 287 frontend T09 checks are historical evidence for the earlier independent-provider implementation and do not verify the retired behavior. Current verification is recorded in WORKFLOW.md. Human/model/export review remains open.
 
 References: audit G06; UC-04; SRS centre-information requirements 4.1–4.13 (section 4.4). Five-lesson pagination and equal-height complete rows are implemented. T09 Word/PDF and scoped diagram reconciliation is revision 3.12; human/model review, D01–D03 and V01–V04 remain open.
 
-- Render available phone, hours, review count, source/timestamps/attribution and external-map action. Add targeted live-details retry without losing local information.
-- Connect shortlist/message/travel actions as their workflows become available, with sign-in guidance and approval restrictions where relevant.
-- Accept when missing/provider-failed data is explicit and recoverable. This is not permission for Google verification or review-text import.
+- Preserve local phone, hours, description and external Google Maps URL; centre claims remain keyed by local centre ID and admin-reviewed.
+- Do not restore Places detail fetch/retry, provider-only listing UI, ratings/reviews or Place-ID draft/import flows. Keep OneMap location and travel features.
+- Existing lesson/cart/messaging actions retain their sign-in guidance and approval restrictions.
 
 ### T10 — Authentication navigation
 
@@ -131,7 +131,7 @@ Shawn additionally approved hourly-only centre pricing writes: new lesson buffer
 
 ## Early integration decision — R01
 
-R01 resolved for the approved prototype policy on 20 October 2026: OneMap supplies planned transit and generic road/walking estimates, with departure readiness and separate arrival/deadline checks. Its unsupported arrive-by query is never relied on. All four modes returned usable values through the new adapter for one public point pair; that is sampled provider evidence, not full network coverage or live traffic/vehicle-arrival verification. The legacy Google adapter remains in source, outside default runtime. See [capability evidence and current contract](API.md#departure-aware-travel-contract-t05).
+R01 resolved for the approved prototype policy on 20 October 2026: OneMap supplies planned transit and generic road/walking estimates, with departure readiness and separate arrival/deadline checks. Its unsupported arrive-by query is never relied on. All four modes returned usable values through the new adapter for one public point pair; that is sampled provider evidence, not full network coverage or live traffic/vehicle-arrival verification. The legacy Google adapter was removed on 1 November 2026; OneMap remains the active routing gateway. See [capability evidence and current contract](API.md#departure-aware-travel-contract-t05).
 
 ## Documentation and submission lane
 
@@ -139,9 +139,9 @@ These are open deliverables, not frontend features. Review them early against th
 
 | ID  | Remaining work                                                                               | Completion evidence                                                                                                                                                                                                                                                                                                                      |
 | --- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D01 | Reconcile graphical use-case/design-class/dialog models and system architecture              | Current drawings show actual routes, composition root, boundaries, controls, repository/gateway interfaces, operations and collaborations. Unimplemented paths are labelled. Decide whether record/repository entities satisfy the expected design before any entity-class refactor. Copied historical figures alone do not fulfil this. |
+| D01 | Reconcile graphical use-case/design-class/dialog models and system architecture              | Current drawings show actual routes, composition root, boundaries, controls, repository/gateway interfaces, operations and collaborations. Unimplemented paths are labelled. For UC-11, check the approved-owner details editor against the relevant use-case, screen/dialog and design artifacts; update only stale artifacts. Decide whether record/repository entities satisfy the expected design before any entity-class refactor. Copied historical figures alone do not fulfil this. |
 | D02 | Fresh Lab 3 AI prompting/comparison/critical evaluation and separate empty/TODO skeleton ZIP | Genuine new exercise, required PDF and identifiable skeleton artifact. Preserve historical prompts/responses; do not fabricate an exchange or treat copied technology reports as this deliverable.                                                                                                                                       |
-| D03 | Extend requirements → design → code → acceptance-test traceability                           | Include frontend workflows and approved revisions; distinguish implemented, automated-tested, browser-checked and provider-verified. Update affected documents before each code cycle, then record verification afterward.                                                                                                               |
+| D03 | Extend requirements → design → code → acceptance-test traceability                           | Include frontend workflows and approved revisions; distinguish implemented, automated-tested, browser-checked and provider-verified. For UC-11, trace the four immediately editable contact fields, read-only identity/location fields and registration-review path through requirements, design, implementation and acceptance evidence. Update affected documents before each code cycle, then record verification afterward. |
 
 Sequence diagrams are optional under the supplied manual. Local document existence does not establish GitHub upload/submission; check that separately when requested, without automatically pushing.
 

@@ -6,23 +6,22 @@ export {
   days,
   modes,
   priorities,
+  primarySubjects,
+  isPrimaryLevel,
+  subjectsForLevel,
+  primarySubjectMessage,
 } from "../../src/domain/types";
 export type {
   Account,
   ChildProfile,
   Preferences,
   TuitionCentre,
-  PlacesSnapshot,
   Region,
   Mode,
   Priority,
   Coordinate,
 } from "../../src/domain/types";
-import type {
-  Coordinate,
-  TuitionCentre,
-  PlacesSnapshot,
-} from "../../src/domain/types";
+import type { Coordinate, TuitionCentre } from "../../src/domain/types";
 export interface MapAddress extends Coordinate {
   address: string;
   postalCode: string | null;
@@ -34,7 +33,6 @@ export interface RegionResult {
 }
 export interface CentreResult {
   centre: TuitionCentre;
-  snapshot: PlacesSnapshot | null;
   distanceKm: number;
 }
 export interface DiscoveryResult {
@@ -50,20 +48,15 @@ export interface DiscoveryResult {
   region?: string | null;
   truncated?: boolean;
   centres: CentreResult[];
-  livePlaces: PlacesSnapshot[];
-  providerState: string;
   regionProviderState: string;
   empty: boolean;
 }
 export interface CentreDetails {
   centre: TuitionCentre;
-  snapshot: PlacesSnapshot | null;
   approvalLabel: string;
-  providerState: string;
   mapUrl: string;
   regionSource?: "PUBLISHED" | "RESOLVED";
 }
-export type { CentreProviderDetails } from "../../src/domain/types";
 export interface SearchFilters {
   location: string;
   keyword: string;

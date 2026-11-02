@@ -6,10 +6,8 @@ import { CentreRepository } from "./repositories/CentreRepository.js";
 import { PostgresDatabase, type Database } from "./repositories/Database.js";
 import type {
   IdentityGateway,
-  PlacesGateway,
   RoutingGateway,
 } from "./gateways/ports.js";
-import { GooglePlacesGateway } from "./gateways/GooglePlacesGateway.js";
 import { OneMapRoutingGateway } from "./gateways/OneMapRoutingGateway.js";
 import { OidcIdentityGateway } from "./gateways/OidcIdentityGateway.js";
 import { createIdentityGateway } from "./gateways/createIdentityGateway.js";
@@ -41,7 +39,6 @@ import { publicAuthConfig } from "./config/publicConfig.js";
 export interface ApplicationDependencies {
   database?: Database;
   identity?: IdentityGateway;
-  places?: PlacesGateway;
   routing?: RoutingGateway;
   maps?: MapsGateway;
 }
@@ -65,7 +62,7 @@ export class Application {
    * Compose shared dependencies for the boundary/control/entity architecture.
    *
    * Use injected test adapters when supplied; otherwise create PostgreSQL and
-   * configured provider gateways. Share account authorization across controls and build
+   * configured OneMap gateways. Share account authorization across controls and build
    * role-specific aggregate collaborators without starting an HTTP listener.
    */
   constructor(dependencies: ApplicationDependencies = {}) {
@@ -83,9 +80,6 @@ export class Application {
     const identity = dependencies.identity ?? createIdentityGateway();
     this.identity = identity;
     this.oidc = identity instanceof OidcIdentityGateway ? identity : undefined;
-    const places =
-      dependencies.places ??
-      new GooglePlacesGateway(process.env.GOOGLE_MAPS_API_KEY ?? "");
     const routing =
       dependencies.routing ??
       new OneMapRoutingGateway(
@@ -103,11 +97,7 @@ export class Application {
     );
     this.children = new ChildProfileControl(this.accounts, parents);
     this.preferences = new PreferenceControl(this.accounts, parents);
-    this.discovery = new DiscoveryControl(
-      centres,
-      places,
-      dependencies.maps ?? (dependencies.places ? undefined : this.maps),
-    );
+    this.discovery = new DiscoveryControl(centres, this.maps);
     this.travel = new TravelControl(routing);
     this.matching = new MatchingControl(
       this.preferences,
@@ -132,10 +122,7 @@ export class Application {
     this.registrations = new CentreRegistrationControl(
       this.accounts,
       database,
-      this.discovery,
-      dependencies.maps || !dependencies.places
-        ? new CentreLocationControl(this.maps)
-        : undefined,
+      new CentreLocationControl(this.maps),
     );
     this.profiles = new CentreProfileControl(this.accounts, this.registrations);
     this.conversations = new ConversationControl(this.accounts, database);

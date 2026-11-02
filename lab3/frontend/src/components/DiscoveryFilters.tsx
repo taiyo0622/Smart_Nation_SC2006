@@ -10,7 +10,7 @@ import {
 import { useAuth } from "../contexts/AuthContext";
 import { useDiscovery } from "../contexts/DiscoveryContext";
 import { label } from "../api";
-import { levels, regions, subjects } from "../types";
+import { levels, regions, subjects, subjectsForLevel } from "../types";
 
 /**
  * Non-modal, on-demand filters. Shared filter drafts stay in
@@ -103,9 +103,18 @@ export function DiscoveryFilters() {
                 Academic level
                 <select
                   value={filters.level}
-                  onChange={(event) =>
-                    setFilters({ ...filters, level: event.target.value })
-                  }
+                  onChange={(event) => {
+                    const level = event.target.value;
+                    const subject =
+                      level &&
+                      filters.subject &&
+                      !(subjectsForLevel(level) as readonly string[]).includes(
+                        filters.subject,
+                      )
+                        ? ""
+                        : filters.subject;
+                    setFilters({ ...filters, level, subject });
+                  }}
                 >
                   <option value="">All levels</option>
                   {levels.map((value) => (
@@ -122,7 +131,10 @@ export function DiscoveryFilters() {
                   }
                 >
                   <option value="">All subjects</option>
-                  {subjects.map((value) => (
+                  {(filters.level
+                    ? subjectsForLevel(filters.level)
+                    : subjects
+                  ).map((value) => (
                     <option value={value} key={value}>
                       {label(value)}
                     </option>

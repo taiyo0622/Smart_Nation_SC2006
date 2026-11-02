@@ -1,10 +1,13 @@
 import { requireCondition } from "../domain/errors.js";
 import type {
-  PlacesSnapshot,
   TuitionCentre,
   Session,
 } from "../domain/types.js";
-import type { CentreIdentityData, ProfileData } from "../domain/validation.js";
+import type {
+  CentreIdentityData,
+  CentreContactEditData,
+  ProfileData,
+} from "../domain/validation.js";
 import type { Database } from "./Database.js";
 
 /** Explicit public projection prevents accidental disclosure of evidence or private drafts. */
@@ -75,44 +78,6 @@ export class CentreRepository {
       "CENTRE_NOT_FOUND",
       "Centre not found",
     );
-  }
-
-  /**
-   * Persist a stable reference after an explicit save or claim action.
-   *
-   * Require essential listing/location fields and deduplicate by provider ID. Store no
-   * rating, reviews or invented academic data; return the resulting public centre
-   * projection.
-   */
-  async importPlace(snapshot: PlacesSnapshot): Promise<TuitionCentre> {
-    requireCondition(
-      snapshot.placeId &&
-        snapshot.name &&
-        snapshot.address &&
-        snapshot.coordinate &&
-        snapshot.postalCode &&
-        /^\d{6}$/.test(snapshot.postalCode),
-      409,
-      "PLACE_INCOMPLETE",
-      "This listing lacks the location fields needed for a saved reference",
-    );
-    const [existing] = await this.db.rows<{ centre_id: string }>(
-      "SELECT centre_id FROM tuition_centres WHERE place_id=$1",
-      [snapshot.placeId],
-    );
-    if (existing) return this.byId(existing.centre_id);
-    const [centre] = await this.db.rows<{ centre_id: string }>(
-      "INSERT INTO tuition_centres(place_id,name,address,postal_code,latitude,longitude,levels_offered,subjects_offered,offering_source,is_public,published_at) VALUES($1,$2,$3,$4,$5,$6,'{}','{}','CURATED',true,now()) ON CONFLICT(place_id) DO UPDATE SET place_id=EXCLUDED.place_id RETURNING centre_id",
-      [
-        snapshot.placeId,
-        snapshot.name,
-        snapshot.address,
-        snapshot.postalCode,
-        snapshot.coordinate.latitude,
-        snapshot.coordinate.longitude,
-      ],
-    );
-    return this.byId(centre!.centre_id);
   }
 
   /**
@@ -268,6 +233,24 @@ export class CentreRepository {
         identity.region,
         owner,
         registrationId,
+      ],
+    );
+  }
+
+  /** Update contact details only; preserve identity, location, lessons and visibility.
+   * The caller holds the centre row lock. */
+  async updateOwnerDetails(
+    id: string,
+    profile: CentreContactEditData,
+  ): Promise<void> {
+    await this.db.rows(
+      `UPDATE tuition_centres SET contact_email=$2,phone_number=$3,description=$4,opening_hours=$5,updated_at=now() WHERE centre_id=$1`,
+      [
+        id,
+        profile.contactEmail,
+        profile.phoneNumber,
+        profile.description ?? null,
+        JSON.stringify(profile.openingHours ?? null),
       ],
     );
   }

@@ -18,7 +18,6 @@ import { publicAuthConfig } from "../src/config/publicConfig.js";
 import {
   centreFixture,
   contextFixture,
-  TestPlacesGateway,
   TestRoutingGateway,
 } from "./fixtures.js";
 import type { Database } from "../src/repositories/Database.js";
@@ -184,7 +183,6 @@ describe("Boundary-derived matching", () => {
   it("uses the official region rather than a manually supplied centre label", async () => {
     const app = new Application({
       database,
-      places: new TestPlacesGateway(),
       routing: new TestRoutingGateway(),
       maps,
     });
@@ -193,7 +191,6 @@ describe("Boundary-derived matching", () => {
     const result = await app.matching.evaluateCandidate(
       context,
       centreFixture({ region: "WEST" }),
-      null,
     );
     assert.equal(result.centre.region, "NORTH_EAST");
     assert.equal(result.matches, true);
@@ -201,7 +198,6 @@ describe("Boundary-derived matching", () => {
   it("does not trust the stored label when boundary lookup is unavailable", async () => {
     const app = new Application({
       database,
-      places: new TestPlacesGateway(),
       routing: new TestRoutingGateway(),
       maps: {
         ...maps,
@@ -213,14 +209,13 @@ describe("Boundary-derived matching", () => {
     const result = await app.matching.evaluateCandidate(
       contextFixture(),
       centreFixture({ region: "CENTRAL" }),
-      null,
     );
     assert.equal(result.matches, false);
     assert.equal(result.centre.region, null);
     assert.match(result.failure?.message ?? "", /region is unavailable/);
   });
   it("validates proxy input and returns names/regions without geometry", async () => {
-    const app = createApp({ database, places: new TestPlacesGateway(), maps });
+    const app = createApp({ database, maps });
     const server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

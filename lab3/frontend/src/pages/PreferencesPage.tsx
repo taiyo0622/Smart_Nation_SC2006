@@ -1,17 +1,62 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TimeInput } from "../components/TimeInput";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, X, Search, LocateFixed } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  CircleAlert,
+  LocateFixed,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
 import { useChildren } from "../contexts/ChildContext";
+import { ChildSwitcher } from "../components/SearchProfileBar";
 import {
   usePreferences,
   type PreferenceDraft,
 } from "../contexts/PreferenceContext";
-import { regions, days, priorities } from "../types";
+import { regions, days, priorities, type Priority } from "../types";
 import { label } from "../api";
 import { EmptyState, Notice, PageHeading } from "../components/ui";
+import { preferenceData } from "../../../src/domain/validation";
 import "../styles.preferences.css";
 
 const searchModes = ["PUBLIC_TRANSPORT", "CAR", "WALKING"] as const;
+/** Only supported priorities are offered; legacy RATING values are discarded. */
+const sortOptions = priorities.filter(
+  (priority): priority is Priority => (priority as string) !== "RATING",
+);
+const sortCopy: Record<(typeof sortOptions)[number], [string, string]> = {
+  MONTHLY_FEE: ["Fee", "Cheapest lessons first"],
+  TRAVEL_TIME: ["Travel time", "Shortest journey first"],
+};
+const ordinal = (n: number) => ["1st", "2nd", "3rd"][n] ?? `${n + 1}th`;
+
+type Slot = PreferenceDraft["availabilitySlots"][number];
+type Day = Slot["day"];
+interface NewFreeTime {
+  days: Day[];
+  startTime: string;
+  endTime: string;
+}
+const newFreeTime = (): NewFreeTime => ({
+  days: [],
+  startTime: "15:00",
+  endTime: "19:00",
+});
+const isFullDay = (slot: { startTime: string; endTime: string }) =>
+  slot.startTime === "00:00" && slot.endTime === "23:59";
+/** Seven full-day windows (saved by an earlier version of this page) also mean any day. */
+function isAnyDay(slots: Slot[]) {
+  return (
+    slots.length === days.length &&
+    days.every((day) =>
+      slots.some((slot) => slot.day === day && isFullDay(slot)),
+    )
+  );
+}
+
 function FieldError({ path }: { path: string }) {
   const { fieldErrors } = usePreferences();
   return fieldErrors[path] ? (
@@ -21,8 +66,48 @@ function FieldError({ path }: { path: string }) {
   ) : null;
 }
 
+/** One numbered step with a plain Required/Optional tag and its current state. */
+function Step({
+  id,
+  number,
+  title,
+  required = false,
+  state,
+  action,
+  children,
+}: {
+  id: string;
+  number: number;
+  title: string;
+  required?: boolean;
+  state?: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="preference-section" aria-labelledby={`${id}-title`}>
+      <header>
+        <div className="preference-step-title">
+          <span className="preference-step-number" aria-hidden="true">
+            {number}
+          </span>
+          <div>
+            <h2 id={`${id}-title`}>{title}</h2>
+            <span className={`preference-tag ${required ? "required" : ""}`}>
+              {required ? "Required" : "Optional"}
+              {state && <> · {state}</>}
+            </span>
+          </div>
+        </div>
+        {action}
+      </header>
+      {children}
+    </section>
+  );
+}
+
 /** Hallmark · modern-minimal · workbench · existing app palette and typography.
- * Pre-emit critique: Philosophy 4 · Hierarchy 4 · Execution 4 · Specificity 5 · Restraint 5 · Variety 4.
+ * Numbered steps; departure times are worked out by the server, never entered.
  * Shared drafts, requests and persistence remain owned by PreferenceContext.
  */
 export function PreferencesPage() {
@@ -30,6 +115,28 @@ export function PreferencesPage() {
     preferences = usePreferences(),
     navigate = useNavigate();
   const { draft, setDraft, busy } = preferences;
+  const formRef = useRef<HTMLFormElement>(null);
+  const [jumpRequest, setJumpRequest] = useState(0);
+  // "Specific days" with nothing added yet saves the same as "any day", so the
+  // choice is remembered here until days are added.
+  const [wantsSpecific, setWantsSpecific] = useState(false);
+  const [adding, setAdding] = useState<NewFreeTime | null>(null);
+  useEffect(() => {
+    setWantsSpecific(false);
+    setAdding(null);
+  }, [selected?.child_id]);
+  // After a blocked save, bring the first field needing an edit into view and focus it.
+  useEffect(() => {
+    if (!jumpRequest) return;
+    const form = formRef.current;
+    const target =
+      form?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+      form?.querySelector<HTMLElement>(".field-error");
+    if (!target) return;
+    target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    if (target.matches("input, select, button"))
+      target.focus({ preventScroll: true });
+  }, [jumpRequest]);
   const errorProps = (path: string) => ({
     "aria-invalid": !!preferences.fieldErrors[path],
     "aria-describedby": preferences.fieldErrors[path]
@@ -46,14 +153,6 @@ export function PreferencesPage() {
         i === index ? { ...slot, ...patch } : slot,
       ),
     });
-  const addSlot = () =>
-    setDraft({
-      ...draft,
-      availabilitySlots: [
-        ...draft.availabilitySlots,
-        { day: "TUESDAY", startTime: "16:00", endTime: "18:00" },
-      ],
-    });
   if (!selected)
     return (
       <EmptyState title="Choose a child first">
@@ -62,12 +161,62 @@ export function PreferencesPage() {
       </EmptyState>
     );
   const allRegions = draft.preferredRegions.length === regions.length;
+  const ranking = (draft.rankingPriorities ?? []).filter(
+    (priority): priority is (typeof sortOptions)[number] =>
+      (priority as string) !== "RATING",
+  );
+  const setRanking = (next: (typeof sortOptions)[number][]) =>
+    setDraft({ ...draft, rankingPriorities: next });
+  const move = (index: number, by: -1 | 1) => {
+    const next = [...ranking];
+    [next[index], next[index + by]] = [next[index + by]!, next[index]!];
+    setRanking(next);
+  };
+  // Live check so the save bar can say Save is blocked before anyone clicks it.
+  const parsed = preferenceData.safeParse(draft);
+  const blockers =
+    (parsed.success ? 0 : parsed.error.issues.length) +
+    (selected.subjects.includes(draft.subject) ? 0 : 1);
+  const blocked = blockers > 0;
+  const slots = draft.availabilitySlots;
+  const anyDay = !wantsSpecific && (!slots.length || isAnyDay(slots));
+  const chooseAny = () => {
+    setWantsSpecific(false);
+    setAdding(null);
+    if (slots.length) setDraft({ ...draft, availabilitySlots: [] });
+  };
+  const chooseSpecific = () => {
+    setWantsSpecific(true);
+    if (anyDay && slots.length) setDraft({ ...draft, availabilitySlots: [] });
+    setAdding((current) => current ?? newFreeTime());
+  };
+  const addFreeTime = () => {
+    if (!adding?.days.length) return;
+    setDraft({
+      ...draft,
+      availabilitySlots: [
+        ...slots,
+        ...days
+          .filter((day) => adding.days.includes(day))
+          .map((day) => ({
+            day,
+            startTime: adding.startTime,
+            endTime: adding.endTime,
+          })),
+      ],
+    });
+    setAdding(null);
+    setWantsSpecific(true);
+  };
+  const addingValid = !!adding && adding.endTime > adding.startTime;
+
   return (
     <div className="preferences-workbench">
       <PageHeading
-        eyebrow={`For ${selected.name} · ${selected.level}`}
+        eyebrow="Used for Results and saved journeys"
         title="Search preferences"
-        description="Start with a subject. Add only the filters that matter to you."
+        description="Pick a subject, then narrow down only what matters. Anything you skip includes every option."
+        action={<ChildSwitcher label="Editing for" />}
       />
       {preferences.error && (
         <Notice kind="error">
@@ -81,6 +230,7 @@ export function PreferencesPage() {
       )}
       {preferences.message && <Notice>{preferences.message}</Notice>}
       <form
+        ref={formRef}
         onSubmit={(event) => {
           event.preventDefault();
           const find =
@@ -89,6 +239,7 @@ export function PreferencesPage() {
             ) === "find";
           void preferences.save().then((saved) => {
             if (saved && find) navigate("/results");
+            else if (!saved) setJumpRequest((n) => n + 1);
           });
         }}
       >
@@ -99,19 +250,7 @@ export function PreferencesPage() {
         >
           <div className="preference-workspace">
             <div className="preference-sections">
-              <section
-                className="preference-section"
-                aria-labelledby="learning-title"
-              >
-                <header>
-                  <div>
-                    <span className="preference-kicker">
-                      Your starting point
-                    </span>
-                    <h2 id="learning-title">What are you looking for?</h2>
-                  </div>
-                  <span className="preference-status">Required</span>
-                </header>
+              <Step id="learning" number={1} title="Subject" required>
                 <label>
                   Subject from {selected.name}'s profile
                   <select
@@ -136,17 +275,14 @@ export function PreferencesPage() {
                   Lessons use {selected.name}'s academic year, {selected.level}.
                   These search settings do not change their profile.
                 </p>
-              </section>
+              </Step>
 
-              <section
-                className="preference-section"
-                aria-labelledby="budget-title"
-              >
-                <header>
-                  <div>
-                    <span className="preference-kicker">Optional filter</span>
-                    <h2 id="budget-title">Lesson budget</h2>
-                  </div>
+              <Step
+                id="budget"
+                number={2}
+                title="Budget"
+                state={draft.budget === null ? "Any fee" : "Limit set"}
+                action={
                   <label className="preference-enable">
                     <input
                       type="checkbox"
@@ -164,7 +300,8 @@ export function PreferencesPage() {
                     />
                     Set a limit
                   </label>
-                </header>
+                }
+              >
                 {draft.budget === null ? (
                   <p className="preference-unrestricted">
                     Any fee <span>Include lessons regardless of price.</span>
@@ -218,17 +355,15 @@ export function PreferencesPage() {
                     </div>
                   </div>
                 )}
-              </section>
+              </Step>
 
-              <section
-                className="preference-section"
-                aria-labelledby="regions-title"
-              >
-                <header>
-                  <div>
-                    <span className="preference-kicker">Optional filter</span>
-                    <h2 id="regions-title">Where would you consider?</h2>
-                  </div>
+              <Step
+                id="regions"
+                number={3}
+                title="Regions"
+                required
+                state={allRegions ? "All Singapore" : "Narrowed"}
+                action={
                   <button
                     type="button"
                     disabled={allRegions}
@@ -238,10 +373,11 @@ export function PreferencesPage() {
                   >
                     All Singapore
                   </button>
-                </header>
+                }
+              >
                 <p className="fine-print">
-                  Keep all regions selected for a nationwide search, or narrow
-                  your choices.
+                  Keep all regions selected for a nationwide search, or untick
+                  the ones you would not consider.
                 </p>
                 <fieldset {...errorProps("preferredRegions")}>
                   <legend className="sr-only">
@@ -273,189 +409,315 @@ export function PreferencesPage() {
                   </div>
                   <FieldError path="preferredRegions" />
                 </fieldset>
-              </section>
+              </Step>
 
-              <section
-                className="preference-section"
-                aria-labelledby="schedule-title"
+              <Step
+                id="schedule"
+                number={4}
+                required
+                title={`When is ${selected.name} free?`}
+                state={
+                  anyDay
+                    ? "Any day"
+                    : slots.length
+                      ? `${slots.length} free ${slots.length === 1 ? "time" : "times"}`
+                      : "No days added yet"
+                }
               >
-                <header>
-                  <div>
-                    <span className="preference-kicker">
-                      Optional filter · Singapore time
-                    </span>
-                    <h2 id="schedule-title">Weekly schedule</h2>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={draft.availabilitySlots.length >= 50}
-                    onClick={addSlot}
-                  >
-                    <Plus size={16} />
-                    Add time slot
-                  </button>
-                </header>
-                {!draft.availabilitySlots.length && (
-                  <p className="preference-unrestricted">
-                    Any weekly time{" "}
-                    <span>Include lessons on any day and time.</span>
-                  </p>
-                )}
-                <fieldset {...errorProps("availabilitySlots")}>
+                <fieldset className="preference-mode">
                   <legend className="sr-only">
-                    Acceptable weekly times · Singapore time
+                    When is {selected.name} free
                   </legend>
-                  {draft.availabilitySlots.map((slot, index) => (
-                    <div className="preference-window" key={index}>
-                      <div className="preference-window-heading">
-                        <strong>Weekly time {index + 1}</strong>
-                        <button
-                          type="button"
-                          aria-label={`Remove time slot ${index + 1}`}
-                          onClick={() =>
-                            setDraft({
-                              ...draft,
-                              availabilitySlots: draft.availabilitySlots.filter(
-                                (_, i) => i !== index,
-                              ),
-                            })
-                          }
-                        >
-                          <X size={16} />
-                          <span>Remove</span>
-                        </button>
-                      </div>
-                      <FieldError path={`availabilitySlots.${index}`} />
-                      <div className="preference-time-fields">
-                        <div>
-                          <label>
-                            Day
-                            <select
-                              value={slot.day}
-                              {...errorProps(`availabilitySlots.${index}.day`)}
-                              onChange={(e) =>
-                                changeSlot(index, {
-                                  day: e.target.value as typeof slot.day,
-                                })
-                              }
-                            >
-                              {days.map((day) => (
-                                <option key={day} value={day}>
-                                  {label(day)}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <FieldError path={`availabilitySlots.${index}.day`} />
-                        </div>
-                        <div>
-                          <label>
-                            Start
-                            <TimeInput
-                              aria-label="Start"
-                              required
-                              value={slot.startTime}
-                              {...errorProps(
-                                `availabilitySlots.${index}.startTime`,
-                              )}
-                              onChange={(e) =>
-                                changeSlot(index, { startTime: e.target.value })
-                              }
-                            />
-                          </label>
-                          <FieldError
-                            path={`availabilitySlots.${index}.startTime`}
-                          />
-                        </div>
-                        <div>
-                          <label>
-                            End
-                            <TimeInput
-                              aria-label="End"
-                              required
-                              value={slot.endTime}
-                              {...errorProps(
-                                `availabilitySlots.${index}.endTime`,
-                              )}
-                              onChange={(e) =>
-                                changeSlot(index, { endTime: e.target.value })
-                              }
-                            />
-                          </label>
-                          <FieldError
-                            path={`availabilitySlots.${index}.endTime`}
-                          />
-                        </div>
-                      </div>
-                      <label className="preference-enable">
-                        <input
-                          type="checkbox"
-                          checked={
-                            slot.startTime === "00:00" &&
-                            slot.endTime === "23:59"
-                          }
-                          onChange={(e) =>
-                            changeSlot(
-                              index,
-                              e.target.checked
-                                ? { startTime: "00:00", endTime: "23:59" }
-                                : { startTime: "16:00", endTime: "18:00" },
-                            )
-                          }
-                        />
-                        Any lesson time on this day
-                      </label>
-                      <label className="departure-field">
-                        Available to depart · optional
-                        <TimeInput
-                          aria-label="Available to depart · optional"
-                          value={slot.departureTime ?? ""}
-                          {...errorProps(
-                            `availabilitySlots.${index}.departureTime`,
-                          )}
-                          onChange={(e) =>
-                            changeSlot(index, {
-                              departureTime: e.target.value || null,
-                            })
-                          }
-                        />
-                      </label>
-                      <FieldError
-                        path={`availabilitySlots.${index}.departureTime`}
-                      />
-                    </div>
-                  ))}
-                  {!!draft.availabilitySlots.length && (
-                    <p className="fine-print">
-                      Lessons must fit within a selected window. Departure is
-                      when you can leave your chosen origin; it can be before
-                      the lesson window starts. Windows on the same day must not
-                      overlap. Remove all windows to search any weekly time.
-                    </p>
-                  )}
-                  <FieldError path="availabilitySlots" />
+                  <label
+                    className={`preference-mode-choice ${anyDay ? "checked" : ""}`}
+                  >
+                    <input
+                      type="radio"
+                      name="free-time-mode"
+                      aria-label="Any day, any time"
+                      checked={anyDay}
+                      onChange={chooseAny}
+                    />
+                    <span>
+                      <strong>Any day, any time</strong>
+                      <span>Include lessons whenever they run.</span>
+                    </span>
+                  </label>
+                  <label
+                    className={`preference-mode-choice ${anyDay ? "" : "checked"}`}
+                  >
+                    <input
+                      type="radio"
+                      name="free-time-mode"
+                      aria-label="Specific days and times"
+                      checked={!anyDay}
+                      onChange={chooseSpecific}
+                    />
+                    <span>
+                      <strong>Specific days and times</strong>
+                      <span>
+                        Only lessons that fit completely inside a time you add.
+                      </span>
+                    </span>
+                  </label>
                 </fieldset>
-              </section>
+                {!anyDay && (
+                  <fieldset {...errorProps("availabilitySlots")}>
+                    <legend className="sr-only">
+                      Acceptable weekly times · Singapore time
+                    </legend>
+                    {draft.availabilitySlots.map((slot, index) => (
+                      <div className="preference-window" key={index}>
+                        <div className="preference-window-heading">
+                          <strong>Free time {index + 1}</strong>
+                          <button
+                            type="button"
+                            aria-label={`Remove time slot ${index + 1}`}
+                            onClick={() =>
+                              setDraft({
+                                ...draft,
+                                availabilitySlots:
+                                  draft.availabilitySlots.filter(
+                                    (_, i) => i !== index,
+                                  ),
+                              })
+                            }
+                          >
+                            <X size={16} />
+                            <span>Remove</span>
+                          </button>
+                        </div>
+                        <FieldError path={`availabilitySlots.${index}`} />
+                        <div className="preference-time-fields">
+                          <div>
+                            <label>
+                              Day
+                              <select
+                                value={slot.day}
+                                {...errorProps(
+                                  `availabilitySlots.${index}.day`,
+                                )}
+                                onChange={(e) =>
+                                  changeSlot(index, {
+                                    day: e.target.value as typeof slot.day,
+                                  })
+                                }
+                              >
+                                {days.map((day) => (
+                                  <option key={day} value={day}>
+                                    {label(day)}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <FieldError
+                              path={`availabilitySlots.${index}.day`}
+                            />
+                          </div>
+                          <div>
+                            <label>
+                              Start
+                              <TimeInput
+                                aria-label="Start"
+                                required
+                                value={slot.startTime}
+                                {...errorProps(
+                                  `availabilitySlots.${index}.startTime`,
+                                )}
+                                onChange={(e) =>
+                                  changeSlot(index, {
+                                    startTime: e.target.value,
+                                  })
+                                }
+                              />
+                            </label>
+                            <FieldError
+                              path={`availabilitySlots.${index}.startTime`}
+                            />
+                          </div>
+                          <div>
+                            <label>
+                              End
+                              <TimeInput
+                                aria-label="End"
+                                required
+                                value={slot.endTime}
+                                {...errorProps(
+                                  `availabilitySlots.${index}.endTime`,
+                                )}
+                                onChange={(e) =>
+                                  changeSlot(index, { endTime: e.target.value })
+                                }
+                              />
+                            </label>
+                            <FieldError
+                              path={`availabilitySlots.${index}.endTime`}
+                            />
+                          </div>
+                        </div>
+                        <label className="preference-enable">
+                          <input
+                            type="checkbox"
+                            checked={
+                              slot.startTime === "00:00" &&
+                              slot.endTime === "23:59"
+                            }
+                            onChange={(e) =>
+                              changeSlot(
+                                index,
+                                e.target.checked
+                                  ? { startTime: "00:00", endTime: "23:59" }
+                                  : { startTime: "16:00", endTime: "18:00" },
+                              )
+                            }
+                          />
+                          Any lesson time on this day
+                        </label>
+                      </div>
+                    ))}
+                    {adding ? (
+                      <div
+                        className="preference-add-free"
+                        role="group"
+                        aria-label="New free time"
+                      >
+                        <h3>Add free time</h3>
+                        <fieldset>
+                          <legend>Which days?</legend>
+                          <div className="preference-day-picks">
+                            {days.map((day) => {
+                              const picked = adding.days.includes(day);
+                              return (
+                                <label
+                                  key={day}
+                                  className={`preference-day-choice ${picked ? "checked" : ""}`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    aria-label={label(day)}
+                                    checked={picked}
+                                    onChange={(e) =>
+                                      setAdding({
+                                        ...adding,
+                                        days: e.target.checked
+                                          ? [...adding.days, day]
+                                          : adding.days.filter(
+                                              (d) => d !== day,
+                                            ),
+                                      })
+                                    }
+                                  />
+                                  {label(day).slice(0, 3)}
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </fieldset>
+                        <label className="preference-enable">
+                          <input
+                            type="checkbox"
+                            checked={isFullDay(adding)}
+                            onChange={(e) =>
+                              setAdding({
+                                ...adding,
+                                ...(e.target.checked
+                                  ? { startTime: "00:00", endTime: "23:59" }
+                                  : { startTime: "15:00", endTime: "19:00" }),
+                              })
+                            }
+                          />
+                          Any time on these days
+                        </label>
+                        {!isFullDay(adding) && (
+                          <div className="field-pair">
+                            <div>
+                              <label>
+                                Free from
+                                <TimeInput
+                                  aria-label="Free from"
+                                  value={adding.startTime}
+                                  onChange={(e) =>
+                                    setAdding({
+                                      ...adding,
+                                      startTime: e.target.value,
+                                    })
+                                  }
+                                />
+                              </label>
+                            </div>
+                            <div>
+                              <label>
+                                Until
+                                <TimeInput
+                                  aria-label="Until"
+                                  value={adding.endTime}
+                                  onChange={(e) =>
+                                    setAdding({
+                                      ...adding,
+                                      endTime: e.target.value,
+                                    })
+                                  }
+                                />
+                              </label>
+                            </div>
+                          </div>
+                        )}
+                        {!addingValid && (
+                          <p className="field-error">
+                            The end time must be after the start time.
+                          </p>
+                        )}
+                        <div className="preference-actions">
+                          <button
+                            type="button"
+                            className="primary"
+                            disabled={!adding.days.length || !addingValid}
+                            onClick={addFreeTime}
+                          >
+                            {adding.days.length
+                              ? `Add ${adding.days.length} ${adding.days.length === 1 ? "day" : "days"}`
+                              : "Choose at least one day"}
+                          </button>
+                          <button type="button" onClick={() => setAdding(null)}>
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={slots.length >= 50}
+                        onClick={() => setAdding(newFreeTime())}
+                      >
+                        <Plus size={16} />
+                        Add free time
+                      </button>
+                    )}
+                    {!!slots.length && (
+                      <p className="fine-print">
+                        Lessons must fit completely inside one of these times
+                        (Singapore time). Times on the same day must not
+                        overlap.
+                      </p>
+                    )}
+                    <FieldError path="availabilitySlots" />
+                  </fieldset>
+                )}
+              </Step>
 
-              <section
-                className="preference-section"
-                aria-labelledby="travel-title"
+              <Step
+                id="travel"
+                number={5}
+                title="Travel"
+                state={draft.origin ? "On" : "Off"}
               >
-                <header>
-                  <div>
-                    <span className="preference-kicker">Optional filter</span>
-                    <h2 id="travel-title">Getting there</h2>
-                  </div>
-                  <span className="preference-status">
-                    {draft.origin ? "Origin selected" : "Not applied"}
-                  </span>
-                </header>
                 <p className="fine-print">
-                  Add an origin to check the journey. Your device location is
-                  used only if you choose it below.
+                  Add a starting address to only show lessons within a 60-minute
+                  journey, and to sort by travel time. Your device location is
+                  used only if you choose it.
                 </p>
                 <label>
-                  Travel origin · optional
+                  Starting address
                   <input
                     maxLength={160}
                     placeholder="Singapore address or postal code"
@@ -490,14 +752,11 @@ export function PreferencesPage() {
                     </button>
                   )}
                 </div>
-                {[
-                  "origin",
-                  "origin.address",
-                  "origin.latitude",
-                  "origin.longitude",
-                ].map((path) => (
-                  <FieldError key={path} path={path} />
-                ))}
+                {["origin.address", "origin.latitude", "origin.longitude"].map(
+                  (path) => (
+                    <FieldError key={path} path={path} />
+                  ),
+                )}
                 <div className="address-options">
                   {preferences.originResults.map((address, index) => (
                     <button
@@ -512,7 +771,7 @@ export function PreferencesPage() {
                 {draft.origin ? (
                   <>
                     <div className="preference-selected-origin">
-                      <span className="preference-kicker">Selected origin</span>
+                      <span className="preference-kicker">Starting from</span>
                       <p>
                         {preferences.originLabel(
                           draft.origin.address,
@@ -522,7 +781,7 @@ export function PreferencesPage() {
                       </p>
                     </div>
                     <label>
-                      Primary mode for matching
+                      How will they travel?
                       <select
                         value={draft.primaryTransportMode}
                         {...errorProps("primaryTransportMode")}
@@ -550,96 +809,118 @@ export function PreferencesPage() {
                       </select>
                     </label>
                     <FieldError path="primaryTransportMode" />
-                    {(!draft.availabilitySlots.length ||
-                      draft.availabilitySlots.some(
-                        (slot) => !slot.departureTime,
-                      )) && (
-                      <Notice kind="error">
-                        Travel needs a selected day and departure time in Weekly
-                        schedule. Choose any lesson time on that day if you do
-                        not want a narrower lesson window. Missing departure
-                        information cannot pass travel matching.
-                      </Notice>
-                    )}
+
+                    <div className="preference-travel-explainer">
+                      <h3>What you'll see</h3>
+                      {anyDay ? (
+                        <p>
+                          For each lesson, when to leave to arrive on time.
+                          Lessons more than a 60-minute journey away are left
+                          out.
+                        </p>
+                      ) : (
+                        <p>
+                          For each lesson, when to leave to arrive on time, and
+                          whether {selected.name} can get there from when
+                          they're free. Lessons they can't reach in time are
+                          listed separately with the reason.
+                        </p>
+                      )}
+                    </div>
                     <p className="fine-print">
                       Public Transport includes bus and train connections using
                       planned timings. Car and Walking are approximate. These
-                      estimates do not use live vehicle arrivals. A saved origin
-                      applies travel checks even when travel is not a ranking
-                      priority. Clear the origin and save to turn travel checks
-                      off.
+                      estimates do not use live vehicle arrivals. Clear the
+                      address and save to turn travel checks off.
                     </p>
                   </>
                 ) : (
                   <p className="preference-unrestricted">
                     No travel filter{" "}
                     <span>
-                      Journey checks and travel-time ranking are off. Looking up
+                      Journey checks and travel-time sorting are off. Looking up
                       an address does not select it.
                     </span>
                   </p>
                 )}
                 <FieldError path="comparisonModes" />
-              </section>
+              </Step>
 
-              <section
-                className="preference-section"
-                aria-labelledby="ranking-title"
-              >
-                <header>
-                  <div>
-                    <span className="preference-kicker">Result order</span>
-                    <h2 id="ranking-title">What should come first?</h2>
-                  </div>
-                </header>
+              <Step id="ranking" number={6} title="Sort results" required>
                 <fieldset {...errorProps("rankingPriorities")}>
-                  <legend>
-                    Ranking priorities · click to add/remove in order
-                  </legend>
-                  <div className="preference-actions">
-                    {priorities.map((priority) => (
-                      <button
-                        type="button"
-                        aria-pressed={
-                          draft.rankingPriorities?.includes(priority) ?? false
-                        }
-                        disabled={priority === "TRAVEL_TIME" && !draft.origin}
-                        className={
-                          draft.rankingPriorities?.includes(priority)
-                            ? "checked"
-                            : ""
-                        }
-                        key={priority}
-                        onClick={() =>
-                          setDraft({
-                            ...draft,
-                            rankingPriorities:
-                              draft.rankingPriorities?.includes(priority)
-                                ? draft.rankingPriorities.filter(
-                                    (value) => value !== priority,
-                                  )
-                                : [
-                                    ...(draft.rankingPriorities ?? []),
-                                    priority,
-                                  ],
-                          })
-                        }
-                      >
-                        {draft.rankingPriorities?.includes(priority)
-                          ? `${draft.rankingPriorities.indexOf(priority) + 1}. `
-                          : "+ "}
-                        {label(priority)}
-                      </button>
+                  <legend className="sr-only">Sort order</legend>
+                  <ol className="preference-rank-list">
+                    {ranking.map((priority, index) => (
+                      <li key={priority}>
+                        <span className="preference-rank-badge">
+                          {ordinal(index)}
+                        </span>
+                        <div className="preference-rank-copy">
+                          <strong>{sortCopy[priority][0]}</strong>
+                          <span>{sortCopy[priority][1]}</span>
+                        </div>
+                        <div className="preference-rank-tools">
+                          <button
+                            type="button"
+                            aria-label={`Move ${sortCopy[priority][0]} up`}
+                            disabled={index === 0}
+                            onClick={() => move(index, -1)}
+                          >
+                            <ArrowUp size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Move ${sortCopy[priority][0]} down`}
+                            disabled={index === ranking.length - 1}
+                            onClick={() => move(index, 1)}
+                          >
+                            <ArrowDown size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${sortCopy[priority][0]}`}
+                            disabled={ranking.length === 1}
+                            onClick={() =>
+                              setRanking(ranking.filter((p) => p !== priority))
+                            }
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                      </li>
                     ))}
-                  </div>
+                  </ol>
+                  {sortOptions.some((option) => !ranking.includes(option)) && (
+                    <div className="preference-rank-add">
+                      <span>Then sort by</span>
+                      {sortOptions
+                        .filter((option) => !ranking.includes(option))
+                        .map((option) => (
+                          <button
+                            type="button"
+                            key={option}
+                            disabled={option === "TRAVEL_TIME" && !draft.origin}
+                            onClick={() => setRanking([...ranking, option])}
+                          >
+                            <Plus size={14} />
+                            {sortCopy[option][0]}
+                          </button>
+                        ))}
+                      {!draft.origin && !ranking.includes("TRAVEL_TIME") && (
+                        <span className="fine-print">
+                          Add a starting address in step 5 to sort by travel
+                          time.
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <FieldError path="rankingPriorities" />
                   <p className="fine-print">
-                    Rating: highest first. Journey and fee: lowest first.
-                    Ordering never excludes a lesson or changes its match
-                    verdict.
+                    Results follow the 1st choice; the 2nd only decides between
+                    lessons that tie. Sorting never hides a lesson.
                   </p>
                 </fieldset>
-              </section>
+              </Step>
             </div>
             <aside
               className="preference-summary"
@@ -671,9 +952,9 @@ export function PreferencesPage() {
                 <div>
                   <dt>Schedule</dt>
                   <dd>
-                    {draft.availabilitySlots.length
-                      ? `${draft.availabilitySlots.length} weekly ${draft.availabilitySlots.length === 1 ? "window" : "windows"}`
-                      : "Any weekly time"}
+                    {anyDay
+                      ? "Any day"
+                      : `${slots.length} free ${slots.length === 1 ? "time" : "times"}`}
                   </dd>
                 </div>
                 <div>
@@ -684,6 +965,10 @@ export function PreferencesPage() {
                       : "No travel filter"}
                   </dd>
                 </div>
+                <div>
+                  <dt>Sort by</dt>
+                  <dd>{ranking.map((p) => sortCopy[p][0]).join(", then ")}</dd>
+                </div>
               </dl>
               <p className="fine-print">
                 Only saved settings are used to find matches. You can change
@@ -691,13 +976,35 @@ export function PreferencesPage() {
               </p>
             </aside>
           </div>
-          <div className="save-bar preference-save-bar">
-            <span role="status">
-              {busy
-                ? "Saving or loading…"
-                : preferences.dirty
-                  ? "Unsaved changes"
-                  : "Preferences for your selected child"}
+          <div
+            className={`save-bar preference-save-bar ${blocked ? "is-blocked" : ""}`}
+          >
+            <span role="status" className="preference-save-status">
+              {busy ? (
+                "Saving or loading…"
+              ) : blocked ? (
+                <>
+                  <CircleAlert size={16} aria-hidden="true" />
+                  {blockers === 1
+                    ? "1 thing to fix before you can save"
+                    : `${blockers} things to fix before you can save`}
+                  <button
+                    type="button"
+                    className="inline-button"
+                    onClick={() =>
+                      void preferences
+                        .save()
+                        .then(() => setJumpRequest((n) => n + 1))
+                    }
+                  >
+                    Show me
+                  </button>
+                </>
+              ) : preferences.dirty ? (
+                "Unsaved changes"
+              ) : (
+                "Preferences for your selected child"
+              )}
             </span>
             <div className="preference-actions">
               <button
@@ -709,12 +1016,20 @@ export function PreferencesPage() {
               >
                 Cancel
               </button>
-              <button type="submit">Save preferences</button>
+              <button
+                type="submit"
+                aria-disabled={blocked}
+                title={blocked ? "Fix the highlighted fields first" : undefined}
+              >
+                Save preferences
+              </button>
               <button
                 type="submit"
                 className="primary"
                 name="intent"
                 value="find"
+                aria-disabled={blocked}
+                title={blocked ? "Fix the highlighted fields first" : undefined}
               >
                 Save & find matches →
               </button>

@@ -1,12 +1,6 @@
 import { AppError } from "../domain/errors.js";
 import { lowestHourlyRate } from "../domain/pricing.js";
-import { createHash } from "node:crypto";
-import type {
-  Coordinate,
-  CentreProviderDetails,
-  PlacesSnapshot,
-  TuitionCentre,
-} from "../domain/types.js";
+import type { Coordinate, TuitionCentre } from "../domain/types.js";
 import {
   clusterMapCentres,
   boundsOf,
@@ -16,7 +10,6 @@ import {
 } from "../domain/mapClusters.js";
 import type { RegionBoundaryCollection } from "../domain/regionBoundaries.js";
 import type { MapSearchFilter, SearchFilter } from "../domain/validation.js";
-import type { PlacesGateway } from "../gateways/ports.js";
 import type { CentreRepository } from "../repositories/CentreRepository.js";
 import type { MapsGateway } from "../gateways/OneMapGateway.js";
 
@@ -31,26 +24,24 @@ export function distanceKm(a: Coordinate, b: Coordinate): number {
       Math.sin(dLon / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
-/** UC-03/04. Public local offerings plus attributed, transient live provider fields. */
+/** UC-03/04. Public local offerings and OneMap-backed geography. */
 export class DiscoveryControl {
   /**
-   * Construct DiscoveryControl with centres, places.
+   * Construct DiscoveryControl with centres and optional OneMap operations.
    *
    * Retain injected collaborators so use-case orchestration can be tested independently
    * of HTTP and external providers. Construction performs no business write.
    */
   constructor(
     private readonly centres: CentreRepository,
-    private readonly places: PlacesGateway,
     private readonly maps?: MapsGateway,
   ) {}
 
   /**
-   * Combine public local centres with transient live Places listings.
+   * Search published local centres only.
    *
-   * Resolve the map centre, tolerate search-provider failure and apply
-   * distance/academic/region/budget filters to local data. Provider-only listings are
-   * excluded from academic filters rather than receiving invented curriculum or fees.
+   * Resolve an explicit search location through OneMap and apply distance, academic,
+   * region and budget filters to local data.
    */
   async searchPublicCentres(filter: SearchFilter) {
     const radiusKm = filter.radiusKm ?? 5;
@@ -58,9 +49,7 @@ export class DiscoveryControl {
     // that region with the previous point's radius. Keep the point for distances.
     const point =
       filter.location && !filter.region
-        ? this.maps
-          ? (await this.maps.search(filter.location))[0]
-          : await this.places.locate(filter.location)
+        ? (await this.maps?.search(filter.location))?.[0]
         : { latitude: filter.latitude, longitude: filter.longitude };
     if (!point)
       throw new AppError(
@@ -68,16 +57,6 @@ export class DiscoveryControl {
         "LOCATION_NOT_FOUND",
         "No matching Singapore address found",
       );
-    let live: PlacesSnapshot[] = [];
-    let providerState = filter.region ? "NOT_REQUESTED" : "AVAILABLE";
-    if (!filter.region) {
-      try {
-        live = await this.places.searchPlaces(point, filter.keyword, radiusKm);
-      } catch (error) {
-        providerState =
-          error instanceof AppError ? error.code : "PLACES_UNAVAILABLE";
-      }
-    }
     // Spatial/academic predicates are cheap; avoid region lookups for irrelevant records.
     const candidates = (await this.centres.publicCentres()).filter(
       (c) =>
@@ -91,7 +70,7 @@ export class DiscoveryControl {
             longitude: Number(c.longitude),
           }) <= radiusKm),
     );
-    // Limit provider concurrency; gateways reuse successful point lookups for 24 hours.
+    // Limit concurrent OneMap region classification.
     const resolved: TuitionCentre[] = [];
     for (let i = 0; i < candidates.length; i += 5) {
       resolved.push(
@@ -130,7 +109,6 @@ export class DiscoveryControl {
       )
       .map((c) => ({
         centre: this.publicProjection(c),
-        snapshot: live.find((p) => p.placeId === c.place_id) ?? null,
         distanceKm:
           Math.round(
             distanceKm(point, {
@@ -147,44 +125,19 @@ export class DiscoveryControl {
           a.centre.centre_id.localeCompare(b.centre.centre_id),
       );
     const centres = allCentres.slice(0, 50);
-    // Provider-only listings have no academic/timetable data; explicit offering filters exclude them.
-    const eligibleLive =
-      filter.level ||
-      filter.subject ||
-      filter.region ||
-      filter.maxFee !== undefined
-        ? []
-        : live
-            .filter(
-              (p) =>
-                p.coordinate &&
-                distanceKm(point, p.coordinate) <= radiusKm &&
-                !allCentres.some((c) => c.centre.place_id === p.placeId),
-            )
-            .sort(
-              (a, b) =>
-                distanceKm(point, a.coordinate!) -
-                  distanceKm(point, b.coordinate!) ||
-                a.placeId.localeCompare(b.placeId),
-            );
-    const livePlaces = eligibleLive.slice(0, 50 - centres.length);
     return {
       mapCentre: point,
       searchScope: filter.region ? "REGION" : "RADIUS",
       radiusKm: filter.region ? null : radiusKm,
       region: filter.region ?? null,
-      truncated: allCentres.length + eligibleLive.length > 50,
+      truncated: allCentres.length > 50,
       centres,
-      livePlaces,
-      providerState,
       regionProviderState: resolved.some(
         (c) => c.regionState === "UNAVAILABLE" || c.regionState === "UNMAPPED",
       )
         ? "UNAVAILABLE"
         : "AVAILABLE",
-      retryAvailable:
-        providerState !== "AVAILABLE" && providerState !== "NOT_REQUESTED",
-      empty: !centres.length && !livePlaces.length,
+      empty: !centres.length,
     };
   }
 
@@ -302,8 +255,6 @@ export class DiscoveryControl {
       radiusKm: filter.region ? null : radiusKm,
       region: filter.region ?? null,
       centres: [],
-      livePlaces: [],
-      providerState: "NOT_REQUESTED",
       regionProviderState: members.some((m) => !m.region)
         ? "UNAVAILABLE"
         : "AVAILABLE",
@@ -323,8 +274,8 @@ export class DiscoveryControl {
 
   /**
    * Derive the searchable region from OneMap boundaries, not an editable centre label.
-   * A provider failure leaves the region unavailable, so region-filtered searches do
-   * not incorrectly pass. Injected legacy test adapters retain their fixture regions.
+   * A OneMap failure leaves the region unavailable, so region-filtered searches do
+   * not incorrectly pass. Without a configured gateway, retain the published region.
    */
   async resolveRegion(centre: TuitionCentre): Promise<TuitionCentre> {
     if (!this.maps) return centre;
@@ -362,79 +313,12 @@ export class DiscoveryControl {
     return publicFields as TuitionCentre;
   }
 
-  /**
-   * Represent an unsaved provider-only listing for matching.
-   *
-   * Derive a stable synthetic identifier from the provider place ID and leave unknown
-   * academic/fee/session fields empty. This creates no database record and does not
-   * invent platform approval.
-   */
-  providerCandidate(snapshot: PlacesSnapshot): TuitionCentre {
-    const hash = createHash("sha256")
-      .update(`places:${snapshot.placeId}`)
-      .digest("hex");
-    const id = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
-    return {
-      centre_id: id,
-      place_id: snapshot.placeId,
-      owner_account_id: null,
-      business_identifier: null,
-      name: snapshot.name,
-      address: snapshot.address,
-      postal_code: snapshot.postalCode,
-      latitude: snapshot.coordinate
-        ? String(snapshot.coordinate.latitude)
-        : null,
-      longitude: snapshot.coordinate
-        ? String(snapshot.coordinate.longitude)
-        : null,
-      region: null,
-      fee_per_month: null,
-      levels_offered: [],
-      subjects_offered: [],
-      is_public: true,
-      offering_source: "PROVIDER_ONLY",
-      approved: false,
-      sessions: [],
-    };
-  }
-
-  /**
-   * Fetch optional live details without blocking local centre display.
-   *
-   * Skip centres without a provider reference; return null on provider failure. Live
-   * ratings and attributions remain response-only data.
-   */
-  async snapshot(centre: TuitionCentre): Promise<PlacesSnapshot | null> {
-    if (!centre.place_id) return null;
-    try {
-      return await this.places.getDetails(centre.place_id);
-    } catch {
-      return null;
-    }
-  }
-
-  /**
-   * Build the public centre-details view from published and live data.
-   *
-   * Require a publicly visible local centre, project away private linkage and attach
-   * optional live data, approval label and map link. Provider outage is represented
-   * explicitly rather than hiding local offerings.
-   */
-  async loadCentreDetails(id: string, includeProvider = true) {
-    const stored = await this.centres.byId(id);
-    const centre = includeProvider ? await this.resolveRegion(stored) : stored;
-    const provider = includeProvider
-      ? await this.providerDetails(centre)
-      : {
-          snapshot: null,
-          providerState: centre.place_id ? "NOT_REQUESTED" : "NOT_LINKED",
-          retryAvailable: false,
-        };
+  /** Return a public local-centre projection without provider lookups. */
+  async loadCentreDetails(id: string) {
+    const centre = await this.centres.byId(id);
     return {
       centre: this.publicProjection(centre),
-      ...provider,
-      regionSource: includeProvider ? "RESOLVED" : "PUBLISHED",
+      regionSource: "PUBLISHED",
       approvalLabel: centre.approved
         ? "Approved centre - registration reviewed"
         : "Not approved on this platform",
@@ -443,44 +327,4 @@ export class DiscoveryControl {
     };
   }
 
-  /** Recheck visibility and the server-held linkage before every explicit retry. */
-  async loadCentreProviderDetails(id: string) {
-    return this.providerDetails(await this.centres.byId(id));
-  }
-
-  private async providerDetails(
-    centre: TuitionCentre,
-  ): Promise<CentreProviderDetails> {
-    if (!centre.place_id)
-      return {
-        snapshot: null,
-        providerState: "NOT_LINKED",
-        retryAvailable: false,
-      };
-    try {
-      return {
-        snapshot: await this.places.getDetails(centre.place_id),
-        providerState: "AVAILABLE",
-        retryAvailable: true,
-      };
-    } catch (error) {
-      const missingConfig =
-        error instanceof AppError && error.code === "PLACES_NOT_CONFIGURED";
-      return {
-        snapshot: null,
-        providerState: missingConfig ? "NOT_CONFIGURED" : "UNAVAILABLE",
-        retryAvailable: !missingConfig,
-      };
-    }
-  }
-
-  /**
-   * Load live details for a provider listing.
-   *
-   * Delegate provider validation, timeout handling and attribution to the gateway; this
-   * read does not import the listing into PostgreSQL.
-   */
-  async loadPlaceDetails(placeId: string) {
-    return this.places.getDetails(placeId);
-  }
 }

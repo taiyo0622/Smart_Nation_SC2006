@@ -17,13 +17,9 @@ export function BrowsePage() {
     (id: string) => navigate(`/centres/${id}`),
     [navigate],
   );
-  const selectPlace = useCallback(
-    (id: string) => navigate(`/places/${encodeURIComponent(id)}`),
-    [navigate],
-  );
   const { filters, result } = discovery;
   const count = result
-    ? (result.totalCount ?? result.centres.length + result.livePlaces.length)
+    ? (result.totalCount ?? result.centres.length)
     : 0;
   const countLabel = `${count} ${count === 1 ? "centre" : "centres"}`;
   return (
@@ -57,9 +53,7 @@ export function BrowsePage() {
               <CentreMap
                 point={discovery.point}
                 centres={result?.centres ?? []}
-                livePlaces={result?.livePlaces ?? []}
                 onCentreSelect={selectCentre}
-                onPlaceSelect={selectPlace}
               />
               <DiscoveryClusterPanel />
               <button
@@ -131,21 +125,6 @@ export function BrowsePage() {
               </button>
             </Notice>
           )}
-          {result &&
-            result.providerState !== "AVAILABLE" &&
-            result.providerState !== "NOT_REQUESTED" && (
-              <Notice>
-                Live Places information is unavailable. Published local listings
-                remain available.{" "}
-                <button
-                  className="inline-button"
-                  onClick={() => void discovery.search()}
-                  disabled={discovery.busy}
-                >
-                  Retry
-                </button>
-              </Notice>
-            )}
           {result?.empty && (
             <EmptyState title="A different search could be the start">
               No centres found for these filters. Try another keyword, area,
