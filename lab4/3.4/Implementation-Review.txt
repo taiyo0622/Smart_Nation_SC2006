@@ -1,0 +1,83 @@
+TUITIONFINDER SUBMISSION REVIEW
+1 November 2026
+
+SOURCE BASELINE
+Pulled origin/main through 4b59141 into docs/lab4-3.4-demo-script.
+The local merge is 0db7e43. Review and tests below use this refreshed checkout.
+Earlier observations from the downloaded archive are superseded.
+
+PRESENTATION CHANGES
+Removed optional Google integrations from the architecture explanation.
+The walkthrough explains functionality directly using generic prepared demo data.
+Reduced prepared content from 15 minutes to a 13-minute budget, leaving two minutes.
+Saved child/profile preferences are prepared and reopened, rather than re-entered.
+Map, matching, cart, comparison and messages each demonstrate one short outcome.
+One lesson is pre-saved; only the second alternative is added and confirmed live.
+The completed registration form is submitted once; full form entry stays in Q&A.
+Existing-centre management follows the centre reply. A single new registration is then
+submitted, approved by Admin and reopened under My centres with no published lessons.
+The new centre remains hidden publicly; its first publication is optional Q&A material.
+Account contact editing and validation examples are optional Q&A material.
+
+OPTIMISATION EVIDENCE
+1. lab3/src/controls/MatchingControl.ts: findMatches, signature, reapplyRanking.
+   At most 1,000 process-local result sets with a ten-minute expiry. Reranking checks
+   account, child, eligibility and current public offerings and reuses route results.
+2. lab3/src/controls/DiscoveryControl.ts: searchMap.
+   Local clustering/coarsening and twenty-member group pages; the minimal public
+   repository read omits Session collections. Geometry is reused locally.
+3. lab3/frontend/src/contexts/ConversationContext.tsx and frontend/src/visiblePolling.ts.
+   Base delays: thread 5 seconds, inbox 15 seconds after the previous cycle. Hidden
+   views pause and abort checks; return triggers catch-up. Failures back off up to
+   60 seconds and cycles do not overlap. These are not delivery-time guarantees.
+
+TESTS RUN ON THE REFRESHED CHECKOUT
+node --import tsx --test test/matching-correctness.test.ts test/discovery-map.test.ts
+Result: 23 passed, 0 failed, 0 skipped.
+npm run test:frontend -- test/messaging-polling.test.tsx
+Result: 13 passed, 0 failed.
+The tests use controlled fixtures. No live-provider or load benchmark is claimed.
+The checked-in CI workflow and Render blueprint exist; this review does not certify
+their current hosted run or deployment health.
+
+SRS REVISION 3.13
+Edited the current Lab 3 working SRS, not the historical Lab 1/2 submissions.
+Moved unverified targets out of the implemented Section 5 into Appendix G:
+10.1, 10.2, 10.3, 10.4, 10.5, 10.7, 10.8, 10.9, 10.10, 12.1, 12.4, 13.1, 13.9.
+Their original identifiers and requirement text remain available for traceability.
+Retained the unverified payload cap and proposed future-cache freshness
+clauses from 10.11/10.12 in Appendix G and narrowed the active requirements.
+Clarified 10.6 as a per-fetch route timeout, with queue/token/retry overhead explicit.
+Clarified 13.4 to cover user-facing time displays while allowing native input and API formats.
+Added 10.13 matching cache, 10.14 polling, 12.9 rate limiting, 12.10 HTTP boundary
+protections and 13.11 request IDs and health diagnostics.
+Retained the existing safety, access-control, persistence and provider-interface
+requirements. The functional requirements and Section 5.5 business rules are unchanged.
+Scope decisions are still required before permanently deleting deferred baseline targets.
+
+REHEARSAL RECORD
+The script has a 13-minute content budget; no human live rehearsal is claimed.
+Run twice on the actual demo system and include switches, network waits and saves.
+Do not add optional Q&A steps unless both runs finish by 13:00.
+
+Module                         Budget     Run 1 actual     Run 2 actual
+Opening and system design      2:10       ____________     ____________
+Parent journey                 3:50       ____________     ____________
+Messages and centre/admin      3:30       ____________     ____________
+Optimisations                  1:00       ____________     ____________
+Security                       0:45       ____________     ____________
+Testing and configured CI       1:15       ____________     ____________
+Closing                        0:30       ____________     ____________
+Prepared content total        13:00       ____________     ____________
+Recovery/questions reserve     2:00
+
+CENTRE SEQUENCE
+1. Reply to the parent from the existing approved centre.
+2. Edit one public detail of the existing centre, add and publish one prepared lesson,
+   then open View public listing to verify the updated detail and new lesson.
+   Allow one minute for this segment; use a thirty-second closing.
+3. Submit a new centre registration from the same representative account.
+4. Switch to Admin and approve that exact pending registration.
+5. Return to the representative account; show the same new centre under My centres,
+   approved with empty offered lessons and still hidden from public discovery.
+6. Keep the new centre's first lesson publication for Q&A.

@@ -5,10 +5,16 @@ Team **TDDA_G5** presents TuitionFinder in a fifteen-minute online session, foll
 - [Presentation and live demo script](TuitionFinder-Live-Presentation.pdf)
 - [Editable script](TuitionFinder-Live-Presentation.txt)
 
-The script includes a six-slide outline, timed speaking notes and screen actions. It introduces the product, architecture and data flows, follows the Parent, Centre and Administrator journeys in the live application, and closes with optimisation, security and testing.
+The five-page script provides speaking notes and screen actions for six supporting slides and a live application demonstration. It budgets thirteen minutes of content, with two minutes for recovery or questions. It covers the product, architecture and data flows, Parent, Centre and Administrator scenarios, and engineering evidence. The architecture explanation lists Supabase Auth and OneMap.
 
-The parent persona is Alex's parent. Alex is a Secondary 3 Mathematics student; the family starts from Woodlands, prefers North and North-East, has a S$50 hourly budget and is available on Tuesday from 2 to 6 PM. The family travels by car and ranks Fee, Travel Time and Rating in that order.
+The demonstration uses generic prepared data: a Secondary 3 Mathematics profile, North and North-East, a S$50 hourly budget, Tuesday from 2 to 6 PM, a Woodlands origin, Car, and Fee, Travel Time and Rating priorities. Explain the controls and their results directly.
 
-The video is a fallback for a failed live step. It is not scheduled as a separate segment of the normal presentation. The script explains how to resume with the corresponding recorded chapter while keeping the fifteen-minute schedule.
+Begin the Parent feature demonstration at 2:10. Prepare the saved profile and preferences beforehand. Demonstrate one map change, one matching result, one cart save and one comparison. After the centre replies, preview its existing centre's details editor, then add and publish one prepared lesson and use View public listing to show the new lesson. Centre detail submissions require administrator review; they do not become public immediately. The centre segment has one minute; the closing has thirty seconds, retaining the thirteen-minute budget. Then submit the completed new-centre form, approve that same registration in the Administrator account, and return to My centres to show the newly approved centre with no published lessons. Explain that it stays hidden publicly until its first complete lesson is published. Full field entry, validation examples and account edits are available for Q&A.
+
+The optimisation explanation covers bounded matching-cache reuse, map clustering with twenty-member pages, and visibility-aware messaging polling. On 1 November 2026, the focused matching/map tests passed 23 cases and messaging polling passed 13 cases on checkout `0db7e43`, which incorporated `origin/main` at `4b59141`. The testing segment uses concrete budget-boundary, early-return and cache-expiry examples from [MatchingControl testing](../../lab3/docs/MATCHING_TESTING.md). These are behaviour checks, not performance benchmarks. See [implementation review and rehearsal record](Implementation-Review.txt).
+
+The schedule remains a budget. Two uninterrupted timed rehearsals on the actual demonstration system are pending; include role switches, saves and provider waits and finish the main content by 13:00.
+
+The five-minute application video is a separate submission item. It can also supply a fallback chapter for a failed live step; playing the complete video is not budgeted inside the fifteen-minute presentation.
 
 Section 3.4 sits alongside `coding-agent-exercise`, which contains the section 3.3 exercises.
