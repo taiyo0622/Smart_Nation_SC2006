@@ -5,10 +5,7 @@ import { TravelControl } from "../src/controls/TravelControl.js";
 import { Application } from "../src/Application.js";
 import type { JourneyContext, RouteOutcome } from "../src/domain/types.js";
 import type { Database } from "../src/repositories/Database.js";
-import {
-  centreFixture,
-  contextFixture,
-} from "./fixtures.js";
+import { centreFixture, contextFixture, TestMapsGateway } from "./fixtures.js";
 const context: JourneyContext = {
   origin: { latitude: 1.3, longitude: 103.8 },
   destination: { latitude: 1.35, longitude: 103.85 },
@@ -248,6 +245,7 @@ describe("Departure-aware travel and matching", () => {
     };
     const app = new Application({
       database: db,
+      maps: new TestMapsGateway(),
       routing,
     });
     return {
@@ -324,10 +322,7 @@ describe("Departure-aware travel and matching", () => {
   });
   it("rejects late arrival even when the trip is within the duration limit", async () => {
     const s = setup(true);
-    const result = await s.app.matching.evaluateCandidate(
-      s.search,
-      s.centre,
-    );
+    const result = await s.app.matching.evaluateCandidate(s.search, s.centre);
     assert.equal(result.matches, false);
     assert.equal(result.failure?.category, "TRAVEL_TIME_EXCEEDED");
     assert.equal(result.failure?.late, true);
@@ -340,19 +335,13 @@ describe("Departure-aware travel and matching", () => {
   it("does not call a trip late when no free time limits the departure", async () => {
     const s = setup(true);
     s.search.preferences.slots = [];
-    const result = await s.app.matching.evaluateCandidate(
-      s.search,
-      s.centre,
-    );
+    const result = await s.app.matching.evaluateCandidate(s.search, s.centre);
     assert.equal(result.matches, true);
     assert.equal(result.travel!.arrivalFeasible, undefined);
   });
   it("accepts planned arrival without falsely claiming provider arrival-time support", async () => {
     const s = setup();
-    const result = await s.app.matching.evaluateCandidate(
-      s.search,
-      s.centre,
-    );
+    const result = await s.app.matching.evaluateCandidate(s.search, s.centre);
     assert.equal(result.matches, true);
     assert.equal(result.travel!.honoursArrival, false);
     assert.equal(result.travel!.arrivalFeasible, true);

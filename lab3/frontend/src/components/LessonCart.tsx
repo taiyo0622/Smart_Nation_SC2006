@@ -102,6 +102,9 @@ export function LessonCart() {
     else s.setCartOpen(false);
   };
   const ids = assigning ? s.assignmentChildIds : s.cartChildIds;
+  const eligibleChildren = s.availableChildren.filter(
+    (child) => !s.childBlock(child.childId),
+  );
   const change = (id: string) => {
     const next = ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id];
     if (assigning) s.setAssignmentChildIds(next);
@@ -231,26 +234,24 @@ export function LessonCart() {
             Only children at the lesson's level can be chosen. You can also
             leave it unassigned.
           </p>
-          {s.availableChildren.map((c) => {
-            const blocked = s.childBlock(c.childId);
-            return (
-              <label
-                key={c.childId}
-                className={blocked ? "lesson-cart-child-blocked" : undefined}
-              >
-                <input
-                  type="checkbox"
-                  checked={!blocked && ids.includes(c.childId)}
-                  disabled={!!blocked}
-                  onChange={() => change(c.childId)}
-                />
-                <span>
-                  {c.name}
-                  {blocked && <small> · {blocked}</small>}
-                </span>
-              </label>
-            );
-          })}
+          {eligibleChildren.map((c) => (
+            <label key={c.childId}>
+              <input
+                type="checkbox"
+                checked={ids.includes(c.childId)}
+                onChange={() => change(c.childId)}
+              />
+              <span>{c.name}</span>
+            </label>
+          ))}
+          {!!s.availableChildren.length &&
+            !eligibleChildren.length &&
+            !s.childrenError && (
+              <p>
+                No children match the selected lessons&apos; level. You can save
+                unassigned.
+              </p>
+            )}
           {!s.availableChildren.length && !s.childrenError && (
             <p>
               No child profiles yet. You can save unassigned and tag later from

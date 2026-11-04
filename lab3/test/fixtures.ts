@@ -4,10 +4,35 @@ import type {
   JourneyContext,
   Preferences,
   RouteOutcome,
+  Region,
   Session,
   TuitionCentre,
 } from "../src/domain/types.js";
 import type { RoutingGateway } from "../src/gateways/ports.js";
+import type { MapAddress, MapsGateway } from "../src/gateways/OneMapGateway.js";
+
+/** Deterministic OneMap geography; never uses provider credentials or networking. */
+export class TestMapsGateway implements MapsGateway {
+  region: Region | null = "CENTRAL";
+  constructor(
+    private readonly address: MapAddress = {
+      address: "Test address",
+      postalCode: "238801",
+      latitude: 1.3521,
+      longitude: 103.8198,
+    },
+  ) {}
+  async search() {
+    return [this.address];
+  }
+  async planningRegion() {
+    return {
+      region: this.region,
+      planningArea: "Synthetic area",
+      source: "OneMap / URA" as const,
+    };
+  }
+}
 
 export function contextFixture() {
   const child: ChildProfile = {

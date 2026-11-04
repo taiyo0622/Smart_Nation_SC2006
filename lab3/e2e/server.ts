@@ -5,6 +5,7 @@ import type { Database } from "../src/repositories/Database.js";
 import type { Account, Row } from "../src/domain/types.js";
 import type { IdentityGateway } from "../src/gateways/ports.js";
 import type { MapsGateway } from "../src/gateways/OneMapGateway.js";
+import type { ApplicationDependencies } from "../src/Application.js";
 import { authOrigin, tokenFor, users, type TestRole } from "./identity.js";
 
 // This entry point never loads .env or connects to the hosted database/providers.
@@ -98,17 +99,6 @@ const dependencies = {
   database,
   identity,
   maps,
-  places: {
-    searchPlaces: async () => [],
-    getDetails: async () => {
-      throw new AppError(
-        503,
-        "TEST_PROVIDER_UNAVAILABLE",
-        "Synthetic provider unavailable",
-      );
-    },
-    locate: async () => ({ latitude: 1.3521, longitude: 103.8198 }),
-  },
   routing: {
     reportCapabilities: () => ({
       modes: ["PUBLIC_TRANSPORT", "CAR", "WALKING"],
@@ -123,7 +113,7 @@ const dependencies = {
       transitVehicles: ["BUS"],
     }),
   },
-};
+} satisfies ApplicationDependencies;
 
 async function reset() {
   const tables = (

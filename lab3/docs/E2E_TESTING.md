@@ -31,7 +31,7 @@ Use `npm run test:e2e -- --grep "admin:"` (or `parent:`, `centre:`, `conversatio
 | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | Guest discovery          | Real search results/filter API; filters survive navigating to account access and back                        |
 | Parent learning flow     | Child creation, preferences, matching, lesson selection across routes, saved lesson persistence after reload |
-| Parent drafts and logout | Child draft survives route navigation, then is cleared on logout                                             |
+| Parent drafts and logout | Unsaved child form resets when reopened after navigation; logout also clears private draft state             |
 | Centre enquiry           | Details-to-messages navigation, draft persistence across routes, sent message persistence after reload       |
 | Administrator accounts   | Account list/detail share filters; exiting resets them; registration-review workspace mounts                 |
 | Centre workspace         | Registration draft survives workspace tabs; leaving the feature clears it; owned centres load                |

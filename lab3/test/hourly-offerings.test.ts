@@ -14,6 +14,7 @@ import {
   centreFixture,
   contextFixture,
   TestRoutingGateway,
+  TestMapsGateway,
 } from "./fixtures.js";
 import { Application } from "../src/Application.js";
 import { AppError } from "../src/domain/errors.js";
@@ -81,6 +82,7 @@ const database: Database = {
 };
 const app = new Application({
   database,
+  maps: new TestMapsGateway(),
   routing: new TestRoutingGateway(),
 });
 describe("Subject-level hourly offerings", () => {
@@ -248,10 +250,7 @@ describe("Subject-level hourly offerings", () => {
     const context = contextFixture();
     context.preferences.budget_unit = "HOURLY";
     context.preferences.budget = 50;
-    const result = await app.matching.evaluateCandidate(
-      context,
-      centre(),
-    );
+    const result = await app.matching.evaluateCandidate(context, centre());
     assert.equal(result.matches, true);
     assert.equal(result.session?.tutoring_type, "GROUP");
     assert.equal(result.fee, 35.5);

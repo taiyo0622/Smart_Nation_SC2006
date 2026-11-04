@@ -357,7 +357,7 @@ describe("Lesson shortlist and comparison", () => {
     expect(state.entries).toHaveLength(1);
     expect(state.message).toBe("Saved to your shortlist.");
   });
-  it("pre-tags the searched child at the lesson's level and blocks other levels", async () => {
+  it("pre-tags the searched child and shows only children eligible for the lesson", async () => {
     env.searchChild = { childId: "alex", level: "P3" };
     await mount();
     await act(async () =>
@@ -367,11 +367,16 @@ describe("Lesson shortlist and comparison", () => {
     );
     expect(screen.getByText("Save this lesson?")).toBeTruthy();
     expect(state.cartChildIds).toEqual(["alex"]);
-    const sam = (await screen.findByRole("checkbox", {
-      name: /Sam/,
-    })) as HTMLInputElement;
-    expect(sam.disabled).toBe(true);
-    expect(screen.getByText(/P6, but this is a P3 lesson/)).toBeTruthy();
+    expect(
+      (
+        (await screen.findByRole("checkbox", {
+          name: "Alex",
+        })) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+    expect(screen.queryByText("Sam")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /Sam/ })).toBeNull();
+    expect(screen.queryByText(/but this is a/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save to shortlist" }));
     await waitFor(() => expect(state.cart).toHaveLength(0));
     const call = env.api.request.mock.calls.find(
@@ -386,6 +391,12 @@ describe("Lesson shortlist and comparison", () => {
       state.queue("new", "centre-a", "S3 Maths", undefined, { level: "S3" }),
     );
     expect(state.cartChildIds).toEqual([]);
+    expect(
+      await screen.findByText(/No children match the selected lessons/),
+    ).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: /Alex|Sam/ })).toBeNull();
+    expect(screen.queryByText("Alex")).toBeNull();
+    expect(screen.queryByText("Sam")).toBeNull();
     expect(await screen.findByText("Saving as unassigned")).toBeTruthy();
     fireEvent.click(
       screen.getByRole("button", { name: "Add another lesson first" }),

@@ -15,6 +15,7 @@ import {
   contextFixture,
   sessionFixture,
   TestRoutingGateway,
+  TestMapsGateway,
 } from "./fixtures.js";
 
 const unusedDatabase: Database = {
@@ -27,11 +28,14 @@ const unusedDatabase: Database = {
 };
 function controls() {
   const routing = new TestRoutingGateway();
+  const maps = new TestMapsGateway();
   return {
     routing,
+    maps,
     app: new Application({
       database: unusedDatabase,
       routing,
+      maps,
     }),
   };
 }
@@ -169,7 +173,7 @@ describe("UC-07b matching and UC-14 ranking", () => {
     assert.equal(result.failure?.category, "SUBJECT_NOT_OFFERED");
   });
   it("honours every failure category in its fixed precedence order without routing rejected lessons", async () => {
-    const { app, routing } = controls();
+    const { app, routing, maps } = controls();
     const context = contextFixture();
     Object.assign(context.preferences, {
       origin_address: "Public test origin",
@@ -203,12 +207,14 @@ describe("UC-07b matching and UC-14 ranking", () => {
       ],
       [centreFixture({ fee_per_month: null }), "OVER_BUDGET"],
     ] as const;
-    for (const [centre, reason] of variations)
+    for (const [centre, reason] of variations) {
+      maps.region = centre.region === "WEST" ? "WEST" : "CENTRAL";
       assert.equal(
         (await app.matching.evaluateCandidate(context, centre)).failure
           ?.category,
         reason,
       );
+    }
     assert.equal(routing.requests.length, 0);
   });
   it("makes no routing request without an origin and chooses earliest weekly session", async () => {
@@ -268,10 +274,9 @@ describe("UC-07b matching and UC-14 ranking", () => {
       failure: { category: "OVER_BUDGET", message: "Budget" },
     };
     assert.deepEqual(rankingPrioritiesData.parse(["RATING"]), ["MONTHLY_FEE"]);
-    assert.deepEqual(
-      rankingPrioritiesData.parse(["RATING", "TRAVEL_TIME"]),
-      ["TRAVEL_TIME"],
-    );
+    assert.deepEqual(rankingPrioritiesData.parse(["RATING", "TRAVEL_TIME"]), [
+      "TRAVEL_TIME",
+    ]);
     const before = JSON.stringify([one, two, three, failed]);
     const ranked = app.matching.rankResults(
       [one, two, three, failed],
