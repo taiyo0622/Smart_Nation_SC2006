@@ -27,12 +27,18 @@ const env = vi.hoisted(() => ({
   } | null,
   api: { request: vi.fn() },
   captureTravelContext: vi.fn(),
+  searchChild: null as { childId: string; level: string } | null,
 }));
 vi.mock("../src/contexts/AuthContext", () => ({
   useAuth: () => ({ ...env, loading: false }),
 }));
 vi.mock("../src/contexts/PreferenceContext", () => ({
-  usePreferences: () => ({ captureTravelContext: env.captureTravelContext }),
+  usePreferences: () => ({
+    captureTravelContext: env.captureTravelContext,
+    searchChild: env.searchChild,
+  }),
+  // The Shortlist page reads the current search only to offer "Find more".
+  useOptionalPreferences: () => null,
 }));
 let saved: LessonEntry[], failRead: boolean, failWrite: boolean;
 let state: ReturnType<typeof useLessonShortlist>;
@@ -120,14 +126,15 @@ beforeEach(() => {
   env.captureTravelContext.mockReset();
   failRead = false;
   failWrite = false;
+  env.searchChild = null;
   env.account = { account_id: "parent-a", role: "PARENT", status: "ACTIVE" };
   env.api.request.mockReset();
   env.api.request.mockImplementation(
     async (path: string, options: RequestInit = {}) => {
       if (path === "/children")
         return [
-          { child_id: "alex", name: "Alex" },
-          { child_id: "sam", name: "Sam" },
+          { child_id: "alex", name: "Alex", level: "P3" },
+          { child_id: "sam", name: "Sam", level: "P6" },
         ];
       if (path === "/shortlist/lesson-cart") {
         if (failWrite) throw new Error("Write failed");
@@ -211,20 +218,26 @@ beforeEach(() => {
         return { entry: structuredClone(e), converted: !!legacy };
       }
       if (path === "/shortlist/compare-lessons") {
-        const ids = JSON.parse(options.body as string).entryIds;
+        const ids: string[] = JSON.parse(options.body as string).entryIds;
+        const fees = saved
+          .filter((e) => ids.includes(e.entryId))
+          .map((e) => e.lesson!.fee!);
         return {
           columns: saved
             .filter((e) => ids.includes(e.entryId))
-            .map((e) => ({
-              ...e,
-              rating: null,
-              ratingSource: null,
-              ratingFetchedAt: null,
-            })),
+            .map((e) => ({ ...e })),
           subject: "MATHEMATICS",
           level: "P3",
           capturedAt: new Date().toISOString(),
-          highlights: { lowestFee: ids, highestRating: [] },
+          highlights: {
+            lowestFee: saved
+              .filter(
+                (e) =>
+                  ids.includes(e.entryId) &&
+                  e.lesson!.fee === Math.min(...fees),
+              )
+              .map((e) => e.entryId),
+          },
         };
       }
       throw new Error(`Unexpected request ${path}`);
@@ -333,14 +346,63 @@ describe("Lesson shortlist and comparison", () => {
     expect(
       env.api.request.mock.calls.some(([p]) => p === "/shortlist/lesson-cart"),
     ).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Review selection" }));
+    // The confirmation opens straight away; nothing is saved until confirmed.
+    expect(state.cartOpen).toBe(true);
     await screen.findByRole("checkbox", { name: "Alex" });
     fireEvent.click(screen.getByRole("checkbox", { name: "Alex" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Sam" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save to shortlist" }));
     await waitFor(() => expect(state.cart).toHaveLength(0));
     expect(state.entries[0]!.children).toHaveLength(2);
     expect(state.entries).toHaveLength(1);
+    expect(state.message).toBe("Saved to your shortlist.");
+  });
+  it("pre-tags the searched child and shows only children eligible for the lesson", async () => {
+    env.searchChild = { childId: "alex", level: "P3" };
+    await mount();
+    await act(async () =>
+      state.queue("new", "centre-a", "Maths Monday", undefined, {
+        level: "P3",
+      }),
+    );
+    expect(screen.getByText("Save this lesson?")).toBeTruthy();
+    expect(state.cartChildIds).toEqual(["alex"]);
+    expect(
+      (
+        (await screen.findByRole("checkbox", {
+          name: "Alex",
+        })) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+    expect(screen.queryByText("Sam")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /Sam/ })).toBeNull();
+    expect(screen.queryByText(/but this is a/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save to shortlist" }));
+    await waitFor(() => expect(state.cart).toHaveLength(0));
+    const call = env.api.request.mock.calls.find(
+      ([p]) => p === "/shortlist/lesson-cart",
+    )!;
+    expect(JSON.parse(call[1].body).childIds).toEqual(["alex"]);
+  });
+  it("does not pre-tag the searched child for a lesson at another level", async () => {
+    env.searchChild = { childId: "alex", level: "P3" };
+    await mount();
+    await act(async () =>
+      state.queue("new", "centre-a", "S3 Maths", undefined, { level: "S3" }),
+    );
+    expect(state.cartChildIds).toEqual([]);
+    expect(
+      await screen.findByText(/No children match the selected lessons/),
+    ).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: /Alex|Sam/ })).toBeNull();
+    expect(screen.queryByText("Alex")).toBeNull();
+    expect(screen.queryByText("Sam")).toBeNull();
+    expect(await screen.findByText("Saving as unassigned")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add another lesson first" }),
+    );
+    expect(state.cartOpen).toBe(false);
+    expect(state.cart).toHaveLength(1);
   });
   it("retains cart, note and chosen children after failure and ignores rapid repeated confirms", async () => {
     await mount();
@@ -372,13 +434,12 @@ describe("Lesson shortlist and comparison", () => {
       state.setNote("new", "Ask about trial");
       state.setCartChildIds(["alex"]);
     });
-    fireEvent.click(screen.getByRole("button", { name: "Review selection" }));
     fireEvent.click(
       screen.getByRole("button", { name: "Close lesson review" }),
     );
     expect(state.cart).toHaveLength(1);
     expect(state.cartChildIds).toEqual(["alex"]);
-    fireEvent.click(screen.getByRole("button", { name: "Review selection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review and save" }));
     expect(
       (
         screen.getByRole("textbox", {
@@ -465,7 +526,9 @@ describe("Lesson shortlist and comparison", () => {
     await screen.findByRole("table");
     expect(screen.queryByRole("combobox", { name: "For child" })).toBeNull();
     expect(screen.getAllByRole("columnheader")).toHaveLength(3);
-    expect(screen.getAllByText(/Lowest comparable fee/)).toHaveLength(2);
+    // Equal fees are summarised once rather than flagged on every column.
+    expect(screen.getByText("S$30/hour at every centre")).toBeTruthy();
+    expect(screen.queryByText("Lowest fee")).toBeNull();
     expect(state.selected).toEqual(["entry-one", "entry-two"]);
     expect(state.childFilter).toBe("alex");
     fireEvent.click(screen.getByRole("link", { name: "Saved route" }));
@@ -535,7 +598,10 @@ describe("Lesson shortlist and comparison", () => {
     saved = [{ ...entry(), lesson: null, unavailable: true }];
     await mount();
     expect(screen.getByText("Lesson no longer offered")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /Mathematics/ })).toBeTruthy();
+    // The card's own lesson heading (the group heading also names the subject).
+    expect(
+      screen.getByRole("heading", { level: 3, name: /Mathematics/ }),
+    ).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
   it("flags a changed lesson and offers its saved values", async () => {
@@ -596,7 +662,9 @@ describe("Lesson shortlist and comparison", () => {
         screen.getByRole("region", { name: "Lesson comparison table" }),
       ).toBeTruthy(),
     );
-    expect(screen.getAllByText(/Lowest comparable fee/)).toHaveLength(2);
+    // Equal fees are summarised once rather than flagged on every column.
+    expect(screen.getByText("S$30/hour at every centre")).toBeTruthy();
+    expect(screen.queryByText("Lowest fee")).toBeNull();
     expect(
       env.api.request.mock.calls.every(
         ([p]) =>
@@ -718,7 +786,7 @@ describe("Lesson shortlist and comparison", () => {
       finish({
         columns: [],
         capturedAt: new Date().toISOString(),
-        highlights: { lowestFee: [], highestRating: [] },
+        highlights: { lowestFee: [] },
       });
       await request;
     });
@@ -806,7 +874,7 @@ describe("Lesson shortlist and comparison", () => {
       finish({
         columns: [],
         capturedAt: new Date().toISOString(),
-        highlights: { lowestFee: [], highestRating: [] },
+        highlights: { lowestFee: [] },
       });
       await comparing;
     });
@@ -915,6 +983,64 @@ describe("Lesson shortlist and comparison", () => {
   });
 });
 
+describe("Shortlist organised for comparing", () => {
+  it("groups lessons by subject and year and compares a whole group in one step", async () => {
+    saved = [
+      entry(),
+      entry("two", "MATHEMATICS", "TUESDAY"),
+      entry("three", "ENGLISH"),
+    ];
+    await mount();
+    expect(screen.getByRole("region", { name: "English · P3" })).toBeTruthy();
+    const maths = screen.getByRole("region", { name: "Mathematics · P3" });
+    expect(maths.textContent).toContain("2 lessons");
+    expect(screen.getByText(/Save another to compare/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Compare these 2" }));
+    expect(state.selected).toEqual(["entry-one", "entry-two"]);
+    expect(
+      await screen.findByRole("region", { name: "Lesson comparison table" }),
+    ).toBeTruthy();
+  });
+  it("greys out lessons that cannot join the comparison and shows a compare tray", async () => {
+    saved = [
+      entry(),
+      entry("two", "MATHEMATICS", "TUESDAY"),
+      entry("three", "ENGLISH"),
+    ];
+    await mount();
+    const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
+    expect(boxes).toHaveLength(3);
+    act(() => state.select("entry-one"));
+    expect(
+      screen.getByText(
+        "Can only be compared with other Mathematics P3 lessons",
+      ),
+    ).toBeTruthy();
+    const english = screen.getByRole("region", { name: "English · P3" });
+    expect(english.querySelector("article")!.className).toContain(
+      "compare-incompatible",
+    );
+    expect(
+      (english.querySelector("input[type=checkbox]") as HTMLInputElement)
+        .disabled,
+    ).toBe(true);
+    const tray = screen.getByRole("complementary", {
+      name: "Lessons to compare",
+    });
+    expect(tray.textContent).toContain("Mathematics · P3 · 1 of 4");
+    expect(tray.textContent).toContain("Choose at least one more lesson");
+    expect(screen.queryByRole("link", { name: /Compare lessons/ })).toBeNull();
+    act(() => state.select("entry-two"));
+    expect(
+      screen.getByRole("link", { name: "Compare lessons (2)" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(state.selected).toEqual([]);
+    expect(
+      screen.queryByRole("complementary", { name: "Lessons to compare" }),
+    ).toBeNull();
+  });
+});
 describe("Historical travel in lesson comparison", () => {
   const travel = (address = "Home", longitude = 103.85) => ({
     capturedAt: "2026-10-20T06:00:00Z",
@@ -957,7 +1083,7 @@ describe("Historical travel in lesson comparison", () => {
       travelContext: { departureTime: "14:00", origin: { address: "Home" } },
     });
   });
-  it("warns for different origins and shows historical times without routing, matching or a child selector", async () => {
+  it("groups saved journeys by starting place and marks lessons not checked from there", async () => {
     saved = [
       history(entry("one")),
       history(entry("two"), travel("School", 103.9)),
@@ -969,38 +1095,114 @@ describe("Historical travel in lesson comparison", () => {
     });
     env.api.request.mockClear();
     fireEvent.click(screen.getByText("Compare route"));
-    expect(await screen.findByText(/different origin locations/)).toBeTruthy();
-    expect(screen.getByText("Origin: Home")).toBeTruthy();
-    expect(screen.getByText("Origin: School")).toBeTruthy();
-    expect(screen.getAllByText(/Available to depart: 2:00 PM/)).toHaveLength(2);
-    expect(screen.getAllByText(/Travel: approximately 20 min/)).toHaveLength(2);
+    expect(
+      await screen.findByRole("rowheader", { name: "From Home" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("rowheader", { name: "From School" })).toBeTruthy();
+    expect(screen.getAllByText("Not checked from here")).toHaveLength(2);
+    expect(screen.getAllByText("About 20 min by bus")).toHaveLength(2);
+    // Older saves recorded the time the parent entered.
+    expect(screen.getAllByText("Ready to leave 2:00 PM")).toHaveLength(2);
+    expect(screen.getByText(/Save this journey too/)).toBeTruthy();
+    expect(screen.queryByText(/different origin locations/)).toBeNull();
+    expect(screen.queryByText("Quickest")).toBeNull();
     expect(screen.queryByRole("combobox", { name: "For child" })).toBeNull();
-    expect(screen.queryByText(/Compare travel/)).toBeNull();
     expect(
       env.api.request.mock.calls.every(
         ([p]) => p === "/shortlist/compare-lessons",
       ),
     ).toBe(true);
   });
-  it("does not warn for matching coordinates with different address labels, and leaves old saves unknown", async () => {
-    saved = [
-      history(entry("one")),
-      history(entry("two"), travel("Home postal label")),
-    ];
+  it("treats the same coordinates as one starting place, flags the quickest, and shows lessons with no journey", async () => {
+    const slower = travel("Home postal label");
+    slower.estimate.providerMinutes = 35;
+    slower.capturedAt = "2026-10-21T06:00:00Z";
+    saved = [history(entry("one")), history(entry("two"), slower)];
     await mount();
     act(() => {
       state.select("entry-one");
       state.select("entry-two");
     });
     fireEvent.click(screen.getByText("Compare route"));
-    await screen.findByText("Origin: Home");
-    expect(screen.queryByText(/different origin locations/)).toBeNull();
+    // The row takes the most recent label for that place.
+    expect(
+      await screen.findByRole("rowheader", { name: "From Home postal label" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("rowheader", { name: "From Home" })).toBeNull();
+    expect(screen.queryByText("Not checked from here")).toBeNull();
+    expect(screen.getAllByText("Quickest")).toHaveLength(1);
+    expect(screen.getByText("About 35 min by bus")).toBeTruthy();
     saved[1]!.foundContexts = [];
     await act(async () => state.reload());
     await act(async () => state.compare());
+    expect(await screen.findByText("Not checked from here")).toBeTruthy();
+    expect(screen.queryByText("Quickest")).toBeNull();
+    saved[0]!.foundContexts = [];
+    await act(async () => state.reload());
+    await act(async () => state.compare());
+    expect(await screen.findAllByText("No journey saved")).toHaveLength(2);
+  });
+  it("adds the journey from a new starting place to a saved lesson without touching its tags", async () => {
+    const home = travel();
+    const school = travel("School", 103.9);
+    saved = [history(entry("new"), home)];
+    saved[0]!.children = [{ childId: "alex", name: "Alex" }];
+    await mount();
+    env.captureTravelContext.mockReturnValue(home);
+    expect(state.missingJourney("new", "centre-a")).toBeNull();
+    env.captureTravelContext.mockReturnValue({ ...school, estimate: null });
+    expect(state.missingJourney("new", "centre-a")).toBeNull();
+    env.captureTravelContext.mockReturnValue(school);
+    expect(state.missingJourney("new", "centre-a")).toEqual(school);
+    fireEvent.click(screen.getByText("View centre lessons"));
+    fireEvent.click(await screen.findByText("Save this journey too"));
+    await waitFor(() =>
+      expect(state.message).toBe("Journey from School added."),
+    );
+    const write = env.api.request.mock.calls.find(
+      ([path]) => path === "/shortlist/lesson-cart",
+    )!;
+    expect(JSON.parse(write[1].body)).toEqual({
+      items: [{ sessionId: "new", travelContext: school }],
+      childIds: [],
+    });
+    expect(state.entries[0]!.foundContexts).toHaveLength(2);
+    expect(state.entries[0]!.children).toEqual([
+      { childId: "alex", name: "Alex" },
+    ]);
+    expect(state.missingJourney("new", "centre-a")).toBeNull();
+    expect(screen.queryByText("Save this journey too")).toBeNull();
+    expect(await screen.findByText(/✓ Journey from School added/)).toBeTruthy();
+  });
+  it("leads with the lowest fee and quickest journey, and lets a lesson be removed from the comparison", async () => {
+    const pricier = entry("two", "MATHEMATICS", "TUESDAY");
+    pricier.lesson = { ...pricier.lesson!, fee: 45 };
+    pricier.centre = { ...pricier.centre!, name: "Second Centre" };
+    const slower = travel();
+    slower.estimate.providerMinutes = 35;
+    saved = [history(entry()), history(pricier, slower)];
+    await mount();
+    act(() => {
+      state.select("entry-one");
+      state.select("entry-two");
+    });
+    fireEvent.click(screen.getByText("Compare route"));
+    const summary = await screen.findByLabelText("Comparison summary");
+    expect(summary.textContent).toContain("Lowest fee");
+    expect(summary.textContent).toContain("Test Centre · S$30/hour");
+    expect(summary.textContent).toContain("Quickest from Home");
+    expect(summary.textContent).toContain("Test Centre · about 20 min");
+    expect(screen.getAllByText("Lowest fee")).toHaveLength(2);
+    expect(screen.getAllByText("Quickest")).toHaveLength(1);
+    expect(screen.queryByText("Provider rating")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Remove Second Centre from comparison",
+      }),
+    );
+    expect(state.selected).toEqual(["entry-one"]);
     expect(
-      await screen.findByText("Travel context not recorded."),
+      await screen.findByText(/Select two to four active lessons/),
     ).toBeTruthy();
-    expect(screen.getByText(/Origin history is missing/)).toBeTruthy();
   });
 });

@@ -1,5 +1,5 @@
 import { timeRange } from "../timeDisplay";
-import { SavedTravel } from "./SavedTravelSnapshot";
+import { SavedTravel, journeySummary } from "./SavedTravelSnapshot";
 import type {
   FoundUsingContext,
   FoundUsingSnapshot,
@@ -11,8 +11,12 @@ const budget = (amount: number | null, unit: string) =>
     ? "Any fee"
     : `≤ S$${amount}/${unit === "HOURLY" ? "hour" : "month"}`;
 export function foundUsingSummary(snapshot: FoundUsingSnapshot): string {
-  if (snapshot.source === "DETAILS")
-    return `Saved from centre details${snapshot.note ? ` · ${snapshot.note}` : ""}`;
+  if (snapshot.source === "DETAILS") {
+    const base = snapshot.travelContext
+      ? journeySummary(snapshot.travelContext)
+      : "Saved lesson";
+    return `${base}${snapshot.note ? ` · Note: ${snapshot.note}` : ""}`;
+  }
   if (snapshot.source === "DISCOVERY")
     return [
       "Map search",
@@ -42,26 +46,37 @@ export function FoundUsingTags({
   contexts: FoundUsingContext[];
 }) {
   if (!contexts.length)
-    return <p className="fine-print">Original search context not recorded.</p>;
-  return (
-    <section className="found-using" aria-label="Found using">
-      <h4>Found using</h4>
+    return (
       <p className="fine-print">
-        Saved context, not a current match assessment. Expand a tag for details.
+        Nothing else was recorded when this was saved.
+      </p>
+    );
+  return (
+    <section className="found-using" aria-label="When you saved it">
+      <h4>When you saved it</h4>
+      <p className="fine-print">
+        Recorded at the time of saving and not re-checked since. Expand for
+        details.
       </p>
       {contexts.map((context) => (
         <details key={context.id}>
           <summary>{foundUsingSummary(context.snapshot)}</summary>
-          <p className="fine-print">
-            Saved{" "}
-            {new Date(context.capturedAt).toLocaleString("en-SG", {
-              timeZone: "Asia/Singapore",
-              dateStyle: "medium",
-              timeStyle: "short",
-              hour12: true,
-            })}{" "}
-            · Singapore time
-          </p>
+          {/* A saved journey already shows when it was checked. */}
+          {!(
+            context.snapshot.source === "DETAILS" &&
+            context.snapshot.travelContext
+          ) && (
+            <p className="fine-print">
+              Saved{" "}
+              {new Date(context.capturedAt).toLocaleString("en-SG", {
+                timeZone: "Asia/Singapore",
+                dateStyle: "medium",
+                timeStyle: "short",
+                hour12: true,
+              })}{" "}
+              · Singapore time
+            </p>
+          )}
           {context.snapshot.source === "DETAILS" &&
             context.snapshot.travelContext && (
               <SavedTravel context={context.snapshot.travelContext} />

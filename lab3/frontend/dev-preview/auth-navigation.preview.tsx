@@ -91,11 +91,9 @@ class PreviewApi extends LessonPreviewApi {
     if (path.startsWith("/conversations")) return [] as T;
     if (path === "/workspace")
       return { centres: [], drafts: [], registrations: [] } as T;
-    if (path.startsWith("/centres/") && path.includes("includeProvider=false"))
+    if (path.startsWith("/centres/"))
       return {
         centre: this.centres[0],
-        snapshot: null,
-        providerState: "NOT_LINKED",
         regionSource: "PUBLISHED",
         approvalLabel: "Not approved on this platform",
         mapUrl: "https://www.google.com/maps/search/?api=1&query=Singapore",

@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import type { CentreResult, Coordinate, PlacesSnapshot } from "../types";
+import type { CentreResult, Coordinate } from "../types";
 import { useDiscovery } from "../contexts/DiscoveryContext";
 import { label } from "../api";
-import { shouldExpandArea, straightLineKm } from "../mapLocation";
+import { shouldExpandArea } from "../mapLocation";
 
 // Mainland and surrounding Singapore islands, including Tuas and Pulau Tekong.
 const singaporeView: L.LatLngBoundsLiteral = [
@@ -15,22 +15,17 @@ const singaporeView: L.LatLngBoundsLiteral = [
 export interface CentreMapProps {
   point: Coordinate;
   centres: CentreResult[];
-  livePlaces: PlacesSnapshot[];
   onCentreSelect(id: string): void;
-  onPlaceSelect(id: string): void;
 }
 
 /**
- * OneMap basemap + unnumbered pins with accessible centre/place names.
- * Leaflet owns only the map subtree; React owns controls/state. Provider labels are
- * rendered as text nodes, never interpolated into popup HTML.
+ * OneMap basemap + unnumbered pins with accessible centre names.
+ * Leaflet owns only the map subtree; React owns controls/state.
  */
 export function CentreMap({
   point,
   centres,
-  livePlaces,
   onCentreSelect,
-  onPlaceSelect,
 }: CentreMapProps) {
   const {
     filters,
@@ -261,7 +256,6 @@ export function CentreMap({
       coordinate: Coordinate,
       name: string,
       onSelect: () => void,
-      rating: number | null | undefined,
       distance: number,
     ) {
       if (
@@ -290,7 +284,7 @@ export function CentreMap({
       const heading = document.createElement("h2");
       heading.textContent = name;
       const details = document.createElement("p");
-      details.textContent = `${rating != null ? `Rating ${rating} / 5` : "Rating unavailable"} · ${distance.toFixed(1)} km straight-line from search point`;
+      details.textContent = `${distance.toFixed(1)} km straight-line from search point`;
       const action = document.createElement("button");
       action.type = "button";
       action.className = "discovery-map-action";
@@ -314,7 +308,6 @@ export function CentreMap({
             item.coordinate,
             item.name,
             () => onCentreSelect(item.id),
-            null,
             item.distanceKm,
           );
           continue;
@@ -391,7 +384,7 @@ export function CentreMap({
           .addTo(layer);
       }
     }
-    centres.forEach(({ centre, snapshot, distanceKm }) => {
+    centres.forEach(({ centre, distanceKm }) => {
       if (centre.latitude !== null && centre.longitude !== null)
         addMarker(
           {
@@ -400,26 +393,13 @@ export function CentreMap({
           },
           centre.name ?? "Tuition centre",
           () => onCentreSelect(centre.centre_id),
-          snapshot?.rating,
           distanceKm,
-        );
-    });
-    livePlaces.forEach((place) => {
-      if (place.coordinate)
-        addMarker(
-          place.coordinate,
-          place.name ?? "Place",
-          () => onPlaceSelect(place.placeId),
-          place.rating,
-          straightLineKm(point, place.coordinate),
         );
     });
   }, [
     point,
     centres,
-    livePlaces,
     onCentreSelect,
-    onPlaceSelect,
     filters.region,
     hasSearchLocation,
     result?.mapItems,

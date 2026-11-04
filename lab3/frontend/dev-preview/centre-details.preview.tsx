@@ -9,8 +9,6 @@ import { LessonShortlistProvider } from "../src/contexts/LessonShortlistContext"
 import { ConversationProvider } from "../src/contexts/ConversationContext";
 import { LessonPreviewApi } from "./lesson-shortlist.fixture";
 import { matchingFixture } from "./matching.fixture";
-import type { PlacesSnapshot } from "../src/types";
-import { ApiError } from "../src/api";
 import "../src/styles.css";
 const params = new URLSearchParams(location.search),
   state = params.get("state") ?? "default",
@@ -19,7 +17,7 @@ const centre = matchingFixture().matches[0]!.centre;
 Object.assign(centre, {
   name: "Synthetic Learning Studio",
   address: "Fictional centre address · Singapore",
-  place_id: state === "not-linked" ? null : "synthetic-linked",
+  place_id: null,
   phone_number: state === "missing" ? null : "6123 4567",
   opening_hours:
     state === "missing"
@@ -64,76 +62,22 @@ centre.sessions = Array.from({ length: 12 }, (_, index) => ({
   end_time: `${15 + Math.floor(index / lessonDays.length)}:00:00`,
 }));
 
-const snapshot: PlacesSnapshot = {
-  placeId: "synthetic-linked",
-  name: centre.name,
-  address: centre.address,
-  coordinate: null,
-  postalCode: null,
-  rating: state === "missing" ? null : 4.3,
-  reviewCount: state === "missing" ? null : 28,
-  phone: state === "missing" ? null : "6234 5678",
-  openingHours:
-    state === "missing"
-      ? []
-      : ["Monday–Friday: 2–9 pm", "Saturday: 9 am–6 pm", "Sunday: Closed"],
-  source: "Synthetic provider fixture",
-  retrievedAt: "2026-10-25T02:00:00Z",
-  attributions: [
-    { provider: "Synthetic attribution", providerUri: "https://example.org" },
-  ],
-};
 class DetailsPreviewApi extends LessonPreviewApi {
-  private providerReads = 0;
   private localReads = 0;
   override async request<T>(
     path: string,
     options: RequestInit = {},
   ): Promise<T> {
-    if (path.includes("includeProvider=false")) {
+    if (path.startsWith("/centres/")) {
       if (state === "initial-error" && this.localReads++ < 1)
         throw new Error("Synthetic offline response");
       return {
         centre,
-        snapshot: null,
-        providerState: centre.place_id ? "NOT_REQUESTED" : "NOT_LINKED",
         regionSource: "PUBLISHED",
         approvalLabel: centre.approved
           ? "Approved centre - registration reviewed"
           : "Not approved on this platform",
         mapUrl: "https://www.google.com/maps/search/?api=1&query=Singapore",
-      } as T;
-    }
-    if (
-      path.endsWith("/provider-details") ||
-      path.startsWith("/centres/places/")
-    ) {
-      this.providerReads++;
-      await new Promise((resolve) =>
-        setTimeout(resolve, state === "loading" ? 12000 : 500),
-      );
-      if (state === "not-configured")
-        return {
-          snapshot: null,
-          providerState: "NOT_CONFIGURED",
-          retryAvailable: false,
-        } as T;
-      const failed =
-        (state === "provider-error" && this.providerReads === 1) ||
-        (state === "refresh-error" && this.providerReads > 1);
-      if (path.startsWith("/centres/places/")) {
-        if (failed)
-          throw new ApiError(
-            503,
-            "PLACES_UNAVAILABLE",
-            "Synthetic provider outage",
-          );
-        return snapshot as T;
-      }
-      return {
-        snapshot: failed ? null : snapshot,
-        providerState: failed ? "UNAVAILABLE" : "AVAILABLE",
-        retryAvailable: true,
       } as T;
     }
     if (path.startsWith("/conversations?")) return [] as T;
@@ -171,11 +115,7 @@ createRoot(document.getElementById("root")!).render(
       }}
     >
       <MemoryRouter
-        initialEntries={[
-          params.get("listing") === "provider"
-            ? "/places/synthetic-linked"
-            : `/centres/${centre.centre_id}`,
-        ]}
+        initialEntries={[`/centres/${centre.centre_id}`]}
       >
         <ChildProvider>
           <PreferenceProvider>

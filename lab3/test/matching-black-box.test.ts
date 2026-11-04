@@ -16,7 +16,6 @@ describe("MatchingControl black box: equivalence partitions and boundary values"
       const result = await matching.evaluateCandidate(
         context,
         centreFixture({ fee_per_month: fee }),
-        null,
       );
       assert.equal(result.matches, expected);
       assert.equal(
@@ -38,7 +37,6 @@ describe("MatchingControl black box: equivalence partitions and boundary values"
         centreFixture({
           sessions: [sessionFixture({ start_time: start, end_time: end })],
         }),
-        null,
       );
       assert.equal(result.matches, expected);
       assert.equal(
@@ -61,11 +59,7 @@ describe("MatchingControl black box: equivalence partitions and boundary values"
         origin_longitude: "103.8",
       });
       routing.outcome.minutes = providerMinutes;
-      const result = await matching.evaluateCandidate(
-        context,
-        centreFixture(),
-        null,
-      );
+      const result = await matching.evaluateCandidate(context, centreFixture());
       assert.equal(result.matches, expected);
       assert.ok(Math.abs(result.effectiveMinutes! - effectiveMinutes) < 1e-9);
       assert.equal(
@@ -88,48 +82,43 @@ describe("MatchingControl black box: equivalence partitions and boundary values"
       fee_per_month: null,
       sessions: [sessionFixture({ day: "SUNDAY" })],
     });
-    const result = await matching.evaluateCandidate(context, centre, null);
+    const result = await matching.evaluateCandidate(context, centre);
     assert.equal(result.matches, true);
     assert.equal(result.fee, null);
     centre.sessions[0]!.subject = "SCIENCE";
     assert.equal(
-      (await matching.evaluateCandidate(context, centre, null)).failure
-        ?.category,
+      (await matching.evaluateCandidate(context, centre)).failure?.category,
       "SUBJECT_NOT_OFFERED",
     );
   });
 
   it("BB05 ranking is lexicographic, separates non-matches and preserves inputs", async () => {
     const { matching, context } = matchingFixture();
-    const base = await matching.evaluateCandidate(
-      context,
-      centreFixture(),
-      null,
-    );
+    const base = await matching.evaluateCandidate(context, centreFixture());
     const results = [
       {
         ...base,
         centre: centreFixture({ centre_id: "a" }),
         fee: 100,
-        rating: 3,
+        effectiveMinutes: 30,
       },
       {
         ...base,
         centre: centreFixture({ centre_id: "b" }),
         fee: 200,
-        rating: 5,
+        effectiveMinutes: 10,
       },
       {
         ...base,
         centre: centreFixture({ centre_id: "c" }),
         fee: 100,
-        rating: 4,
+        effectiveMinutes: 20,
       },
       {
         ...base,
         centre: centreFixture({ centre_id: "d" }),
         fee: 1,
-        rating: 5,
+        effectiveMinutes: 10,
         matches: false,
         failure: {
           category: "TIME_SLOT_UNAVAILABLE",
@@ -138,7 +127,7 @@ describe("MatchingControl black box: equivalence partitions and boundary values"
       },
     ];
     const before = structuredClone(results);
-    const byFee = matching.rankResults(results, ["MONTHLY_FEE", "RATING"]);
+    const byFee = matching.rankResults(results, ["MONTHLY_FEE", "TRAVEL_TIME"]);
     assert.deepEqual(
       byFee.matches.map((r) => r.centre.centre_id),
       ["c", "a", "b"],
@@ -151,7 +140,7 @@ describe("MatchingControl black box: equivalence partitions and boundary values"
     assert.equal(byFee.suggestion, null);
     assert.deepEqual(
       matching
-        .rankResults(results, ["RATING", "MONTHLY_FEE"])
+        .rankResults(results, ["TRAVEL_TIME", "MONTHLY_FEE"])
         .matches.map((r) => r.centre.centre_id),
       ["b", "c", "a"],
     );
@@ -160,7 +149,7 @@ describe("MatchingControl black box: equivalence partitions and boundary values"
 
   it("BB06 empty results return zero counts and recovery guidance", () => {
     const { matching } = matchingFixture();
-    const result = matching.rankResults([], ["RATING"]);
+    const result = matching.rankResults([], ["TRAVEL_TIME"]);
     assert.deepEqual(result.matches, []);
     assert.deepEqual(result.nonMatches, []);
     assert.deepEqual(result.counts, { matches: 0, nonMatches: 0 });

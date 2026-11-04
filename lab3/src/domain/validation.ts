@@ -3,10 +3,11 @@ import {
   days,
   levels,
   modes,
-  priorities,
   regions,
+  primarySubjectMessage,
   roles,
   subjects,
+  subjectsForLevel,
 } from "./types.js";
 
 export const uuid = z.uuid();
@@ -14,6 +15,19 @@ const text = (max: number) => z.string().trim().min(1).max(max);
 const unique = <T>(items: T[]) => new Set(items).size === items.length;
 const set = <T extends z.ZodType>(item: T, min: number, max: number) =>
   z.array(item).min(min).max(max).refine(unique, "Values must be distinct");
+/** Accept and discard the retired priority so older clients remain compatible. */
+export const rankingPrioritiesData = z
+  .array(z.enum(["TRAVEL_TIME", "MONTHLY_FEE", "RATING"]))
+  .min(1)
+  .max(3)
+  .refine(unique, "Values must be distinct")
+  .transform((values) => {
+    const supported = values.filter(
+      (priority): priority is "TRAVEL_TIME" | "MONTHLY_FEE" =>
+        priority !== "RATING",
+    );
+    return supported.length ? supported : ["MONTHLY_FEE" as const];
+  });
 const time = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:mm in Asia/Singapore");
@@ -27,11 +41,21 @@ export const slot = z
     message: "End must be after start",
     path: ["endTime"],
   });
-export const childData = z.strictObject({
-  name: text(64),
-  level: z.enum(levels),
-  subjects: set(z.enum(subjects), 1, 13),
-});
+export const childData = z
+  .strictObject({
+    name: text(64),
+    level: z.enum(levels),
+    subjects: set(z.enum(subjects), 1, 13),
+  })
+  .superRefine((v, ctx) => {
+    const allowed = subjectsForLevel(v.level);
+    if (v.subjects.some((s) => !allowed.includes(s)))
+      ctx.addIssue({
+        code: "custom",
+        message: primarySubjectMessage,
+        path: ["subjects"],
+      });
+  });
 export const preferenceData = z
   .strictObject({
     subject: z.enum(subjects),
@@ -67,7 +91,7 @@ export const preferenceData = z
       "CAR",
       "BUS",
     ]),
-    rankingPriorities: set(z.enum(priorities), 1, 3).optional(),
+    rankingPriorities: rankingPrioritiesData.optional(),
   })
   .superRefine((v, ctx) => {
     if (v.budgetUnit === "MONTHLY" && v.budget !== null && v.budget < 50)
@@ -224,6 +248,15 @@ export const centreDetailsData = profileBase
   .strip();
 /** New details writes reject lesson/protected fields; incomplete private drafts are valid. */
 export const centreDetailsDraftData = centreDetailsData.strict().partial();
+/** Immediately editable contact details; reviewed identity/location fields are omitted. */
+export const centreContactEditData = profileBase
+  .pick({
+    contactEmail: true,
+    phoneNumber: true,
+    description: true,
+    openingHours: true,
+  })
+  .strict();
 
 export const profileData = profileBase
   .superRefine((v, ctx) => {
@@ -357,6 +390,24 @@ export const hourlyPublicationData = profileData.superRefine((value, ctx) => {
       path: ["offerings"],
       message: "Add complete subject-level hourly fees before publishing.",
     });
+  // Primary levels only take primary subjects (e.g. no P2 Chemistry). Checked on
+  // publish, not on reads, so older saved listings can still be displayed.
+  value.offerings?.forEach((o, i) => {
+    if (!subjectsForLevel(o.level).includes(o.subject))
+      ctx.addIssue({
+        code: "custom",
+        path: ["offerings", i, "subject"],
+        message: primarySubjectMessage,
+      });
+  });
+  value.sessions.forEach((session, i) => {
+    if (!subjectsForLevel(session.level).includes(session.subject))
+      ctx.addIssue({
+        code: "custom",
+        path: ["sessions", i, "subject"],
+        message: primarySubjectMessage,
+      });
+  });
 });
 
 export const draftData = z
@@ -451,5 +502,6 @@ export type PreferenceData = Omit<
 > & { budgetUnit?: "HOURLY" | "MONTHLY" };
 export type ProfileData = z.infer<typeof profileData>;
 export type CentreIdentityData = z.infer<typeof centreDetailsData>;
+export type CentreContactEditData = z.infer<typeof centreContactEditData>;
 export type DraftData = z.infer<typeof draftData>;
 export type SearchFilter = z.infer<typeof searchFilter>;

@@ -16,6 +16,12 @@ export const savedTravelContextData = z.strictObject({
     .string()
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
     .nullable(),
+  /** Recommended latest departure (Singapore HH:mm); replaces entered departure times. */
+  leaveBy: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .nullable()
+    .optional(),
   estimate: z
     .strictObject({
       requestedAt: z.iso.datetime(),
@@ -35,22 +41,41 @@ export type LessonSchedule = {
   start_time: string;
   end_time: string;
 };
-export function latestTravelContext(
+/** Every journey recorded with this saved lesson, in the order it was saved. */
+function savedJourneys(contexts: FoundUsingContext[]): SavedTravelContext[] {
+  return contexts
+    .filter((c) => c.snapshot.source === "DETAILS" && c.snapshot.travelContext)
+    .map(
+      (c) =>
+        (c.snapshot as Extract<FoundUsingSnapshot, { source: "DETAILS" }>)
+          .travelContext!,
+    );
+}
+/**
+ * The latest saved journey from each starting place, keyed by its coordinates so
+ * the same place saved under different address labels counts once. Saves made
+ * without a starting address are left out. Newest first.
+ */
+export function journeysByOrigin(
   contexts: FoundUsingContext[],
-): SavedTravelContext | null {
-  return (
-    contexts
-      .filter(
-        (c) => c.snapshot.source === "DETAILS" && c.snapshot.travelContext,
-      )
-      .map(
-        (c) =>
-          (c.snapshot as Extract<FoundUsingSnapshot, { source: "DETAILS" }>)
-            .travelContext!,
-      )
-      .sort((a, b) => Date.parse(b.capturedAt) - Date.parse(a.capturedAt))[0] ??
-    null
-  );
+): { key: string; journey: SavedTravelContext }[] {
+  const latest = new Map<string, SavedTravelContext>();
+  for (const journey of savedJourneys(contexts)) {
+    const key = travelOriginKey(journey);
+    if (!key) continue;
+    const previous = latest.get(key);
+    if (
+      !previous ||
+      Date.parse(journey.capturedAt) > Date.parse(previous.capturedAt)
+    )
+      latest.set(key, journey);
+  }
+  return [...latest]
+    .map(([key, journey]) => ({ key, journey }))
+    .sort(
+      (a, b) =>
+        Date.parse(b.journey.capturedAt) - Date.parse(a.journey.capturedAt),
+    );
 }
 export function travelOriginKey(context: SavedTravelContext): string | null {
   return context.origin

@@ -13,7 +13,6 @@ import {
   centreFixture,
   contextFixture,
   sessionFixture,
-  TestPlacesGateway,
   TestRoutingGateway,
 } from "./fixtures.js";
 
@@ -36,13 +35,7 @@ function setup() {
   const repository = {
     publicCentres: async () => structuredClone(centres),
   } as unknown as CentreRepository;
-  const places = new TestPlacesGateway();
-  let searches = 0,
-    regionCalls = 0;
-  places.searchPlaces = async () => {
-    searches++;
-    return [];
-  };
+  let regionCalls = 0;
   const maps = {
     planningRegion: async (point: { latitude: number }) => {
       regionCalls++;
@@ -53,7 +46,7 @@ function setup() {
     },
   } as unknown as MapsGateway;
   const routing = new TestRoutingGateway();
-  const discovery = new DiscoveryControl(repository, places, maps);
+  const discovery = new DiscoveryControl(repository, maps);
   const matching = new MatchingControl(
     {
       context: async () => structuredClone(context),
@@ -69,7 +62,7 @@ function setup() {
     matching,
     actor,
     routing,
-    counts: () => ({ searches, regionCalls }),
+    counts: () => ({ regionCalls }),
   };
 }
 
@@ -89,7 +82,6 @@ describe("Nationwide preference matching and cache correctness", () => {
     );
     assert.equal(result.candidateScope, "SINGAPORE_PUBLIC_CENTRES");
     assert.equal(result.counts.matches, 2);
-    assert.equal(s.counts().searches, 0);
     assert.equal(s.routing.requests.length, 0);
   });
   it("does not truncate the nationwide catalogue at discovery's 50-record cap", async () => {
@@ -140,7 +132,7 @@ describe("Nationwide preference matching and cache correctness", () => {
     );
     assert.equal(result.matches[0]?.centre.regionState, "AVAILABLE");
     const before = s.counts();
-    s.context.preferences.ranking_priorities = ["RATING", "MONTHLY_FEE"];
+    s.context.preferences.ranking_priorities = ["MONTHLY_FEE"];
     const ranked = await s.matching.reapplyRanking(
       s.actor,
       s.context.child.child_id,
@@ -222,7 +214,7 @@ describe("Nationwide preference matching and cache correctness", () => {
       honoursArrival: true,
       transitVehicles: ["BUS"],
     });
-    const result = await s.matching.evaluateCandidate(s.context, centre, null);
+    const result = await s.matching.evaluateCandidate(s.context, centre);
     assert.equal(result.failure?.category, "TRAVEL_TIME_EXCEEDED");
     assert.equal(result.session?.session_id, costly.session_id);
     assert.equal(result.fee, 80);
@@ -248,7 +240,6 @@ describe("Nationwide preference matching and cache correctness", () => {
     const result = await s.matching.evaluateCandidate(
       s.context,
       s.centres[0]!,
-      null,
     );
     assert.equal(result.failure?.category, "TRAVEL_TIME_UNAVAILABLE");
     assert.equal(result.travel?.status, "UNSUPPORTED_TIMING");

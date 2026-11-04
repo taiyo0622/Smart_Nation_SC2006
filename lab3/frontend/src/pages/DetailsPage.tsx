@@ -14,7 +14,6 @@ import { LessonShortlistStatus } from "../components/LessonSaveButton";
 import { lowestHourlyRate } from "../../../src/domain/pricing";
 import { CentreLessonTable } from "../components/CentreLessonTable";
 import {
-  attributionItems,
   displayTimestamp,
   localSource,
   openingHoursLines,
@@ -25,32 +24,21 @@ import "../styles.details.css";
 
 /** Public details keep all fetch/retry state in a route-scoped context. */
 export function DetailsPage() {
-  const { id, placeId } = useParams();
-  return (
-    <CentreDetailsProvider id={id} placeId={placeId}>
-      <DetailsContent />
-    </CentreDetailsProvider>
-  );
+  const { id } = useParams();
+  return <CentreDetailsProvider id={id}><DetailsContent /></CentreDetailsProvider>;
 }
 function DetailsContent() {
   const state = useCentreDetails(),
     { account, loading: authLoading } = useAuth();
-  const { details, snapshot, providerOnly } = state;
+  const { details } = state;
   const centre = details?.centre;
-  const name =
-    readableText(centre?.name) ??
-    readableText(snapshot?.name) ??
-    "Tuition centre";
-  const address =
-    readableText(centre?.address) ??
-    readableText(snapshot?.address) ??
-    "Address unavailable";
-  const mapUrl = centre
-    ? (safeExternalUrl(details?.mapUrl) ??
-      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${address}`)}`)
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(snapshot ? `${name} ${address}` : "tuition centre Singapore")}&query_place_id=${encodeURIComponent(state.placeId ?? "")}`;
+  const name = readableText(centre?.name) ?? "Tuition centre";
+  const address = readableText(centre?.address) ?? "Address unavailable";
+  const mapUrl =
+    safeExternalUrl(details?.mapUrl) ??
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${address}`)}`;
   const hourly = centre ? lowestHourlyRate(centre) : null;
-  const ready = !!centre || !!snapshot || (providerOnly && !state.loading);
+  const ready = !!centre;
   return (
     <div className="centre-details">
       <LessonShortlistStatus />
@@ -77,8 +65,7 @@ function DetailsContent() {
             <span
               className={`badge ${centre?.approved ? "approved" : "neutral"}`}
             >
-              {details?.approvalLabel ??
-                "Provider listing · not platform-approved"}
+              {details?.approvalLabel ?? "Centre listing"}
             </span>
             <h1>{name}</h1>
             <p className="details-address">{address}</p>
@@ -114,9 +101,7 @@ function DetailsContent() {
               </p>
             )}
           </header>
-          <div
-            className={`details-overview${providerOnly ? " details-provider-only" : ""}`}
-          >
+          <div className="details-overview">
             {centre && (
               <section
                 className="details-local"
@@ -125,6 +110,10 @@ function DetailsContent() {
                 <h2 id="published-information">About this centre</h2>
                 <p className="details-source">
                   {localSource(centre.offering_source)}
+                </p>
+                <p className="details-description">
+                  {readableText(centre.description) ??
+                    "No description provided yet."}
                 </p>
                 <div className="details-contact">
                   <div>
@@ -199,7 +188,6 @@ function DetailsContent() {
                 </div>
               </section>
             )}
-            <ProviderInformation />
           </div>
           <section
             className="details-lessons"
@@ -225,10 +213,7 @@ function DetailsContent() {
                 <CentreLessonTable centre={centre} />
               </>
             ) : (
-              <p>
-                This provider listing has no published lesson timetable. Lessons
-                cannot be saved here yet.
-              </p>
+              <p>Centre details are unavailable.</p>
             )}
             <p className="details-availability">
               Published slots and fees do not guarantee seats. Confirm
@@ -278,134 +263,6 @@ function Hours({ value }: { value: unknown }) {
     </ul>
   ) : (
     <span className="details-missing">Not supplied</span>
-  );
-}
-function ProviderInformation() {
-  const s = useCentreDetails(),
-    { snapshot, providerState, providerLoading } = s;
-  const google = snapshot?.source === "Google Places";
-  const credits = attributionItems(snapshot?.attributions ?? []);
-  return (
-    <section
-      className="details-provider"
-      aria-labelledby="provider-information"
-      aria-busy={providerLoading}
-    >
-      <div className="details-provider-head">
-        <h2 id="provider-information">Provider information</h2>
-        <span className="details-source">
-          {google
-            ? "Google Places"
-            : (snapshot?.source ?? "Optional live details")}
-        </span>
-      </div>
-      {providerLoading && (
-        <p role="status">
-          {snapshot
-            ? "Refreshing provider information…"
-            : "Loading provider information…"}
-        </p>
-      )}
-      {!providerLoading && providerState === "NOT_LINKED" && (
-        <p>
-          No provider listing is linked. Published local information remains
-          available.
-        </p>
-      )}
-      {!providerLoading && providerState === "NOT_CONFIGURED" && (
-        <p>
-          Live provider information is not configured for this application. It
-          is currently unavailable.
-          {snapshot && " Showing the last retrieved information below."}
-        </p>
-      )}
-      {!providerLoading && providerState === "UNAVAILABLE" && (
-        <Notice kind="error">
-          {s.providerError ||
-            "Provider information is temporarily unavailable."}{" "}
-          {snapshot
-            ? "Showing the last retrieved information below."
-            : "Try again without leaving this centre."}
-        </Notice>
-      )}
-      {snapshot && (
-        <>
-          <div className="details-rating">
-            <strong>{snapshot.rating ?? "Unavailable"}</strong>
-            <div>
-              <span>
-                Provider rating{snapshot.rating != null ? " / 5" : ""}
-              </span>
-              <span>
-                {snapshot.reviewCount != null
-                  ? `${snapshot.reviewCount} ${snapshot.reviewCount === 1 ? "review" : "reviews"}`
-                  : "Review count unavailable"}
-              </span>
-            </div>
-          </div>
-          <dl className="details-provider-facts">
-            <div>
-              <dt>Telephone</dt>
-              <dd>
-                <PhoneValue value={snapshot.phone} />
-              </dd>
-            </div>
-            <div>
-              <dt>Opening hours</dt>
-              <dd>
-                <Hours value={snapshot.openingHours} />
-              </dd>
-            </div>
-          </dl>
-          <p className="details-provider-date">
-            Retrieved:{" "}
-            {displayTimestamp(snapshot.retrievedAt) ?? "Timestamp unavailable"}.
-            This is a retrieval time, not the business’s last update.
-          </p>
-          <div className="details-attribution">
-            {google ? (
-              <span className="details-google" translate="no">
-                Google Maps
-              </span>
-            ) : (
-              <span>{snapshot.source}</span>
-            )}
-            {credits.map((credit, i) => (
-              <span key={i}>
-                {credit.url ? (
-                  <a
-                    href={credit.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {credit.name}
-                  </a>
-                ) : (
-                  credit.name
-                )}
-              </span>
-            ))}
-          </div>
-        </>
-      )}
-      {providerState !== "NOT_LINKED" && providerState !== "NOT_CONFIGURED" && (
-        <button
-          className="button details-refresh"
-          disabled={providerLoading}
-          onClick={() => void s.retryProvider()}
-        >
-          {providerLoading
-            ? "Loading provider details…"
-            : providerState === "UNAVAILABLE"
-              ? "Retry provider details"
-              : "Refresh provider details"}
-        </button>
-      )}
-      <p className="details-provider-note">
-        Provider data can be incomplete. It does not establish platform
-        approval.
-      </p>
-    </section>
   );
 }
 /** The backend rechecks approval; this action does not infer permissions from a label. */

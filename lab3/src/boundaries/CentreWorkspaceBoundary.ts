@@ -5,6 +5,7 @@ import type { CentreProfileControl } from "../controls/CentreProfileControl.js";
 import type { CentreRegistrationControl } from "../controls/CentreRegistrationControl.js";
 import {
   centreDetailsDraftData,
+  centreContactEditData,
   hourlyPublicationData,
   registrationData,
   uuid,
@@ -52,20 +53,14 @@ export class CentreWorkspaceBoundary extends HttpBoundary {
         const data = z
           .strictObject({
             centreId: uuid.optional(),
-            placeId: z.string().min(1).max(255).optional(),
             profile: centreDetailsDraftData,
           })
-          .refine(
-            (v) => !(v.centreId && v.placeId),
-            "Supply centreId or placeId, not both",
-          )
           .parse(req.body);
         res.status(201);
         return this.registrations.prepareDraft(
           actor,
           data.profile,
           data.centreId,
-          data.placeId,
         );
       }, "TUITION_CENTRE"),
     );
@@ -112,6 +107,19 @@ export class CentreWorkspaceBoundary extends HttpBoundary {
             actor,
             this.id(req),
             hourlyPublicationData.parse(req.body),
+          ),
+        "TUITION_CENTRE",
+      ),
+    );
+    // PUT /:id/details — Stakeholders: TUITION_CENTRE. Token/role checks run before input parsing.
+    router.put(
+      "/:id/details",
+      this.protectedAction(
+        async (actor, req) =>
+          this.profiles.updateCentreDetails(
+            actor,
+            this.id(req),
+            centreContactEditData.parse(req.body),
           ),
         "TUITION_CENTRE",
       ),

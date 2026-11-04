@@ -577,6 +577,57 @@ describe("Approved centre management revision 3.3", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Registration status" }));
     expect(state.notification).toBe("");
   });
+  it("opens the dedicated centre details editor and saves changes immediately", async () => {
+    await mountLessons(profile);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit centre details" }),
+    );
+    await screen.findByRole("heading", {
+      name: "Edit centre details · Synthetic Centre",
+    });
+    expect(
+      (screen.getByLabelText("Centre name") as HTMLInputElement).value,
+    ).toBe("Synthetic Centre");
+    expect(
+      (screen.getByLabelText("Centre name") as HTMLInputElement).readOnly,
+    ).toBe(true);
+    expect(
+      (screen.getByLabelText("Centre address") as HTMLInputElement).readOnly,
+    ).toBe(true);
+    expect(
+      (screen.getByLabelText("Centre address") as HTMLInputElement).value,
+    ).toBe("Synthetic address 310008");
+    expect(screen.getByText("Read-only")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Centre identity" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Contact and public information" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByLabelText("Description (optional)").tagName,
+    ).toBe("TEXTAREA");
+    expect(
+      screen.queryByLabelText("Business registration identifier"),
+    ).toBeNull();
+    expect(screen.queryByText("Representative authority")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Contact email"), {
+      target: { value: "updated@example.invalid" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("path").textContent).toBe(
+        "/workspace/centres/details",
+      ),
+    );
+    const [path, options] = writes().find(([p]) => p.endsWith("/details"))!;
+    expect(path).toBe("/workspace/centre-one/details");
+    expect(JSON.parse(options.body)).toMatchObject({
+      contactEmail: "updated@example.invalid",
+      phoneNumber: profile.phoneNumber,
+    });
+    expect(JSON.parse(options.body)).not.toHaveProperty("name");
+    expect(JSON.parse(options.body)).not.toHaveProperty("address");
+    expect(state.notification).toBe("Centre details updated.");
+  });
   it("warns and cancels without touching the destination or issuing writes", async () => {
     await openImport();
     expect(

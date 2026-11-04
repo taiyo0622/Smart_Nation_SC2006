@@ -183,6 +183,7 @@ function Timetable() {
                             centreId={centre.centre_id}
                             sessionId={session.session_id}
                             schedule={session}
+                            level={session.level}
                           />
                         </div>
                       </td>

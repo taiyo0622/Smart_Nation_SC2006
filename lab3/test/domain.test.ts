@@ -7,14 +7,15 @@ import {
   draftData,
   preferenceData,
   profileData,
+  rankingPrioritiesData,
 } from "../src/domain/validation.js";
 import { lessonArrival } from "../src/controls/TravelControl.js";
 import {
   centreFixture,
   contextFixture,
   sessionFixture,
-  TestPlacesGateway,
   TestRoutingGateway,
+  TestMapsGateway,
 } from "./fixtures.js";
 
 const unusedDatabase: Database = {
@@ -27,12 +28,14 @@ const unusedDatabase: Database = {
 };
 function controls() {
   const routing = new TestRoutingGateway();
+  const maps = new TestMapsGateway();
   return {
     routing,
+    maps,
     app: new Application({
       database: unusedDatabase,
-      places: new TestPlacesGateway(),
       routing,
+      maps,
     }),
   };
 }
@@ -65,6 +68,31 @@ describe("UC-05/06 validation", () => {
         parentId: "forged",
       }).success,
       false,
+    );
+  });
+  it("limits primary levels to English, Mathematics, Science and mother tongues", () => {
+    const primary = childData.safeParse({
+      name: "Child",
+      level: "P5",
+      subjects: ["MATHEMATICS", "CHEMISTRY"],
+    });
+    assert.equal(primary.success, false);
+    assert.deepEqual(primary.error?.issues[0]?.path, ["subjects"]);
+    for (const subjects of [
+      ["ENGLISH", "MATHEMATICS", "SCIENCE"],
+      ["CHINESE", "MALAY", "TAMIL"],
+    ])
+      assert.equal(
+        childData.safeParse({ name: "Child", level: "P1", subjects }).success,
+        true,
+      );
+    assert.equal(
+      childData.safeParse({
+        name: "Child",
+        level: "S3",
+        subjects: ["ADDITIONAL_MATHEMATICS", "CHEMISTRY", "ENGLISH"],
+      }).success,
+      true,
     );
   });
   it("accepts adjacent slots but rejects overlapping/overnight slots", () => {
@@ -140,12 +168,12 @@ describe("UC-07b matching and UC-14 ranking", () => {
         sessionFixture({ day: "TUESDAY" }),
       ],
     });
-    const result = await app.matching.evaluateCandidate(context, centre, null);
+    const result = await app.matching.evaluateCandidate(context, centre);
     assert.equal(result.matches, false);
     assert.equal(result.failure?.category, "SUBJECT_NOT_OFFERED");
   });
   it("honours every failure category in its fixed precedence order without routing rejected lessons", async () => {
-    const { app, routing } = controls();
+    const { app, routing, maps } = controls();
     const context = contextFixture();
     Object.assign(context.preferences, {
       origin_address: "Public test origin",
@@ -179,12 +207,14 @@ describe("UC-07b matching and UC-14 ranking", () => {
       ],
       [centreFixture({ fee_per_month: null }), "OVER_BUDGET"],
     ] as const;
-    for (const [centre, reason] of variations)
+    for (const [centre, reason] of variations) {
+      maps.region = centre.region === "WEST" ? "WEST" : "CENTRAL";
       assert.equal(
-        (await app.matching.evaluateCandidate(context, centre, null)).failure
+        (await app.matching.evaluateCandidate(context, centre)).failure
           ?.category,
         reason,
       );
+    }
     assert.equal(routing.requests.length, 0);
   });
   it("makes no routing request without an origin and chooses earliest weekly session", async () => {
@@ -197,7 +227,6 @@ describe("UC-07b matching and UC-14 ranking", () => {
     const result = await app.matching.evaluateCandidate(
       context,
       centreFixture({ sessions: [sessionFixture(), early] }),
-      null,
     );
     assert.equal(result.matches, true);
     assert.equal(result.session?.session_id, early.session_id);
@@ -217,7 +246,6 @@ describe("UC-07b matching and UC-14 ranking", () => {
     const result = await app.matching.evaluateCandidate(
       context,
       centreFixture(),
-      null,
     );
     assert.equal(result.failure?.category, "TRAVEL_TIME_EXCEEDED");
     assert.equal(result.failure?.minutesOver, 1);
@@ -230,39 +258,33 @@ describe("UC-07b matching and UC-14 ranking", () => {
       "origin",
     ]);
   });
-  it("ranks missing values last, uses rating descending and leaves verdicts unchanged", async () => {
+  it("ignores legacy rating priority values and leaves verdict ranking deterministic", async () => {
     const { app } = controls();
     const context = contextFixture();
     const one = await app.matching.evaluateCandidate(
       context,
       centreFixture({ centre_id: "a" }),
-      null,
     );
-    const two = {
-      ...one,
-      centre: centreFixture({ centre_id: "b" }),
-      rating: 4.5,
-    };
-    const three = {
-      ...one,
-      centre: centreFixture({ centre_id: "c" }),
-      rating: 4.8,
-    };
+    const two = { ...one, centre: centreFixture({ centre_id: "b" }) };
+    const three = { ...one, centre: centreFixture({ centre_id: "c" }) };
     const failed = {
       ...one,
       centre: centreFixture({ centre_id: "d" }),
       matches: false,
       failure: { category: "OVER_BUDGET", message: "Budget" },
-      rating: 5,
     };
+    assert.deepEqual(rankingPrioritiesData.parse(["RATING"]), ["MONTHLY_FEE"]);
+    assert.deepEqual(rankingPrioritiesData.parse(["RATING", "TRAVEL_TIME"]), [
+      "TRAVEL_TIME",
+    ]);
     const before = JSON.stringify([one, two, three, failed]);
     const ranked = app.matching.rankResults(
       [one, two, three, failed],
-      ["RATING"],
+      ["MONTHLY_FEE"],
     );
     assert.deepEqual(
       ranked.matches.map((r) => r.centre.centre_id),
-      ["c", "b", "a"],
+      ["a", "b", "c"],
     );
     assert.equal(ranked.nonMatches[0]?.failure?.category, "OVER_BUDGET");
     assert.equal(JSON.stringify([one, two, three, failed]), before);

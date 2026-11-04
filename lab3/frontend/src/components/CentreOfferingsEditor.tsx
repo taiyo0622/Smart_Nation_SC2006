@@ -11,7 +11,7 @@ import {
 } from "react";
 import { Pencil, Trash2, ChevronDown } from "lucide-react";
 import { useCentres } from "../contexts/CentreContext";
-import { days, levels, subjects } from "../types";
+import { days, levels, subjectsForLevel } from "../types";
 import type { AcademicYear } from "../../../src/domain/academics";
 import { label } from "../api";
 import { availableFilterOptions } from "../filterOptions";
@@ -611,12 +611,16 @@ function OfferingComposer({ request }: ComposerProps) {
             autoFocus
             disabled={busy || Boolean(request.offering)}
             value={offering.level}
-            onChange={(e) =>
-              setOffering({
-                ...offering,
-                level: e.target.value as Offering["level"],
-              })
-            }
+            onChange={(e) => {
+              const level = e.target.value as Offering["level"];
+              setOffering({ ...offering, level });
+              // Primary levels cannot offer secondary-only subjects.
+              if (
+                selectedSubject &&
+                !subjectsForLevel(level).includes(selectedSubject)
+              )
+                setSubject("");
+            }}
           >
             {levels.map((l) => (
               <option key={l}>{l}</option>
@@ -638,7 +642,14 @@ function OfferingComposer({ request }: ComposerProps) {
             }}
           >
             <option value="">Choose a subject</option>
-            {subjects.map((subject) => (
+            {[
+              ...subjectsForLevel(offering.level),
+              // Keep an existing (older) listing's subject visible.
+              ...(selectedSubject &&
+              !subjectsForLevel(offering.level).includes(selectedSubject)
+                ? [selectedSubject]
+                : []),
+            ].map((subject) => (
               <option key={subject} value={subject}>
                 {label(subject)}
               </option>

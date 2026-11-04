@@ -3,8 +3,12 @@ import { z } from "zod";
 import type { AccountControl } from "../controls/AccountControl.js";
 import type { PreferenceControl } from "../controls/PreferenceControl.js";
 import type { MatchingControl } from "../controls/MatchingControl.js";
-import { modes, priorities } from "../domain/types.js";
-import { preferenceData, searchFilter } from "../domain/validation.js";
+import { modes } from "../domain/types.js";
+import {
+  preferenceData,
+  rankingPrioritiesData,
+  searchFilter,
+} from "../domain/validation.js";
 import { HttpBoundary } from "./HttpBoundary.js";
 import { AppError } from "../domain/errors.js";
 
@@ -74,11 +78,7 @@ export class SearchPreferencesBoundary extends HttpBoundary {
       this.protectedAction(async (actor, req) => {
         const data = z
           .strictObject({
-            rankingPriorities: z
-              .array(z.enum(priorities))
-              .min(1)
-              .max(3)
-              .refine((v) => new Set(v).size === v.length),
+            rankingPriorities: rankingPrioritiesData,
           })
           .parse(req.body);
         return this.preferences.setPriorities(

@@ -31,7 +31,6 @@ describe("MatchingControl white box: branches, loops and cache guards", () => {
       const result = await s.matching.evaluateCandidate(
         s.context,
         centreFixture(overrides),
-        null,
       );
       assert.equal(result.failure?.category, category);
       assert.equal(compute.mock.callCount(), 0);
@@ -39,7 +38,7 @@ describe("MatchingControl white box: branches, loops and cache guards", () => {
   }
 
   for (const count of [0, 1, 20, 21, 41]) {
-    it(`WB02 batch loop processes ${count} centres once, in input order, with at most 20 snapshots in flight`, async () => {
+    it(`WB02 batch loop processes ${count} centres once, in input order, with at most 20 classifications in flight`, async () => {
       const s = matchingFixture();
       const centres = Array.from({ length: count }, (_, i) =>
         centreFixture({ centre_id: `centre-${i}` }),
@@ -47,13 +46,17 @@ describe("MatchingControl white box: branches, loops and cache guards", () => {
       let active = 0,
         peak = 0;
       const visited: string[] = [];
-      s.discovery.snapshot = async (centre) => {
+      const classify = s.matching.evaluateCandidate.bind(s.matching);
+      s.matching.evaluateCandidate = async (context, centre) => {
         visited.push(centre.centre_id);
         active++;
         peak = Math.max(peak, active);
         await setImmediate();
-        active--;
-        return null;
+        try {
+          return await classify(context, centre);
+        } finally {
+          active--;
+        }
       };
       const results = await s.matching.evaluateCentres(s.context, centres);
       assert.deepEqual(
@@ -77,7 +80,7 @@ describe("MatchingControl white box: branches, loops and cache guards", () => {
       s.actor,
       s.context.child.child_id,
     );
-    s.context.preferences.ranking_priorities = ["RATING"];
+    s.context.preferences.ranking_priorities = ["TRAVEL_TIME"];
     s.context.preferences.updated_at = new Date("2026-10-31T00:00:00Z");
     const evaluate = t.mock.method(s.matching, "evaluateCentres", async () => {
       throw new Error("Unexpected reclassification");
@@ -88,7 +91,7 @@ describe("MatchingControl white box: branches, loops and cache guards", () => {
       initial.resultSetId,
     );
     assert.deepEqual(ranked.matches, initial.matches);
-    assert.deepEqual(ranked.rankingPriorities, ["RATING"]);
+    assert.deepEqual(ranked.rankingPriorities, ["TRAVEL_TIME"]);
     assert.equal(evaluate.mock.callCount(), 0);
   });
 

@@ -5,11 +5,7 @@ import { TravelControl } from "../src/controls/TravelControl.js";
 import { Application } from "../src/Application.js";
 import type { JourneyContext, RouteOutcome } from "../src/domain/types.js";
 import type { Database } from "../src/repositories/Database.js";
-import {
-  centreFixture,
-  contextFixture,
-  TestPlacesGateway,
-} from "./fixtures.js";
+import { centreFixture, contextFixture, TestMapsGateway } from "./fixtures.js";
 const context: JourneyContext = {
   origin: { latitude: 1.3, longitude: 103.8 },
   destination: { latitude: 1.35, longitude: 103.85 },
@@ -249,8 +245,8 @@ describe("Departure-aware travel and matching", () => {
     };
     const app = new Application({
       database: db,
+      maps: new TestMapsGateway(),
       routing,
-      places: new TestPlacesGateway(),
     });
     return {
       search,
@@ -273,6 +269,9 @@ describe("Departure-aware travel and matching", () => {
     assert.equal(e!.arrivalDeadline, "2026-10-26T06:55:00.000Z");
     assert.equal(e!.arrivalFeasible, true);
     assert.equal(e!.effectiveMinutes, 25);
+    // Leave by = buffered deadline minus the 20-minute journey.
+    assert.equal(e!.leaveBy, "2026-10-26T06:35:00.000Z");
+    assert.equal(e!.freeFrom, "2026-10-26T06:00:00.000Z");
     const next = await s.travel.computeTravel(
       s.search.preferences,
       s.centre,
@@ -282,59 +281,67 @@ describe("Departure-aware travel and matching", () => {
     );
     assert.equal(next!.arrivalTime, "2026-11-02T07:00:00.000Z");
   });
-  it("makes no call for no origin, missing readiness or an incompatible window", async () => {
+  it("works out the departure from free time or the journey limit, never an entered time", async () => {
     const s = setup();
+    const at = new Date("2026-10-26T05:00:00Z");
+    const travel = () =>
+      s.travel.computeTravel(
+        s.search.preferences,
+        s.centre,
+        s.centre.sessions[0]!,
+        "BUS",
+        at,
+      );
+    // An entered departure time is ignored: free from 2 PM, lesson at 3 PM.
     s.search.preferences.slots[0]!.departure_time = null;
-    assert.equal(
-      (await s.travel.computeTravel(
-        s.search.preferences,
-        s.centre,
-        s.centre.sessions[0]!,
-        "BUS",
-      ))!.reason,
-      "DEPARTURE_REQUIRED",
-    );
+    let e = (await travel())!;
+    assert.equal(e.available, true);
+    assert.equal(e.readyAt, "2026-10-26T06:00:00.000Z");
+    // Free from 2:30 PM, later than an hour before: plan from then and check arrival.
+    s.search.preferences.slots[0]!.start_time = "14:30:00";
+    e = (await travel())!;
+    assert.equal(e.readyAt, "2026-10-26T06:30:00.000Z");
+    assert.equal(e.freeFrom, "2026-10-26T06:30:00.000Z");
+    assert.equal(e.arrivalFeasible, true);
+    // Free all morning: plan from an hour before; free time cannot make it too late.
+    s.search.preferences.slots[0]!.start_time = "09:00:00";
+    e = (await travel())!;
+    assert.equal(e.readyAt, "2026-10-26T06:00:00.000Z");
+    assert.equal(e.freeFrom, undefined);
+    assert.equal(e.arrivalFeasible, undefined);
+    // Any day (no free times): same, with a leave-by recommendation.
     s.search.preferences.slots = [];
-    assert.equal(
-      (await s.travel.computeTravel(
-        s.search.preferences,
-        s.centre,
-        s.centre.sessions[0]!,
-        "BUS",
-      ))!.reason,
-      "NO_DEPARTURE_WINDOW",
-    );
+    e = (await travel())!;
+    assert.equal(e.readyAt, "2026-10-26T06:00:00.000Z");
+    assert.equal(e.arrivalFeasible, undefined);
+    assert.equal(e.leaveBy, "2026-10-26T06:35:00.000Z");
+    assert.equal(s.requests.length, 4);
     s.search.preferences.origin_address = null;
-    assert.equal(
-      await s.travel.computeTravel(
-        s.search.preferences,
-        s.centre,
-        s.centre.sessions[0]!,
-        "BUS",
-      ),
-      null,
-    );
-    assert.equal(s.requests.length, 0);
+    assert.equal(await travel(), null);
+    assert.equal(s.requests.length, 4);
   });
   it("rejects late arrival even when the trip is within the duration limit", async () => {
     const s = setup(true);
-    const result = await s.app.matching.evaluateCandidate(
-      s.search,
-      s.centre,
-      null,
-    );
+    const result = await s.app.matching.evaluateCandidate(s.search, s.centre);
     assert.equal(result.matches, false);
     assert.equal(result.failure?.category, "TRAVEL_TIME_EXCEEDED");
-    assert.match(result.failure!.message, /arrives after/);
+    assert.equal(result.failure?.late, true);
+    assert.match(
+      result.failure!.message,
+      /^Free from 2:00 PM, but the journey takes about 20 min, so they would arrive at 3:01 PM, after the 3:00 PM start\.$/,
+    );
     assert.equal(result.travel!.effectiveMinutes, 25);
+  });
+  it("does not call a trip late when no free time limits the departure", async () => {
+    const s = setup(true);
+    s.search.preferences.slots = [];
+    const result = await s.app.matching.evaluateCandidate(s.search, s.centre);
+    assert.equal(result.matches, true);
+    assert.equal(result.travel!.arrivalFeasible, undefined);
   });
   it("accepts planned arrival without falsely claiming provider arrival-time support", async () => {
     const s = setup();
-    const result = await s.app.matching.evaluateCandidate(
-      s.search,
-      s.centre,
-      null,
-    );
+    const result = await s.app.matching.evaluateCandidate(s.search, s.centre);
     assert.equal(result.matches, true);
     assert.equal(result.travel!.honoursArrival, false);
     assert.equal(result.travel!.arrivalFeasible, true);

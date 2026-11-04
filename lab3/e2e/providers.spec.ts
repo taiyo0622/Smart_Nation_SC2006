@@ -49,7 +49,12 @@ test("parent: child creation, preferences, matching and lesson saving persist th
   await expect(
     page.getByRole("heading", { name: "Browser Learner", exact: true }),
   ).toBeVisible();
-  await nav(page, "Preferences");
+  await page
+    .getByRole("link", {
+      name: "Set Browser Learner's preferences",
+      exact: true,
+    })
+    .click();
   await expect(page.getByLabel(/Subject from Browser Learner/)).toBeEnabled();
   // An unrestricted subject search exercises the optional-filter contract.
   await page
@@ -83,14 +88,23 @@ test("parent: child creation, preferences, matching and lesson saving persist th
     .getByRole("button", { name: "Add lesson", exact: true })
     .first()
     .click();
+  const review = page.getByRole("dialog");
+  await expect(
+    review.getByRole("checkbox", { name: "Browser Learner", exact: true }),
+  ).toBeChecked();
+  await review
+    .getByRole("button", { name: "Add another lesson first", exact: true })
+    .click();
   await nav(page, "Find centres");
   await expect(
     page.getByRole("complementary", { name: "Lesson selection" }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Review selection", exact: true })
+    .getByRole("button", { name: "Review and save", exact: true })
     .click();
-  await page.getByRole("button", { name: "Confirm save", exact: true }).click();
+  await review
+    .getByRole("button", { name: "Save to shortlist", exact: true })
+    .click();
   await nav(page, "Shortlist");
   await expect(
     page.getByText("E2E Learning Studio", { exact: true }),
@@ -110,7 +124,7 @@ test("parent: child creation, preferences, matching and lesson saving persist th
   ).toBeVisible();
 });
 
-test("parent: unsaved child drafts survive navigation and clear on logout", async ({
+test("parent: unsaved child drafts reset when reopened and clear on logout", async ({
   page,
 }) => {
   await login(page, "parent");
@@ -119,16 +133,26 @@ test("parent: unsaved child drafts survive navigation and clear on logout", asyn
     .getByLabel("Child's name", { exact: true })
     .fill("Unsaved private draft");
   await nav(page, "Find centres");
-  await nav(page, "Children");
+  await page
+    .getByRole("combobox", { name: "Selected child", exact: true })
+    .selectOption({ label: "Manage children" });
+  await expect(
+    page.getByRole("heading", { name: "Child profiles", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Add child", exact: true }).click();
   await expect(page.getByLabel("Child's name", { exact: true })).toHaveValue(
-    "Unsaved private draft",
+    "",
   );
+  await page
+    .getByLabel("Child's name", { exact: true })
+    .fill("Unsaved logout draft");
   await page.getByRole("button", { name: "Log out", exact: true }).click();
   await expect(page).toHaveURL(/\/app\/$/);
   await login(page, "parent");
-  await expect(
-    page.getByLabel("Child's name", { exact: true }),
-  ).not.toHaveValue("Unsaved private draft");
+  await page.getByRole("button", { name: "Add child", exact: true }).click();
+  await expect(page.getByLabel("Child's name", { exact: true })).toHaveValue(
+    "",
+  );
 });
 
 test("conversations: centre details to messages shares drafts and persists a sent enquiry", async ({

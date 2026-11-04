@@ -64,10 +64,8 @@ it("renders unnumbered pins while retaining accessible centre names", () => {
     <DiscoveryProvider>
       <CentreMap
         point={{ latitude: 1.35, longitude: 103.8 }}
-        centres={[{ centre, snapshot: null, distanceKm: 1 }]}
-        livePlaces={[]}
+        centres={[{ centre, distanceKm: 1 }]}
         onCentreSelect={() => {}}
-        onPlaceSelect={() => {}}
       />
     </DiscoveryProvider>,
   );
@@ -90,9 +88,7 @@ function MapProbe() {
     <CentreMap
       point={discovery.point}
       centres={[]}
-      livePlaces={[]}
       onCentreSelect={() => {}}
-      onPlaceSelect={() => {}}
     />
   );
 }
@@ -316,7 +312,7 @@ it("applies keyword results to markers without repeating location cards below th
     const keyword = new URLSearchParams(path.split("?")[1]).get("keyword");
     return {
       centres: (keyword === "North" ? [north] : [river, north]).map(
-        (centre) => ({ centre, snapshot: null, distanceKm: 1 }),
+        (centre) => ({ centre, distanceKm: 1 }),
       ),
       livePlaces: [],
       mapCentre: { latitude: 1.3521, longitude: 103.8198 },
@@ -640,7 +636,7 @@ it("retains a panned viewport across remount without moving the radius centre", 
   expect(discovery.point).toEqual({ latitude: 1.3521, longitude: 103.8198 });
 });
 
-it("opens a safe marker summary with rating/distance and navigates only from View centre", () => {
+it("opens a safe local-centre marker summary with distance and navigates from View centre", () => {
   const select = vi.fn();
   const centre = centreFixture({ name: '<img src=x onerror="bad()">' });
   render(
@@ -648,11 +644,9 @@ it("opens a safe marker summary with rating/distance and navigates only from Vie
       <CentreMap
         point={{ latitude: 1.3521, longitude: 103.8198 }}
         centres={[
-          { centre, snapshot: { rating: 4.5 } as never, distanceKm: 1.24 },
+          { centre, distanceKm: 1.24 },
         ]}
-        livePlaces={[]}
         onCentreSelect={select}
-        onPlaceSelect={() => {}}
       />
     </DiscoveryProvider>,
   );
@@ -660,9 +654,8 @@ it("opens a safe marker summary with rating/distance and navigates only from Vie
   const [summary, options] = marker.bindPopup.mock.calls[0];
   expect(summary.querySelector("img")).toBeNull();
   expect(summary.textContent).toContain(centre.name);
-  expect(summary.textContent).toContain(
-    "Rating 4.5 / 5 · 1.2 km straight-line",
-  );
+  expect(summary.textContent).toContain("1.2 km straight-line");
+  expect(summary.textContent).not.toMatch(/rating|review|provider/i);
   expect(options.autoPan).toBe(true);
   expect(select).not.toHaveBeenCalled();
   summary.querySelector("button").click();

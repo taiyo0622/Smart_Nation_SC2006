@@ -3,11 +3,7 @@ import type { DiscoveryControl } from "../src/controls/DiscoveryControl.js";
 import type { PreferenceControl } from "../src/controls/PreferenceControl.js";
 import { TravelControl } from "../src/controls/TravelControl.js";
 import type { CentreRepository } from "../src/repositories/CentreRepository.js";
-import type {
-  ActorContext,
-  PlacesSnapshot,
-  TuitionCentre,
-} from "../src/domain/types.js";
+import type { ActorContext, TuitionCentre } from "../src/domain/types.js";
 import {
   centreFixture,
   contextFixture,
@@ -23,8 +19,6 @@ export function matchingFixture() {
   const discovery = {
     resolveRegion: async (centre: TuitionCentre) => centre,
     publicProjection: (centre: TuitionCentre) => structuredClone(centre),
-    snapshot: async (_centre: TuitionCentre): Promise<PlacesSnapshot | null> =>
-      null,
   };
   const repository = { publicCentres: async () => structuredClone(centres) };
   const travel = new TravelControl(routing);

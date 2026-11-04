@@ -2,13 +2,37 @@ import { randomUUID } from "node:crypto";
 import type {
   ChildProfile,
   JourneyContext,
-  PlacesSnapshot,
   Preferences,
   RouteOutcome,
+  Region,
   Session,
   TuitionCentre,
 } from "../src/domain/types.js";
-import type { PlacesGateway, RoutingGateway } from "../src/gateways/ports.js";
+import type { RoutingGateway } from "../src/gateways/ports.js";
+import type { MapAddress, MapsGateway } from "../src/gateways/OneMapGateway.js";
+
+/** Deterministic OneMap geography; never uses provider credentials or networking. */
+export class TestMapsGateway implements MapsGateway {
+  region: Region | null = "CENTRAL";
+  constructor(
+    private readonly address: MapAddress = {
+      address: "Test address",
+      postalCode: "238801",
+      latitude: 1.3521,
+      longitude: 103.8198,
+    },
+  ) {}
+  async search() {
+    return [this.address];
+  }
+  async planningRegion() {
+    return {
+      region: this.region,
+      planningArea: "Synthetic area",
+      source: "OneMap / URA" as const,
+    };
+  }
+}
 
 export function contextFixture() {
   const child: ChildProfile = {
@@ -71,17 +95,6 @@ export function centreFixture(
     sessions: [sessionFixture()],
     ...overrides,
   };
-}
-export class TestPlacesGateway implements PlacesGateway {
-  async searchPlaces() {
-    return [];
-  }
-  async getDetails(): Promise<PlacesSnapshot> {
-    throw new Error("Test provider unavailable");
-  }
-  async locate() {
-    return { latitude: 1.3521, longitude: 103.8198 };
-  }
 }
 export class TestRoutingGateway implements RoutingGateway {
   requests: JourneyContext[] = [];

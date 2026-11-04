@@ -74,6 +74,10 @@ interface PreferenceContextValue {
     centreId: string,
     schedule?: LessonSchedule,
   ): SavedTravelContext | undefined;
+  /** The child currently being searched for ("Searching for"), used to pre-tag saves. */
+  searchChild?: { childId: string; level: string } | null;
+  /** The selected child's saved (not draft) search settings, once loaded. */
+  saved?: PreferenceDraft | null;
 }
 const deviceLabel = (address: string) =>
   /^Current location(?:\s*\(\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\))?$/i.test(
@@ -123,7 +127,13 @@ function draftFromSaved(saved: Preferences): PreferenceDraft {
         : null,
     primaryTransportMode: saved.primary_transport_mode,
     comparisonModes: saved.comparison_modes,
-    rankingPriorities: saved.ranking_priorities,
+    // Drop legacy RATING values returned by older API deployments.
+    rankingPriorities: (() => {
+      const kept = saved.ranking_priorities.filter(
+        (priority) => (priority as string) !== "RATING",
+      );
+      return kept.length ? kept : (["MONTHLY_FEE"] as typeof kept);
+    })(),
   };
 }
 /** Compare eligibility only: presentation priorities must never force classification. */
@@ -840,14 +850,6 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
   ): SavedTravelContext | undefined {
     const saved = savedDraft.current;
     if (!saved || loadedScope.current !== preferenceScopeRef.current) return;
-    const window =
-      schedule &&
-      saved.availabilitySlots.find(
-        (s) =>
-          s.day === schedule.day &&
-          s.startTime <= schedule.start_time.slice(0, 5) &&
-          s.endTime >= schedule.end_time.slice(0, 5),
-      );
     const match =
       !stale && Date.now() < resultExpiresAt.current
         ? [
@@ -876,15 +878,17 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
       estimate.origin.longitude === origin.longitude &&
       estimate.mode === saved.primaryTransportMode &&
       estimate.bufferMinutes ===
-        automaticTravelBuffer(estimate.providerMinutes) &&
-      (!window?.departureTime ||
-        (estimate.readyAt &&
-          new Date(estimate.readyAt).toLocaleTimeString("en-GB", {
+        automaticTravelBuffer(estimate.providerMinutes);
+    // Departure is no longer entered; record the recommended leave-by time instead.
+    const leaveBy =
+      usable && estimate.leaveBy
+        ? new Date(estimate.leaveBy).toLocaleTimeString("en-GB", {
             timeZone: "Asia/Singapore",
             hour: "2-digit",
             minute: "2-digit",
             hour12: false,
-          }) === window.departureTime));
+          })
+        : null;
     return {
       capturedAt: new Date().toISOString(),
       origin: origin
@@ -895,7 +899,8 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
           }
         : null,
       mode: saved.primaryTransportMode,
-      departureTime: window?.departureTime ?? null,
+      departureTime: null,
+      leaveBy,
       estimate: usable
         ? {
             requestedAt: estimate.requestedAt,
@@ -938,6 +943,13 @@ export function PreferenceProvider({ children }: PreferenceProviderProps) {
         ensureMatches,
         retryRanking,
         captureTravelContext,
+        searchChild: selected
+          ? { childId: selected.child_id, level: selected.level }
+          : null,
+        saved:
+          loaded && loadedScope.current === preferenceScope
+            ? savedDraft.current
+            : null,
         retryLoad: () => setLoadAttempt((value) => value + 1),
       }}
     >
@@ -950,4 +962,8 @@ export function usePreferences(): PreferenceContextValue {
   if (!value)
     throw new Error("usePreferences must be inside PreferenceProvider");
   return value;
+}
+/** Like usePreferences, but null outside the provider (e.g. shell-only screens). */
+export function useOptionalPreferences(): PreferenceContextValue | null {
+  return useContext(Context) ?? null;
 }

@@ -12,6 +12,29 @@ Hallmark layout: preserve the app font/blue palette; replace two dense columns w
 
 Revision 3.8 Word/PDF/diagram exports describe this optional-filter contract, automatic travel policy, concise matching cards and readable OneMap origins. See the coursework index for export verification; broader acceptance remains separate.
 
+## Departure is worked out, not entered (30 October 2026)
+
+**Supersedes** the 20 October "saved departure readiness" contract below (and SRS 6.4/7.3 wording on entered departure), and the earlier same-day rule that blocked saving an origin without departure times. Parents no longer enter a leave time. With a saved origin, `TravelControl.computeTravel` plans each lesson's journey from the later of:
+
+- one journey limit (60 minutes) before the lesson starts, or
+- the start of the free time (availability window) containing the lesson.
+
+Only when the free time starts at or after the one-hour mark can a trip be "too late"; then `arrivalFeasible` is checked and a late lesson fails as `TRAVEL_TIME_EXCEEDED` with `failure.late = true` and a plain message, e.g. "Free from 4:30 PM, but the journey takes about 25 min, so they would arrive at 4:55 PM, after the 4:00 PM start." Otherwise (no free times, or free well before the lesson) the child could leave earlier, so only the 60-minute effective journey limit applies.
+
+Every available estimate carries `leaveBy` = buffered lesson deadline minus provider journey minutes (the latest departure that still arrives on time) and, when free time set the departure, `freeFrom`. Result cards show **Leave by** and **Total travel time** (replacing Estimated arrival). Results lists late lessons in a collapsed **Can't get there in time (N)** section with each reason, an approved exception to matches-only results. New shortlist travel snapshots record `leaveBy` (HH:mm) and `departureTime: null`; older snapshots keep showing their recorded "Available to depart".
+
+The `availability_slots.departure_time` column and the optional `departureTime` API field remain for compatibility but are ignored. No schema or migration change.
+
+### Preferences page layout (30 October 2026)
+
+The page is six numbered steps, each tagged Required or Optional with its current state: 1 Subject, 2 Budget, 3 Regions, 4 When is {child} free?, 5 Travel, 6 Sort results. Subject, Regions (at least one stays ticked), When is {child} free? (always Any day or Specific days) and Sort results are tagged Required; Budget and Travel are Optional. Step 4 describes the child's availability (the SRS 6.4 weekly windows), not the centres' lessons. **Any day, any time** saves no windows. **Specific days and times** opens an Add free time panel with day checkboxes (no day is preselected; nothing is added until one is ticked) and a from/until range or "Any time on these days"; it adds one window per ticked day, each editable as its own card. Step 5 has only the starting address and travel mode, plus a short "What you'll see" note; there are no leave-time inputs (see above). Seven full-day windows saved by an earlier build still read back as Any day.
+
+While the shared schema reports problems, the save bar shows "N things to fix before you can save" with a Show me action, and both save buttons are marked `aria-disabled`. Clicking a blocked button runs validation, shows the field errors and scrolls to and focuses the first invalid field.
+
+Sort results is an ordered list (1st, 2nd) with move up/down and remove controls; at least one choice must remain. Rating is retired from ranking. The backend ignores legacy saved or submitted `RATING` priorities and ranks using the remaining supported priorities; if none remain, it uses the existing fee fallback. No rating or review data is fetched or used for matching.
+
+When nothing matches, Results summarises the most common non-match reason from the server (free times, regions, budget, journey too long or not planned), names the other reasons ruled out, and for free-time misses lists up to four real lesson times for the subject and level (for example "Mathematics lessons for P2 run on Monday 4:43 PM–5:43 PM"). It does not name or list rejected centres, keeping the compact-results decision. If no centre offers the subject and level at all, it says so.
+
 ## Travel scope boundary
 
 T05 implementation authorised on 20 October 2026 following live OneMap review. Runtime routing uses OneMap and the saved departure time from the same weekly window that contains the exact Session. No origin skips routing. With an origin, missing departure readiness returns DEPARTURE_REQUIRED without a provider call. Neither lesson-window start nor device location supplies a default.
@@ -30,7 +53,7 @@ The Preferences form adds Available to depart · optional beside each weekly win
 
 The field is consumed by the authorised T05 departure-aware matching flow. Parent state remains persistent; that departure cycle required only the applied departure migration. The optional-budget cycle above has its own migration. OneMap live evidence and its limits are recorded in API.md. Current feature contracts govern the planning-estimate refinement; revision 3.7 Word/PDF and design notes now reflect saved departure readiness, planned/approximate routing and all-column comparison with historical travel snapshots. Reviewed layouts and historical exchanges are preserved.
 
-Personalised matching evaluates every published persisted centre across Singapore, including stored provider references. It uses no browser/device location, public map point, radius or public filters to choose candidates. Selected region/time/budget filters, subject and academic year determine verdicts. Null budget, no weekly slots and all five regions mean those optional restrictions are off. The optional saved origin affects only travel feasibility and travel ranking. Results explicitly identify the Singapore-wide published catalogue; there is no discovery 50-candidate cap or hidden truncation. Transient nearby Places listings remain in public discovery; matching may retrieve ratings for persisted provider references but does not perform location-biased Places search.
+Personalised matching evaluates published local database centres across Singapore. It uses no browser/device location, public map point, radius or public filters to choose candidates. Selected region/time/budget filters, subject and academic year determine verdicts. Null budget, no weekly slots and all five regions mean those optional restrictions are off. The optional saved origin affects only travel feasibility and travel ranking. Results explicitly identify the Singapore-wide published catalogue; there is no discovery 50-candidate cap or hidden truncation. Matching does not fetch Google Places data or use ratings/reviews.
 
 The matching endpoint needs no geographic query. Previously accepted search-area fields remain validated for backwards compatibility but never affect matching, including origin-removal and confirmed-primary-mode operations. PreferenceContext no longer consumes DiscoveryContext. This approved refinement replaces UC-07’s older “current search area” wording; public UC-03 behaviour is unchanged. The SRS/UC/dialog exports now reflect this scoped Parent contract; broader D01 runtime/centre-navigation reconciliation remains open.
 
@@ -48,7 +71,7 @@ Cache validation compares the same stable public centre projection before/after 
 
 ## Matching results presentation
 
-Approved 20 October simplification: render matching centres only, with a concise lesson/fee/region/rating card. Retain non-matches and first-failure explanations in the API and result cache for diagnostics; never promote a rejected centre into matches. No-match searches show a useful preferences/catalogue recovery action. Do not expose approval badges, classification explanations, matched-window duplication, planning basis, origin coordinates, readiness/departure timestamps, buffer checks, provider diagnostics or a second “Lesson arrival” field on cards. The lesson start remains in its schedule; the sole arrival timestamp is `estimatedArrivalTime`.
+Approved 20 October simplification: render matching centres only, with a concise lesson/fee/region card. Retain non-matches and first-failure explanations in the API and result cache for diagnostics; never promote a rejected centre into matches. No-match searches show a useful preferences/catalogue recovery action. Do not expose approval badges, classification explanations, matched-window duplication, planning basis, origin coordinates, readiness/departure timestamps, buffer checks, provider diagnostics or a second “Lesson arrival” field on cards. The lesson start remains in its schedule; the sole arrival timestamp is `estimatedArrivalTime`.
 
 Available travel shows only estimated arrival and total route duration, rounded up to whole minutes (provider minutes, including its walking/transfers, excluding internal safety allowance). Unknown values stay unavailable; zero remains valid. A page-level note states that all times are approximate planning estimates for normal conditions, not live vehicle arrivals/traffic. Do not imply reliable real-world arrival. A user-activated Google Maps directions link beside the travel metrics uses the explicitly saved origin, exact centre coordinates and selected mode. It opens a fresh route check; do not promise identical dates, times or provider estimates. No automatic Google routing request, device location or comparison routing is added.
 

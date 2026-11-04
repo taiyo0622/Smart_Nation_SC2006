@@ -22,7 +22,7 @@ import type {
 } from "../src/gateways/ports.js";
 import { AppError } from "../src/domain/errors.js";
 import { profileData, centreDetailsData } from "../src/domain/validation.js";
-import { TestPlacesGateway, TestRoutingGateway } from "./fixtures.js";
+import { TestRoutingGateway, TestMapsGateway } from "./fixtures.js";
 
 /** Real SQL tests use one outer transaction; savepoints isolate failures and everything rolls back. */
 class RollbackDatabase implements Database {
@@ -126,6 +126,12 @@ describe(
         },
       ],
     });
+    const maps = new TestMapsGateway({
+      address: profile.address,
+      postalCode: profile.postalCode,
+      latitude: profile.latitude,
+      longitude: profile.longitude,
+    });
     async function fixture(role: Account["role"]): Promise<ActorContext> {
       const token = randomUUID();
       const assertion: IdentityAssertion = {
@@ -189,8 +195,8 @@ describe(
       const dependencies = {
         database: db,
         identity,
-        places: new TestPlacesGateway(),
         routing: new TestRoutingGateway(),
+        maps,
       };
       app = new Application(dependencies);
       parent = await fixture("PARENT");
@@ -260,7 +266,6 @@ describe(
         ["DELETE", `/shortlist/entries/${id}`, ["PARENT"]],
         ["POST", "/shortlist/compare-lessons", ["PARENT"]],
         ["PUT", `/shortlist/${id}`, ["PARENT"]],
-        ["PUT", "/shortlist/places/test-place", ["PARENT"]],
         ["DELETE", `/shortlist/${id}`, ["PARENT"]],
         ["POST", "/shortlist/compare", ["PARENT"]],
         ["POST", "/shortlist/compare-modes", ["PARENT"]],
@@ -305,8 +310,8 @@ describe(
         const matrix = createApp({
           database: db,
           identity,
-          places: new TestPlacesGateway(),
           routing: new TestRoutingGateway(),
+          maps,
         }).listen(0, "127.0.0.1");
         await once(matrix, "listening");
         const base = `http://127.0.0.1:${(matrix.address() as AddressInfo).port}`;
@@ -741,8 +746,8 @@ describe(
       const brokenApp = new Application({
         database: broken,
         identity,
-        places: new TestPlacesGateway(),
         routing: new TestRoutingGateway(),
+        maps,
       });
       await assert.rejects(
         brokenApp.profiles.updatePublishedProfile(owner, centreId, profile),
@@ -816,11 +821,7 @@ describe(
       const context = await app.preferences.context(parent, childId);
       context.preferences.budget_unit = "HOURLY";
       context.preferences.budget = 50;
-      const matched = await app.matching.evaluateCandidate(
-        context,
-        published,
-        null,
-      );
+      const matched = await app.matching.evaluateCandidate(context, published);
       assert.equal(matched.matches, true);
       assert.equal(matched.fee, 35.5);
       assert.equal(matched.session?.tutoring_type, "GROUP");
@@ -880,10 +881,7 @@ describe(
       );
       assert.equal(ranked.status, 200);
       assert.deepEqual(ranked.body.counts, result.body.counts);
-      assert.deepEqual(ranked.body.rankingPriorities, [
-        "RATING",
-        "MONTHLY_FEE",
-      ]);
+      assert.deepEqual(ranked.body.rankingPriorities, ["MONTHLY_FEE"]);
       assert.equal(
         (
           await http(`/children/${childId}/matches/rank`, otherParent, "POST", {
@@ -1075,6 +1073,24 @@ describe(
         `INSERT INTO child_profiles(parent_id,name,level,subjects) SELECT parent_id,'Cart fixture','P6',ARRAY['ENGLISH']::subject[] FROM parents WHERE account_id=$1 RETURNING child_id`,
         [lessonParent.account.account_id],
       );
+      // 4416600 requires level-matched child tags and an atomic failure otherwise.
+      await assert.rejects(
+        app.lessonShortlist.saveCart(
+          lessonParent,
+          sessions.map((s) => ({ sessionId: s.session_id })),
+          [tagChild!.child_id],
+        ),
+        (error: unknown) =>
+          error instanceof AppError && error.code === "CHILD_LEVEL_MISMATCH",
+      );
+      assert.ok(
+        (await app.lessonShortlist.list(lessonParent)).entries.every(
+          (entry) => entry.children.length === 0,
+        ),
+      );
+      await db.rows("UPDATE child_profiles SET level='P3' WHERE child_id=$1", [
+        tagChild!.child_id,
+      ]);
       const tagged = await app.lessonShortlist.saveCart(
         lessonParent,
         sessions.map((s) => ({ sessionId: s.session_id })),
@@ -1562,11 +1578,11 @@ describe(
       );
       await app.preferences.setPriorities(parent, childId, [
         "TRAVEL_TIME",
-        "RATING",
+        "MONTHLY_FEE",
       ]);
       const withoutOrigin = await app.preferences.removeOrigin(parent, childId);
       assert.equal(withoutOrigin.origin_address, null);
-      assert.deepEqual(withoutOrigin.ranking_priorities, ["RATING"]);
+      assert.deepEqual(withoutOrigin.ranking_priorities, ["MONTHLY_FEE"]);
     });
     it("UC-16 denial preserves prior publication and a failed audit rolls back the decision", async () => {
       await app.registrations.prepareDraft(
@@ -1611,8 +1627,8 @@ describe(
       const failureApp = new Application({
         database: failing,
         identity,
-        places: new TestPlacesGateway(),
         routing: new TestRoutingGateway(),
+        maps,
       });
       await assert.rejects(
         failureApp.registrations.reviewRegistration(

@@ -2,9 +2,22 @@
  * states: default · hover · focus · active · disabled · loading · error · success
  * Hallmark · pre-emit critique: P4 H4 E4 S5 R5 V4
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useLessonShortlist } from "../contexts/LessonShortlistContext";
+import {
+  useLessonShortlist,
+  type CartLesson,
+} from "../contexts/LessonShortlistContext";
+import { clockTime } from "../timeDisplay";
+
+/** One line saying what travel will be recorded with this save. */
+function travelPreview(t: CartLesson["travelContext"]) {
+  if (!t?.origin) return "No starting address set, so no travel is recorded.";
+  const from = `From ${t.origin.address}`;
+  if (!t.estimate)
+    return `${from}. Journey not worked out yet; save from Results to include it.`;
+  return `${from} · about ${Math.ceil(t.estimate.providerMinutes)} min${t.leaveBy ? ` · leave by ${clockTime(t.leaveBy)}` : ""}`;
+}
 
 export function ChildLessonFilter() {
   const s = useLessonShortlist();
@@ -70,6 +83,15 @@ export function LessonCart() {
       else d.removeAttribute("open");
     }
   }, [open]);
+  // The page-level status line is often scrolled out of view after saving
+  // from a card, so a short-lived toast confirms the save where the user is.
+  const [savedToast, setSavedToast] = useState("");
+  useEffect(() => {
+    if (!/^(Saved to your shortlist|Journey from )/.test(s.message)) return;
+    setSavedToast(s.message.replace("Saved to your shortlist", "Saved"));
+    const timer = setTimeout(() => setSavedToast(""), 6000);
+    return () => clearTimeout(timer);
+  }, [s.message]);
   useEffect(() => {
     document.body.classList.toggle("has-lesson-cart", s.cart.length > 0);
     return () => document.body.classList.remove("has-lesson-cart");
@@ -80,6 +102,9 @@ export function LessonCart() {
     else s.setCartOpen(false);
   };
   const ids = assigning ? s.assignmentChildIds : s.cartChildIds;
+  const eligibleChildren = s.availableChildren.filter(
+    (child) => !s.childBlock(child.childId),
+  );
   const change = (id: string) => {
     const next = ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id];
     if (assigning) s.setAssignmentChildIds(next);
@@ -87,6 +112,21 @@ export function LessonCart() {
   };
   return (
     <>
+      {savedToast && !s.cart.length && (
+        <aside className="lesson-cart-toast" aria-label="Saved">
+          <span>✓ {savedToast}</span>
+          <Link to="/shortlist" onClick={() => setSavedToast("")}>
+            View shortlist
+          </Link>
+          <button
+            className="button"
+            aria-label="Dismiss"
+            onClick={() => setSavedToast("")}
+          >
+            ×
+          </button>
+        </aside>
+      )}
       {!!s.cart.length && (
         <aside className="lesson-cart-bar" aria-label="Lesson selection">
           <div>
@@ -94,7 +134,7 @@ export function LessonCart() {
               {s.cart.length} {s.cart.length === 1 ? "lesson" : "lessons"}{" "}
               selected
             </strong>
-            <span>Choose children before saving</span>
+            <span>Not saved yet</span>
           </div>
           <div className="lesson-cart-bar-actions">
             <button className="button" disabled={s.busy} onClick={s.clearCart}>
@@ -108,7 +148,7 @@ export function LessonCart() {
                 void s.reloadChildren();
               }}
             >
-              Review selection
+              Review and save
             </button>
           </div>
         </aside>
@@ -128,12 +168,16 @@ export function LessonCart() {
         <div className="lesson-cart-heading">
           <div>
             <h2 id="lesson-cart-title">
-              {assigning ? "Choose children" : "Review selected lessons"}
+              {assigning
+                ? "Choose children"
+                : s.cart.length === 1
+                  ? "Save this lesson?"
+                  : `Save these ${s.cart.length} lessons?`}
             </h2>
             <p>
               {assigning
                 ? "Tags help organise this saved item."
-                : "Review your lessons, then choose who they are for."}
+                : "Check who it's for, then save it to your shortlist."}
             </p>
           </div>
           <button
@@ -150,7 +194,12 @@ export function LessonCart() {
             {s.cart.map((i) => (
               <li key={i.sessionId}>
                 <div className="lesson-cart-item-heading">
-                  <strong>{i.summary}</strong>
+                  <div>
+                    <strong>{i.summary}</strong>
+                    <p className="lesson-cart-travel">
+                      {travelPreview(i.travelContext)}
+                    </p>
+                  </div>
                   <button
                     className="button"
                     disabled={s.busy}
@@ -176,12 +225,16 @@ export function LessonCart() {
           </ul>
         )}
         <fieldset disabled={s.busy} className="lesson-cart-children">
-          <legend>Who are these lessons for?</legend>
+          <legend>
+            {assigning || s.cart.length > 1
+              ? "Who are these lessons for?"
+              : "Who is this lesson for?"}
+          </legend>
           <p>
-            Select any children, or leave unassigned. Tags do not check lesson
-            suitability.
+            Only children at the lesson's level can be chosen. You can also
+            leave it unassigned.
           </p>
-          {s.availableChildren.map((c) => (
+          {eligibleChildren.map((c) => (
             <label key={c.childId}>
               <input
                 type="checkbox"
@@ -191,6 +244,14 @@ export function LessonCart() {
               <span>{c.name}</span>
             </label>
           ))}
+          {!!s.availableChildren.length &&
+            !eligibleChildren.length &&
+            !s.childrenError && (
+              <p>
+                No children match the selected lessons&apos; level. You can save
+                unassigned.
+              </p>
+            )}
           {!s.availableChildren.length && !s.childrenError && (
             <p>
               No child profiles yet. You can save unassigned and tag later from
@@ -219,23 +280,40 @@ export function LessonCart() {
         )}
         <div className="lesson-cart-confirm">
           <p>
-            {ids.length
-              ? `${ids.length} ${ids.length === 1 ? "child" : "children"} selected`
-              : "Saving as unassigned"}
+            {(() => {
+              const chosen = ids.filter((id) => !s.childBlock(id));
+              const names = s.availableChildren
+                .filter((c) => chosen.includes(c.childId))
+                .map((c) => c.name);
+              return names.length
+                ? `For ${names.join(", ")}`
+                : "Saving as unassigned";
+            })()}
           </p>
-          <button
-            className="button primary"
-            disabled={s.busy || s.loading || (!assigning && !s.cart.length)}
-            onClick={() =>
-              void (assigning ? s.confirmAssignment() : s.confirmCart())
-            }
-          >
-            {s.busy
-              ? "Saving…"
-              : assigning
-                ? "Save child tags"
-                : "Confirm save"}
-          </button>
+          <div className="lesson-cart-confirm-actions">
+            {!assigning && (
+              <button
+                className="button"
+                disabled={s.busy}
+                onClick={() => s.setCartOpen(false)}
+              >
+                Add another lesson first
+              </button>
+            )}
+            <button
+              className="button primary"
+              disabled={s.busy || s.loading || (!assigning && !s.cart.length)}
+              onClick={() =>
+                void (assigning ? s.confirmAssignment() : s.confirmCart())
+              }
+            >
+              {s.busy
+                ? "Saving…"
+                : assigning
+                  ? "Save child tags"
+                  : "Save to shortlist"}
+            </button>
+          </div>
         </div>
       </dialog>
     </>

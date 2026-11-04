@@ -32,6 +32,7 @@ export function matchingFixture(): MatchingResponse {
     readyAt: "2026-10-20T06:00:00Z",
     departureTime: "2026-10-20T06:04:00Z",
     estimatedArrivalTime: "2026-10-20T06:26:30Z",
+    leaveBy: "2026-10-20T07:27:30Z",
     transitVehicles: ["BUS"],
   };
   const entry: MatchResult = {
@@ -66,8 +67,6 @@ export function matchingFixture(): MatchingResponse {
     feeUnit: "HOURLY",
     feeComments: "Synthetic fee note.",
     monthlyFee: null,
-    rating: 4.2,
-    snapshot: null,
     travel,
     effectiveMinutes: 32.5,
   };
@@ -122,7 +121,6 @@ export function matchingFixture(): MatchingResponse {
         availability: null,
         fee: null,
         feeComments: null,
-        rating: null,
         travel: null,
         effectiveMinutes: null,
       },
