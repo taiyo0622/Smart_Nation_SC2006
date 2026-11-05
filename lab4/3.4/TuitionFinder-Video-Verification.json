@@ -1,7 +1,7 @@
 {
-  "video": "TuitionFinder-Showcase-Script-Aligned-20261105.mp4",
-  "sha256": "d52ba77d91fb270bcb93145231e8b16f69a02435d3ad0051b5d08f310e617e2c",
-  "bytes": 30862892,
+  "video": "TuitionFinder-Showcase-Script-Aligned-20261106.mp4",
+  "sha256": "244769bb7552991e0a5b14fab8051705bfc6557a48558d7f7681340f29af5d05",
+  "bytes": 30867804,
   "durationSeconds": 241,
   "width": 1920,
   "height": 1080,
@@ -16,11 +16,11 @@
   "narrationCueCount": 37,
   "maxInterNarrationGapSeconds": 1.83,
   "fullDecodeErrors": 0,
-  "integratedLUFS": -14.27,
-  "truePeakDBTP": -1.71,
+  "integratedLUFS": -15.58,
+  "truePeakDBTP": -3.07,
   "audioClippingCount": 0,
   "audioAnalysisWarnings": [],
-  "exportedFramesInspected": 107,
+  "exportedFramesInspected": 9,
   "scriptNarrationMatchesEdit": true,
   "registrationTake": {
     "supabaseAuthRequests": 0,
@@ -28,7 +28,14 @@
     "confirmationEmailsTriggered": 0,
     "successfulSignupDepicted": false
   },
-  "reviewLimits": "Sampled frames, motion strips, recorded action events and technical audio analysis; no human listening or uninterrupted playback review claimed.",
-  "scriptSHA256UTF8LF": "cc27cebf686bf771fffc62f7eb98e397f5f8b422b61e87626447950c8d90431e",
-  "timelineSHA256UTF8LF": "9398d7396683c320e5f049edc7ad8db5fddc2747d4fb601f1a93604ff4cb7a02"
+  "reviewLimits": "Focused review of the revised section and adjacent cuts, full-file decode and technical audio analysis. Unchanged footage retains the previous full review; no human listening or uninterrupted playback review claimed.",
+  "scriptSHA256UTF8LF": "229c51d84d6af295ee50d0568538955b7d71e392f614734ea415bad69540ab5a",
+  "timelineSHA256UTF8LF": "fa4b9007f0da78c8646b0d551d2381b3b3a4324ad2067b5e9114fee9bc257d23",
+  "revision": {
+    "date": "2026-11-06",
+    "changedNarrationCue": "p3-publication-1",
+    "start": 166.001,
+    "end": 174.193,
+    "description": "Describe Centre-account viewing and contact-update capabilities instead of narrating Preview and Cancel."
+  }
 }

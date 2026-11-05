@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-05-script-aligned",
+  "version": "2026-11-06-centre-wording",
   "duration": 241,
   "width": 1920,
   "height": 1080,
@@ -510,7 +510,7 @@
         [
           0.1,
           9.191,
-          "Preview the contact editor, then cancel"
+          "View centre details and update contact information"
         ],
         [
           9.191,
@@ -532,11 +532,11 @@
         {
           "id": "p3-publication-1",
           "scene": "publication",
-          "text": "Preview the contact editor, then cancel. Contact edits save directly; identity and location changes follow registration review.",
+          "text": "Centre accounts can also view their centre’s details and update its contact information. Contact changes take effect when saved.",
           "start": 166.001,
-          "end": 174.705,
+          "end": 174.193,
           "localStart": 0.001,
-          "duration": 8.704
+          "duration": 8.192
         },
         {
           "id": "p3-publication-2",
