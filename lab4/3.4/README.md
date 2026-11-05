@@ -2,8 +2,9 @@
 
 Team **TDDA_G5** presents TuitionFinder in a fifteen-minute online session, following the lecturer's presentation brief. The application video is a separate submission.
 
-## Application video — current script
+## Application video — final submission
 
+- [Final application video — 4:01, 1080p](SC2006_TuitionFinder_Application_Demo_FINAL.mp4)
 - [Exact screen actions and narration](TuitionFinder-Application-Video.txt)
 - [Machine-readable scene, caption and narration timings](TuitionFinder-Video-Timeline.json)
 - [Verified export metadata and video SHA-256](TuitionFinder-Video-Verification.json)

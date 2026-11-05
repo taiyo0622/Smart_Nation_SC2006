@@ -3,6 +3,7 @@ Application video script — SC2006 Section 3.4
 TDDA_G5
 
 FINAL EDIT: 04:01 (241 seconds), 1920×1080, 30 fps.
+Final video: SC2006_TuitionFinder_Application_Demo_FINAL.mp4
 Version: 6 November 2026 — approved Guest → Parent → Centre → Administrator → Centre outcome flow.
 Application source: cecf2ccef716fd252be6e867974403cc9e325774.
 This is the application-video script. The separate thirteen-minute prepared live presentation and its two-minute reserve remain a different deliverable. The earlier 4:25 proposal was an editing budget; the final 04:01 timing follows the actual footage without added pauses.

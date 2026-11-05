@@ -1,5 +1,5 @@
 {
-  "video": "TuitionFinder-Showcase-Script-Aligned-20261106.mp4",
+  "video": "SC2006_TuitionFinder_Application_Demo_FINAL.mp4",
   "sha256": "244769bb7552991e0a5b14fab8051705bfc6557a48558d7f7681340f29af5d05",
   "bytes": 30867804,
   "durationSeconds": 241,
@@ -29,8 +29,8 @@
     "successfulSignupDepicted": false
   },
   "reviewLimits": "Focused review of the revised section and adjacent cuts, full-file decode and technical audio analysis. Unchanged footage retains the previous full review; no human listening or uninterrupted playback review claimed.",
-  "scriptSHA256UTF8LF": "229c51d84d6af295ee50d0568538955b7d71e392f614734ea415bad69540ab5a",
-  "timelineSHA256UTF8LF": "fa4b9007f0da78c8646b0d551d2381b3b3a4324ad2067b5e9114fee9bc257d23",
+  "scriptSHA256UTF8LF": "116182b119f7067e01635c21d6b6dc572910652735cde942b6700195930b8a78",
+  "timelineSHA256UTF8LF": "57918e8fcb9e8eb1c552b3e5f470b5948b34735f295c0fb6c55b257ea9ee5ffa",
   "revision": {
     "date": "2026-11-06",
     "changedNarrationCue": "p3-publication-1",
