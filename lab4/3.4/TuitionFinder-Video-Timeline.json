@@ -1,0 +1,728 @@
+{
+  "version": "2026-11-05-script-aligned",
+  "duration": 241,
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "totalFrames": 7230,
+  "sourceCommit": "cecf2ccef716fd252be6e867974403cc9e325774",
+  "scenes": [
+    {
+      "id": "discovery",
+      "role": "Guest",
+      "title": "Guest discovery",
+      "start": 0,
+      "end": 22,
+      "duration": 22,
+      "actions": "Open Filters. Select S3, Mathematics and North; enter a maximum hourly fee of S$50. Search, bring the real marker into view, open its summary and click View centre. The controlled recording uses the prepared North Learning centre.",
+      "captions": [
+        [
+          0.1,
+          8.91,
+          "Find Secondary 3 Mathematics tuition"
+        ],
+        [
+          8.91,
+          16.471,
+          "Filter by region and hourly fee"
+        ],
+        [
+          16.471,
+          22,
+          "Open the centre’s public listing"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p3-discovery-1",
+          "scene": "discovery",
+          "text": "TuitionFinder helps parents find tuition around their child, schedule and journey. Start by narrowing the map to Secondary Three Mathematics.",
+          "start": 0.002,
+          "end": 8.748666666666667,
+          "localStart": 0.002,
+          "duration": 8.746666666666666
+        },
+        {
+          "id": "p3-discovery-2",
+          "scene": "discovery",
+          "text": "Choose the North region and a maximum hourly fee of fifty dollars, then search for published centres.",
+          "start": 8.91,
+          "end": 14.99,
+          "localStart": 8.91,
+          "duration": 6.08
+        },
+        {
+          "id": "p3-discovery-3",
+          "scene": "discovery",
+          "text": "Bring the centre into view, select its marker, and open the public listing.",
+          "start": 16.471,
+          "end": 20.609666666666666,
+          "localStart": 16.471,
+          "duration": 4.1386666666666665
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "role": "Guest",
+      "title": "Public lesson details and account access",
+      "start": 22,
+      "end": 36,
+      "duration": 14,
+      "actions": "Read the public lesson timetable, including its format, fee and Tuesday time. Return to the centre header and click Log in to message centre. End on the account-access screen without entering real credentials.",
+      "captions": [
+        [
+          0.1,
+          8.228,
+          "Read the published fee, format and timetable"
+        ],
+        [
+          8.228,
+          14,
+          "Log in to message the centre"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p3-details-1",
+          "scene": "details",
+          "text": "The listing shows the centre’s details and its published lessons, including the fee, teaching format and weekly timetable.",
+          "start": 22.001,
+          "end": 29.062333333333335,
+          "localStart": 0.001,
+          "duration": 7.061333333333334
+        },
+        {
+          "id": "p3-details-2",
+          "scene": "details",
+          "text": "Guests can browse these details. Messaging a centre requires an account.",
+          "start": 30.228,
+          "end": 34.537333333333336,
+          "localStart": 8.228,
+          "duration": 4.309333333333333
+        }
+      ]
+    },
+    {
+      "id": "account-access",
+      "role": "Guest",
+      "title": "Registration validation",
+      "start": 36,
+      "end": 55,
+      "duration": 19,
+      "actions": "Open Register. Enter demo-parent as the email with matching demonstration passwords of at least eight characters; click Register once. Hold on the native email-format validation. Correct the email to demo-parent@example.com, deliberately change the confirmation password and click Register once. Show Passwords do not match. Click Log in only to switch the form; do not submit it. The next scene explicitly switches to a prepared Parent account.",
+      "captions": [
+        [
+          0.1,
+          4.521,
+          "Open registration"
+        ],
+        [
+          4.521,
+          9.192,
+          "Email format validation"
+        ],
+        [
+          9.192,
+          11.66,
+          "Correct the email format"
+        ],
+        [
+          11.66,
+          15.069,
+          "Passwords do not match"
+        ],
+        [
+          15.069,
+          19,
+          "Continue with a prepared Parent account"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p4-account-access-1",
+          "scene": "account-access",
+          "text": "Open registration and enter an email address with matching passwords.",
+          "start": 36.001,
+          "end": 40.352999999999994,
+          "localStart": 0.001,
+          "duration": 4.352
+        },
+        {
+          "id": "p4-account-access-2",
+          "scene": "account-access",
+          "text": "This address is incomplete. The browser asks for a valid email format.",
+          "start": 40.521,
+          "end": 45.022333333333336,
+          "localStart": 4.521,
+          "duration": 4.501333333333333
+        },
+        {
+          "id": "p4-account-access-3",
+          "scene": "account-access",
+          "text": "Correct the email format. A different confirmation password now shows: passwords do not match.",
+          "start": 45.192,
+          "end": 50.909333333333336,
+          "localStart": 9.192,
+          "duration": 5.717333333333333
+        },
+        {
+          "id": "p4-account-access-4",
+          "scene": "account-access",
+          "text": "We will continue using a prepared Parent account.",
+          "start": 51.069,
+          "end": 53.86366666666667,
+          "localStart": 15.069,
+          "duration": 2.7946666666666666
+        }
+      ]
+    },
+    {
+      "id": "profile",
+      "role": "Parent",
+      "title": "Prepared Parent account and new child profile",
+      "start": 55,
+      "end": 68,
+      "duration": 13,
+      "actions": "Show the Prepared Parent account caption. Click Add child, enter Alex (Demo), select S3 and Mathematics, then Save profile. Open the saved child’s search preferences. This is an already-authenticated account, not the result of a successful signup in the preceding scene.",
+      "captions": [
+        [
+          0.1,
+          3,
+          "Prepared Parent account"
+        ],
+        [
+          3,
+          8.468,
+          "Create Alex’s Secondary 3 Mathematics profile"
+        ],
+        [
+          8.468,
+          13,
+          "Save the profile and open search preferences"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p3-profile-1",
+          "scene": "profile",
+          "text": "For a personalised search, create a child profile. This example is Alex, a Secondary Three student looking for Mathematics tuition.",
+          "start": 55.001,
+          "end": 63.29966666666667,
+          "localStart": 0.001,
+          "duration": 8.298666666666668
+        },
+        {
+          "id": "p3-profile-2",
+          "scene": "profile",
+          "text": "Save the profile, then open Alex’s search preferences.",
+          "start": 63.468,
+          "end": 66.86,
+          "localStart": 8.468,
+          "duration": 3.392
+        }
+      ]
+    },
+    {
+      "id": "matching",
+      "role": "Parent",
+      "title": "Preferences and suitable lessons",
+      "start": 68,
+      "end": 104,
+      "duration": 36,
+      "actions": "Set the hourly budget to S$50 and choose North and North-East. Add Tuesday 2:00–6:00 PM availability from an empty form. Choose Woodlands MRT from OneMap, change Public Transport to Car, and move Fee above Travel time. Save and find matching lessons. Show the actual qualifying lesson cards, fees, Tuesday times and journey estimates. Ratings are omitted.",
+      "captions": [
+        [
+          0.1,
+          5.629,
+          "Set an hourly budget and preferred regions"
+        ],
+        [
+          5.629,
+          11.527,
+          "Add Tuesday afternoon availability"
+        ],
+        [
+          11.527,
+          16.767,
+          "Choose the starting address with OneMap"
+        ],
+        [
+          16.767,
+          19.522,
+          "Select Car for the journey"
+        ],
+        [
+          19.522,
+          26.621,
+          "Rank Fee first, then Travel time"
+        ],
+        [
+          26.621,
+          36,
+          "Review matching lessons and journey estimates"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p3-matching-1",
+          "scene": "matching",
+          "text": "Set an hourly budget of fifty dollars and choose the North and North-East regions.",
+          "start": 68.001,
+          "end": 72.75833333333334,
+          "localStart": 0.001,
+          "duration": 4.757333333333333
+        },
+        {
+          "id": "p3-matching-2",
+          "scene": "matching",
+          "text": "Add a real availability window: Tuesday, from two until six in the afternoon.",
+          "start": 73.629,
+          "end": 78.64233333333334,
+          "localStart": 5.629,
+          "duration": 5.013333333333334
+        },
+        {
+          "id": "p3-matching-3",
+          "scene": "matching",
+          "text": "Choose Woodlands MRT as the starting point, using the address returned by OneMap.",
+          "start": 79.527,
+          "end": 84.60433333333333,
+          "localStart": 11.527,
+          "duration": 5.077333333333334
+        },
+        {
+          "id": "p3-matching-4",
+          "scene": "matching",
+          "text": "Select Car for the journey estimate.",
+          "start": 84.767,
+          "end": 86.64433333333334,
+          "localStart": 16.767,
+          "duration": 1.8773333333333333
+        },
+        {
+          "id": "p3-matching-5",
+          "scene": "matching",
+          "text": "Put Fee first in the ranking, followed by Travel time. Then save these preferences and find matching lessons.",
+          "start": 87.52199999999999,
+          "end": 94.00733333333332,
+          "localStart": 19.522,
+          "duration": 6.485333333333333
+        },
+        {
+          "id": "p3-matching-6",
+          "scene": "matching",
+          "text": "Each result shows a qualifying lesson with its actual fee and timetable, plus an approximate journey and suggested leave-by time.",
+          "start": 94.621,
+          "end": 102.66366666666666,
+          "localStart": 26.621,
+          "duration": 8.042666666666667
+        }
+      ]
+    },
+    {
+      "id": "saving",
+      "role": "Parent",
+      "title": "Save two exact lessons for Alex",
+      "start": 104,
+      "end": 130,
+      "duration": 26,
+      "actions": "Use Add lesson to open the first confirmation. Review Alex’s tag and the saved journey, then Save to shortlist. Return to Results and save the second lesson in the same way. Open Shortlist and filter by Alex. The current UI uses direct save confirmation, not the older cart terminology.",
+      "captions": [
+        [
+          0.1,
+          7.907,
+          "Add lesson opens the save confirmation"
+        ],
+        [
+          7.907,
+          12.982,
+          "Save the exact lesson for the selected child"
+        ],
+        [
+          12.982,
+          22.872,
+          "Add a second option to the shortlist"
+        ],
+        [
+          22.872,
+          26,
+          "Show Alex’s saved lessons"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p3-saving-1",
+          "scene": "saving",
+          "text": "Save an exact lesson using Add lesson. The confirmation shows which academically compatible child profiles can be tagged.",
+          "start": 104.001,
+          "end": 111.745,
+          "localStart": 0.001,
+          "duration": 7.744
+        },
+        {
+          "id": "p3-saving-2",
+          "scene": "saving",
+          "text": "Confirm Save to shortlist. The saved lesson keeps its search and journey context.",
+          "start": 111.907,
+          "end": 116.81366666666666,
+          "localStart": 7.907,
+          "duration": 4.906666666666666
+        },
+        {
+          "id": "p3-saving-3",
+          "scene": "saving",
+          "text": "Return to the results and add a second suitable lesson. Review the selected child, save it, and reopen the shortlist. Both choices are now ready to compare.",
+          "start": 116.982,
+          "end": 126.71,
+          "localStart": 12.982,
+          "duration": 9.728
+        },
+        {
+          "id": "p3-saving-4",
+          "scene": "saving",
+          "text": "Filter the shortlist by Alex.",
+          "start": 126.872,
+          "end": 128.68533333333335,
+          "localStart": 22.872,
+          "duration": 1.8133333333333332
+        }
+      ]
+    },
+    {
+      "id": "comparison",
+      "role": "Parent",
+      "title": "Compare the alternatives",
+      "start": 130,
+      "end": 147,
+      "duration": 17,
+      "actions": "Select the two S3 Mathematics lessons and open comparison. Show North Learning at S$40/hour, Tuesday 4:00–5:30 PM, and North-East Learning at S$50/hour, Tuesday 5:00–6:00 PM. Read the saved journeys from Woodlands MRT: about 3 and 24 minutes by car, with leave-by times 3:52 PM and 4:26 PM in this recording. These are saved estimates, not a new routing request or a guarantee of travel time.",
+      "captions": [
+        [
+          0.1,
+          5.92,
+          "Select two lessons and compare"
+        ],
+        [
+          5.92,
+          17,
+          "Compare fees, timetables and saved journeys"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p3-comparison-1",
+          "scene": "comparison",
+          "text": "Select the two saved Mathematics lessons, then choose Compare lessons to see them together.",
+          "start": 130,
+          "end": 135.03466666666668,
+          "localStart": 0,
+          "duration": 5.034666666666666
+        },
+        {
+          "id": "p3-comparison-2",
+          "scene": "comparison",
+          "text": "Read their fees and timetables side by side. Journey details are shown as saved, grouped by starting place; comparison does not request a new route.",
+          "start": 135.92,
+          "end": 145.30666666666664,
+          "localStart": 5.92,
+          "duration": 9.386666666666667
+        }
+      ]
+    },
+    {
+      "id": "enquiry",
+      "role": "Parent",
+      "title": "Parent enquiry",
+      "start": 147,
+      "end": 158,
+      "duration": 11,
+      "actions": "Cut to the selected North Learning public listing. Move to Message centre and open it. Enter “Is there space in the Tuesday Secondary 3 Mathematics group?” Click Send message once and show the sent message. Do not claim that selecting a lesson reserves a place.",
+      "captions": [
+        [
+          0.1,
+          6.351,
+          "Ask about the Tuesday Mathematics group"
+        ],
+        [
+          6.351,
+          11,
+          "Send the question to the centre"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p3-enquiry-1",
+          "scene": "enquiry",
+          "text": "From the public listing, open Message centre and ask about availability in the Tuesday Mathematics group.",
+          "start": 147.001,
+          "end": 153.18766666666667,
+          "localStart": 0.001,
+          "duration": 6.1866666666666665
+        },
+        {
+          "id": "p3-enquiry-2",
+          "scene": "enquiry",
+          "text": "Send the question. It appears in the conversation.",
+          "start": 153.351,
+          "end": 156.231,
+          "localStart": 6.351,
+          "duration": 2.88
+        }
+      ]
+    },
+    {
+      "id": "reply",
+      "role": "Centre",
+      "title": "Centre response",
+      "start": 158,
+      "end": 166,
+      "duration": 8,
+      "actions": "Switch to the Centre role with the role caption visible. Open the same conversation and send “Yes, places are available. Please ask us about a trial lesson.” Show both actual messages in the thread.",
+      "captions": [
+        [
+          0.1,
+          8,
+          "Reply in the same conversation"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p3-reply-1",
+          "scene": "reply",
+          "text": "The centre opens the same enquiry and replies. Both messages remain together in one conversation.",
+          "start": 158.001,
+          "end": 164.55033333333333,
+          "localStart": 0.001,
+          "duration": 6.549333333333333
+        }
+      ]
+    },
+    {
+      "id": "publication",
+      "role": "Centre",
+      "title": "Contact editor and lesson publication",
+      "start": 166,
+      "end": 196,
+      "duration": 30,
+      "actions": "Open North Learning’s Edit centre details, show its read-only identity and contact fields, then Cancel without saving. Contact edits take effect directly when saved; identity and location changes follow registration review. Add an Individual S3 Mathematics lesson at S$45/hour, Tuesday 4:00–5:00 PM. Add the lesson to the working buffer, Publish offered lessons and use View public listing to verify the new timetable row. Preserve the original S$40 Group lesson.",
+      "captions": [
+        [
+          0.1,
+          9.191,
+          "Preview the contact editor, then cancel"
+        ],
+        [
+          9.191,
+          16.45,
+          "Add the lesson’s format, level, subject and fee"
+        ],
+        [
+          16.45,
+          21.75,
+          "Set the lesson’s weekly timetable"
+        ],
+        [
+          21.75,
+          30,
+          "Publish and verify the public listing"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p3-publication-1",
+          "scene": "publication",
+          "text": "Preview the contact editor, then cancel. Contact edits save directly; identity and location changes follow registration review.",
+          "start": 166.001,
+          "end": 174.705,
+          "localStart": 0.001,
+          "duration": 8.704
+        },
+        {
+          "id": "p3-publication-2",
+          "scene": "publication",
+          "text": "Add an individual lesson. Choose Secondary Three Mathematics, then enter its hourly fee of forty-five dollars.",
+          "start": 175.191,
+          "end": 182.01766666666666,
+          "localStart": 9.191,
+          "duration": 6.826666666666667
+        },
+        {
+          "id": "p3-publication-3",
+          "scene": "publication",
+          "text": "Set the lesson’s day and start and end times, then add it to the working buffer.",
+          "start": 182.45,
+          "end": 186.6953333333333,
+          "localStart": 16.45,
+          "duration": 4.245333333333333
+        },
+        {
+          "id": "p3-publication-4",
+          "scene": "publication",
+          "text": "Publish offered lessons to commit the change. Open the public listing and check the new lesson in its timetable.",
+          "start": 187.75,
+          "end": 194.17133333333334,
+          "localStart": 21.75,
+          "duration": 6.421333333333333
+        }
+      ]
+    },
+    {
+      "id": "registration",
+      "role": "Centre",
+      "title": "A separate new centre registration",
+      "start": 196,
+      "end": 209,
+      "duration": 13,
+      "actions": "Introduce Harbour Learning as a separate new centre. Its complete form and selected OneMap address are prepared off-camera. Review the representative and authority fields, submit once, then show that exact named registration as Pending. It has no published lessons.",
+      "captions": [
+        [
+          0.1,
+          7.486,
+          "Submit Harbour Learning’s new registration"
+        ],
+        [
+          7.486,
+          13,
+          "Pending: awaiting administrator review"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p3-registration-1",
+          "scene": "registration",
+          "text": "Submit Harbour Learning’s new centre registration, including the representative’s details and evidence of authority.",
+          "start": 196.001,
+          "end": 203.14766666666668,
+          "localStart": 0.001,
+          "duration": 7.1466666666666665
+        },
+        {
+          "id": "p3-registration-2",
+          "scene": "registration",
+          "text": "The registration is now Pending and awaits administrator review.",
+          "start": 203.486,
+          "end": 207.4753333333333,
+          "localStart": 7.486,
+          "duration": 3.989333333333333
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "role": "Administrator",
+      "title": "Administrator decision",
+      "start": 209,
+      "end": 220,
+      "duration": 11,
+      "actions": "Switch to Administrator, open the same Harbour Learning registration, review its submitted details, enter the decision reason and approve once. Show the pending queue update. End this chapter before the Accounts navigation; account filtering is outside this video.",
+      "captions": [
+        [
+          0.1,
+          5.155,
+          "Review the submitted registration"
+        ],
+        [
+          5.155,
+          11,
+          "Record the decision and approve"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p3-review-1",
+          "scene": "review",
+          "text": "The administrator opens that same registration and reviews the submitted details.",
+          "start": 209.001,
+          "end": 213.993,
+          "localStart": 0.001,
+          "duration": 4.992
+        },
+        {
+          "id": "p3-review-2",
+          "scene": "review",
+          "text": "Enter a decision reason and approve the registration. The pending queue then updates.",
+          "start": 214.155,
+          "end": 219.18966666666665,
+          "localStart": 5.155,
+          "duration": 5.034666666666666
+        }
+      ]
+    },
+    {
+      "id": "private-centre",
+      "role": "Centre",
+      "title": "Approved, but not yet public",
+      "start": 220,
+      "end": 233,
+      "duration": 13,
+      "actions": "Return to the Centre account’s refreshed My centres view. Point directly to Harbour Learning’s Not visible badge and No published lessons explanation. Open that same centre and show its empty offered-lesson state. Keep its first publication outside this video.",
+      "captions": [
+        [
+          0.1,
+          4.696,
+          "Approved, but private until a complete lesson is published"
+        ],
+        [
+          4.696,
+          13,
+          "No published lessons · Not visible"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p3-private-centre-1",
+          "scene": "private-centre",
+          "text": "Back in the centre workspace, the new centre is approved but still marked Not visible.",
+          "start": 220.001,
+          "end": 224.52366666666668,
+          "localStart": 0.001,
+          "duration": 4.522666666666667
+        },
+        {
+          "id": "p3-private-centre-2",
+          "scene": "private-centre",
+          "text": "It has no published lessons. Approval alone does not make it public: a complete lesson must be published first.",
+          "start": 224.696,
+          "end": 231.43733333333333,
+          "localStart": 4.696,
+          "duration": 6.741333333333333
+        }
+      ]
+    },
+    {
+      "id": "closing",
+      "role": "Thank you",
+      "title": "Closing and music credit",
+      "start": 233,
+      "end": 241,
+      "duration": 8,
+      "actions": "Hold the genuine final centre-outcome frame while the closing narration plays. This is a deliberate closing hold, not another application action. Display the music credit and fade the audio at the end.",
+      "captions": [
+        [
+          0.1,
+          8,
+          "Carefree · Kevin MacLeod · CC BY 4.0"
+        ]
+      ],
+      "narration": [
+        {
+          "id": "p4-closing-1",
+          "scene": "closing",
+          "text": "TuitionFinder connects discovery, comparison and enquiries with reviewed registration and controlled publication.",
+          "start": 233.1,
+          "end": 240.396,
+          "localStart": 0.1,
+          "duration": 7.296
+        }
+      ]
+    }
+  ],
+  "authAudit": {
+    "signupRequests": 0,
+    "blockedAuthRequests": 0,
+    "confirmationEmailsTriggered": 0,
+    "successfulSignupDepicted": false
+  },
+  "maxNarrationGap": 1.83
+}

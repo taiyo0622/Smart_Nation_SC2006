@@ -1,0 +1,34 @@
+{
+  "video": "TuitionFinder-Showcase-Script-Aligned-20261105.mp4",
+  "sha256": "d52ba77d91fb270bcb93145231e8b16f69a02435d3ad0051b5d08f310e617e2c",
+  "bytes": 30862892,
+  "durationSeconds": 241,
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "frames": 7230,
+  "codecs": {
+    "video": "h264",
+    "audio": "aac"
+  },
+  "applicationSourceCommit": "cecf2ccef716fd252be6e867974403cc9e325774",
+  "sceneCount": 14,
+  "narrationCueCount": 37,
+  "maxInterNarrationGapSeconds": 1.83,
+  "fullDecodeErrors": 0,
+  "integratedLUFS": -14.27,
+  "truePeakDBTP": -1.71,
+  "audioClippingCount": 0,
+  "audioAnalysisWarnings": [],
+  "exportedFramesInspected": 107,
+  "scriptNarrationMatchesEdit": true,
+  "registrationTake": {
+    "supabaseAuthRequests": 0,
+    "blockedAuthRequests": 0,
+    "confirmationEmailsTriggered": 0,
+    "successfulSignupDepicted": false
+  },
+  "reviewLimits": "Sampled frames, motion strips, recorded action events and technical audio analysis; no human listening or uninterrupted playback review claimed.",
+  "scriptSHA256UTF8LF": "cc27cebf686bf771fffc62f7eb98e397f5f8b422b61e87626447950c8d90431e",
+  "timelineSHA256UTF8LF": "9398d7396683c320e5f049edc7ad8db5fddc2747d4fb601f1a93604ff4cb7a02"
+}

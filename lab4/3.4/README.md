@@ -1,6 +1,18 @@
-# Section 3.4 Presentation and Live Demo
+# Section 3.4 Presentation and Application Video
 
-Team **TDDA_G5** presents TuitionFinder in a fifteen-minute online session, following the lecturer's presentation brief.
+Team **TDDA_G5** presents TuitionFinder in a fifteen-minute online session, following the lecturer's presentation brief. The application video is a separate submission.
+
+## Application video — current script
+
+- [Exact screen actions and narration](TuitionFinder-Application-Video.txt)
+- [Machine-readable scene, caption and narration timings](TuitionFinder-Video-Timeline.json)
+- [Verified export metadata and video SHA-256](TuitionFinder-Video-Verification.json)
+
+The current edit runs **4:01**, within the five-minute limit. It follows Guest discovery → registration validation → a clearly labelled prepared Parent account → matching, saved comparison and enquiry → Centre reply and lesson publication → a separate new registration → Administrator approval → the same centre’s private, empty-lesson outcome. It retains the approved application-footage style, visible native menus, purposeful cursor movement and narration aligned with the shown controls. Ratings and the administrator account-filtering detour are omitted.
+
+Registration demonstrates malformed-email and mismatched-password validation only. The accepted take made **zero Supabase Auth requests** and triggered no confirmation email; it does not depict successful signup. Contact edits save directly, while identity/location changes follow registration review. The script includes precise recording and request-limit instructions. Previously verified application footage is reused, and no deleted demonstration records were recreated for this revision.
+
+## Live presentation and demonstration
 
 - [Presentation and live demo script](TuitionFinder-Live-Presentation.pdf)
 - [Editable script](TuitionFinder-Live-Presentation.txt)
