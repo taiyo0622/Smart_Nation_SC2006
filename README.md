@@ -7,5 +7,6 @@ Use [WORKFLOW.md](WORKFLOW.md) for agreed documentation-first edit cycles. Curre
 - [Lab 1 — requirements elicitation](lab1/README.md)
 - [Lab 2 — requirements analysis](lab2/README.md)
 - [Lab 3 — design and implementation](lab3/README.md)
+- [Lab 4 — implementation testing and presentation](lab4/README.md)
 
 The non-Docker application boilerplate begins under `lab3/`. Earlier Lab 1 and Lab 2 work remains available as the requirements and analysis baseline.

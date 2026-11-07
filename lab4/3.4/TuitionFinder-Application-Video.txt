@@ -1,0 +1,209 @@
+TUITIONFINDER
+Application video script — SC2006 Section 3.4
+TDDA_G5
+
+FINAL EDIT: 04:01 (241 seconds), 1920×1080, 30 fps.
+Final video: SC2006_TuitionFinder_Application_Demo_FINAL.mp4
+Version: 6 November 2026 — approved Guest → Parent → Centre → Administrator → Centre outcome flow.
+Application source: cecf2ccef716fd252be6e867974403cc9e325774.
+This is the application-video script. The separate thirteen-minute prepared live presentation and its two-minute reserve remain a different deliverable. The earlier 4:25 proposal was an editing budget; the final 04:01 timing follows the actual footage without added pauses.
+
+FORMAT
+Keep real application footage, purposeful cursor approaches and visible native dropdowns. Use short role/action captions and direct cuts. Narration must start only when the relevant control or result is visible. Never imply successful signup, a saved record, a sent message, publication or approval without the corresponding evidence. Ratings are absent.
+
+RUNNING ORDER
+00:00–00:22 | Guest | Guest discovery
+00:22–00:36 | Guest | Public lesson details and account access
+00:36–00:55 | Guest | Registration validation
+00:55–01:08 | Parent | Prepared Parent account and new child profile
+01:08–01:44 | Parent | Preferences and suitable lessons
+01:44–02:10 | Parent | Save two exact lessons for Alex
+02:10–02:27 | Parent | Compare the alternatives
+02:27–02:38 | Parent | Parent enquiry
+02:38–02:46 | Centre | Centre response
+02:46–03:16 | Centre | Contact editor and lesson publication
+03:16–03:29 | Centre | A separate new centre registration
+03:29–03:40 | Administrator | Administrator decision
+03:40–03:53 | Centre | Approved, but not yet public
+03:53–04:01 | Thank you | Closing and music credit
+
+====================================================================
+00:00–00:22  GUEST DISCOVERY
+
+On screen: Open Filters. Select S3, Mathematics and North; enter a maximum hourly fee of S$50. Search, bring the real marker into view, open its summary and click View centre. The controlled recording uses the prepared North Learning centre.
+
+Narration (exact final wording; timestamps are video time):
+[00:00.002] TuitionFinder helps parents find tuition around their child, schedule and journey. Start by narrowing the map to Secondary Three Mathematics.
+
+[00:08.910] Choose the North region and a maximum hourly fee of fifty dollars, then search for published centres.
+
+[00:16.471] Bring the centre into view, select its marker, and open the public listing.
+
+====================================================================
+00:22–00:36  PUBLIC LESSON DETAILS AND ACCOUNT ACCESS
+
+On screen: Read the public lesson timetable, including its format, fee and Tuesday time. Return to the centre header and click Log in to message centre. End on the account-access screen without entering real credentials.
+
+Narration (exact final wording; timestamps are video time):
+[00:22.001] The listing shows the centre’s details and its published lessons, including the fee, teaching format and weekly timetable.
+
+[00:30.228] Guests can browse these details. Messaging a centre requires an account.
+
+====================================================================
+00:36–00:55  REGISTRATION VALIDATION
+
+On screen: Open Register. Enter demo-parent as the email with matching demonstration passwords of at least eight characters; click Register once. Hold on the native email-format validation. Correct the email to demo-parent@example.com, deliberately change the confirmation password and click Register once. Show Passwords do not match. Click Log in only to switch the form; do not submit it. The next scene explicitly switches to a prepared Parent account.
+
+Narration (exact final wording; timestamps are video time):
+[00:36.001] Open registration and enter an email address with matching passwords.
+
+[00:40.521] This address is incomplete. The browser asks for a valid email format.
+
+[00:45.192] Correct the email format. A different confirmation password now shows: passwords do not match.
+
+[00:51.069] We will continue using a prepared Parent account.
+
+====================================================================
+00:55–01:08  PREPARED PARENT ACCOUNT AND NEW CHILD PROFILE
+
+On screen: Show the Prepared Parent account caption. Click Add child, enter Alex (Demo), select S3 and Mathematics, then Save profile. Open the saved child’s search preferences. This is an already-authenticated account, not the result of a successful signup in the preceding scene.
+
+Narration (exact final wording; timestamps are video time):
+[00:55.001] For a personalised search, create a child profile. This example is Alex, a Secondary Three student looking for Mathematics tuition.
+
+[01:03.468] Save the profile, then open Alex’s search preferences.
+
+====================================================================
+01:08–01:44  PREFERENCES AND SUITABLE LESSONS
+
+On screen: Set the hourly budget to S$50 and choose North and North-East. Add Tuesday 2:00–6:00 PM availability from an empty form. Choose Woodlands MRT from OneMap, change Public Transport to Car, and move Fee above Travel time. Save and find matching lessons. Show the actual qualifying lesson cards, fees, Tuesday times and journey estimates. Ratings are omitted.
+
+Narration (exact final wording; timestamps are video time):
+[01:08.001] Set an hourly budget of fifty dollars and choose the North and North-East regions.
+
+[01:13.629] Add a real availability window: Tuesday, from two until six in the afternoon.
+
+[01:19.527] Choose Woodlands MRT as the starting point, using the address returned by OneMap.
+
+[01:24.767] Select Car for the journey estimate.
+
+[01:27.522] Put Fee first in the ranking, followed by Travel time. Then save these preferences and find matching lessons.
+
+[01:34.621] Each result shows a qualifying lesson with its actual fee and timetable, plus an approximate journey and suggested leave-by time.
+
+====================================================================
+01:44–02:10  SAVE TWO EXACT LESSONS FOR ALEX
+
+On screen: Use Add lesson to open the first confirmation. Review Alex’s tag and the saved journey, then Save to shortlist. Return to Results and save the second lesson in the same way. Open Shortlist and filter by Alex. The current UI uses direct save confirmation, not the older cart terminology.
+
+Narration (exact final wording; timestamps are video time):
+[01:44.001] Save an exact lesson using Add lesson. The confirmation shows which academically compatible child profiles can be tagged.
+
+[01:51.907] Confirm Save to shortlist. The saved lesson keeps its search and journey context.
+
+[01:56.982] Return to the results and add a second suitable lesson. Review the selected child, save it, and reopen the shortlist. Both choices are now ready to compare.
+
+[02:06.872] Filter the shortlist by Alex.
+
+====================================================================
+02:10–02:27  COMPARE THE ALTERNATIVES
+
+On screen: Select the two S3 Mathematics lessons and open comparison. Show North Learning at S$40/hour, Tuesday 4:00–5:30 PM, and North-East Learning at S$50/hour, Tuesday 5:00–6:00 PM. Read the saved journeys from Woodlands MRT: about 3 and 24 minutes by car, with leave-by times 3:52 PM and 4:26 PM in this recording. These are saved estimates, not a new routing request or a guarantee of travel time.
+
+Narration (exact final wording; timestamps are video time):
+[02:10.000] Select the two saved Mathematics lessons, then choose Compare lessons to see them together.
+
+[02:15.920] Read their fees and timetables side by side. Journey details are shown as saved, grouped by starting place; comparison does not request a new route.
+
+====================================================================
+02:27–02:38  PARENT ENQUIRY
+
+On screen: Cut to the selected North Learning public listing. Move to Message centre and open it. Enter “Is there space in the Tuesday Secondary 3 Mathematics group?” Click Send message once and show the sent message. Do not claim that selecting a lesson reserves a place.
+
+Narration (exact final wording; timestamps are video time):
+[02:27.001] From the public listing, open Message centre and ask about availability in the Tuesday Mathematics group.
+
+[02:33.351] Send the question. It appears in the conversation.
+
+====================================================================
+02:38–02:46  CENTRE RESPONSE
+
+On screen: Switch to the Centre role with the role caption visible. Open the same conversation and send “Yes, places are available. Please ask us about a trial lesson.” Show both actual messages in the thread.
+
+Narration (exact final wording; timestamps are video time):
+[02:38.001] The centre opens the same enquiry and replies. Both messages remain together in one conversation.
+
+====================================================================
+02:46–03:16  CONTACT EDITOR AND LESSON PUBLICATION
+
+On screen: Open North Learning’s Edit centre details, show its read-only identity and contact fields, then Cancel without saving. Contact edits take effect directly when saved; identity and location changes follow registration review. Add an Individual S3 Mathematics lesson at S$45/hour, Tuesday 4:00–5:00 PM. Add the lesson to the working buffer, Publish offered lessons and use View public listing to verify the new timetable row. Preserve the original S$40 Group lesson.
+
+Narration (exact final wording; timestamps are video time):
+[02:46.001] Centre accounts can also view their centre’s details and update its contact information. Contact changes take effect when saved.
+
+[02:55.191] Add an individual lesson. Choose Secondary Three Mathematics, then enter its hourly fee of forty-five dollars.
+
+[03:02.450] Set the lesson’s day and start and end times, then add it to the working buffer.
+
+[03:07.750] Publish offered lessons to commit the change. Open the public listing and check the new lesson in its timetable.
+
+====================================================================
+03:16–03:29  A SEPARATE NEW CENTRE REGISTRATION
+
+On screen: Introduce Harbour Learning as a separate new centre. Its complete form and selected OneMap address are prepared off-camera. Review the representative and authority fields, submit once, then show that exact named registration as Pending. It has no published lessons.
+
+Narration (exact final wording; timestamps are video time):
+[03:16.001] Submit Harbour Learning’s new centre registration, including the representative’s details and evidence of authority.
+
+[03:23.486] The registration is now Pending and awaits administrator review.
+
+====================================================================
+03:29–03:40  ADMINISTRATOR DECISION
+
+On screen: Switch to Administrator, open the same Harbour Learning registration, review its submitted details, enter the decision reason and approve once. Show the pending queue update. End this chapter before the Accounts navigation; account filtering is outside this video.
+
+Narration (exact final wording; timestamps are video time):
+[03:29.001] The administrator opens that same registration and reviews the submitted details.
+
+[03:34.155] Enter a decision reason and approve the registration. The pending queue then updates.
+
+====================================================================
+03:40–03:53  APPROVED, BUT NOT YET PUBLIC
+
+On screen: Return to the Centre account’s refreshed My centres view. Point directly to Harbour Learning’s Not visible badge and No published lessons explanation. Open that same centre and show its empty offered-lesson state. Keep its first publication outside this video.
+
+Narration (exact final wording; timestamps are video time):
+[03:40.001] Back in the centre workspace, the new centre is approved but still marked Not visible.
+
+[03:44.696] It has no published lessons. Approval alone does not make it public: a complete lesson must be published first.
+
+====================================================================
+03:53–04:01  CLOSING AND MUSIC CREDIT
+
+On screen: Hold the genuine final centre-outcome frame while the closing narration plays. This is a deliberate closing hold, not another application action. Display the music credit and fade the audio at the end.
+
+Narration (exact final wording; timestamps are video time):
+[03:53.100] TuitionFinder connects discovery, comparison and enquiries with reviewed registration and controlled publication.
+
+====================================================================
+RECORDING PLAN AND REQUEST LIMITS
+
+1. The registration chapter demonstrates two local checks only. The browser rejects the malformed email before form submission; the application rejects mismatched passwords before calling Supabase signUp. A valid-looking address is not proof that an inbox exists or is owned by the person. No successful signup or email-verification sequence is depicted.
+2. Use a fresh guest context and record request method/path metadata for /auth/v1/. Guard outbound Auth requests during these two invalid submissions, and reject the take if the guard fires. The accepted take recorded zero Auth requests, zero blocked requests and zero confirmation emails triggered. Never repeatedly submit valid signup, reset or resend operations for retakes.
+3. Continue with a clearly labelled prepared Parent account. Reuse existing authenticated sessions for all other roles. If a future new recording needs login, budget at most one deliberate successful password sign-in per role; background refresh traffic is separate. SMTP and Auth limits must be checked before any future successful-signup addition.
+4. Reuse the verified genuine Parent, Centre and Administrator footage. No records were recreated for this script revision. All four recording-attempt children and nine recording-attempt centres were removed after their original captures; unrelated records and accounts were preserved. The video’s fictional demonstration records remain visible only in the saved footage.
+5. For a future matching retake, reopen persisted preferences/results after first saving a new OneMap origin and before saving lessons. This loads persisted coordinate precision. Verify that the actual save dialog and shortlist contain journey estimates. Never insert or fabricate a route value.
+6. The two messages, publication, registration and approval in the retained footage are actual successful operations. Reuse their accepted captures instead of repeating writes. Centre registration and lesson publication are application operations; they are not Supabase account signup.
+7. Preserve the complete 1440×720 native viewport inside the 1080p video. Some older native dropdown surfaces use contemporaneous screenshots at their actual capture times. The signup validation bubble is present directly in its continuous screencast.
+8. Remove the administrator Accounts detour. The role sequence follows the same named registration from submission through approval to its private, empty-centre outcome. Keep architecture, optimisation, security explanations and testing evidence in the live presentation.
+
+ALIGNMENT CONTRACT
+14 scenes; 37 narration cues; 7230 frames. The accompanying TuitionFinder-Video-Timeline.json contains exact scene, caption and narration times. Maximum measured gap between narration clips: 1.83 seconds.
+
+CREDITS
+Music: Carefree — Kevin MacLeod (incompetech.com). Licensed under Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Music source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400037
+Narration: locally generated Kokoro af_heart voice.
+
+VERIFICATION
+The final MP4 must pass the full HyperFrames check, complete decode, duration/frame-count checks and measured audio analysis. Inspect exported scene beats, native menus, role transitions, saved journeys, both validation messages and the final private-centre status. Audio is measured technically; no human listening review is claimed.

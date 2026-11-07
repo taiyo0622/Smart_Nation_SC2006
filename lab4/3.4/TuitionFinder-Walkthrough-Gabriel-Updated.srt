@@ -1,0 +1,397 @@
+1
+00:00:00,120 --> 00:00:04,735
+TuitionFinder helps parents find tuition
+that fits their child's needs, schedule
+
+2
+00:00:04,760 --> 00:00:09,125
+and journey. In this walkthrough, we'll
+follow a parent from finding suitable
+
+3
+00:00:09,150 --> 00:00:12,455
+lessons to comparing options
+and contacting a centre.
+
+4
+00:00:12,480 --> 00:00:16,455
+We'll then see how centre staff and
+an administrator manage lessons and
+
+5
+00:00:16,480 --> 00:00:17,455
+registration.
+
+6
+00:00:17,480 --> 00:00:19,395
+Let's start with an example.
+
+7
+00:00:19,420 --> 00:00:24,065
+We're looking for Secondary Three Mathematics
+tuition in the North region, with a
+
+8
+00:00:24,090 --> 00:00:26,255
+budget of fifty dollars per hour.
+
+9
+00:00:26,280 --> 00:00:30,515
+As a guest, we can enter these filters
+and search for published centres on the
+
+10
+00:00:30,540 --> 00:00:30,935
+map.
+
+11
+00:00:30,960 --> 00:00:35,955
+We'll select a centre's marker and open
+its public listing to take a closer look.
+
+12
+00:00:35,980 --> 00:00:40,875
+Here, we can see the centre's details and
+published lessons, including the hourly
+
+13
+00:00:40,900 --> 00:00:43,695
+fee, teaching format and weekly timetable.
+
+14
+00:00:43,720 --> 00:00:47,335
+This lets us check the options
+before creating an account.
+
+15
+00:00:47,360 --> 00:00:50,855
+To message the centre,
+however, we'll need an account.
+
+16
+00:00:50,880 --> 00:00:54,075
+Before continuing, let's look
+at two registration checks.
+
+17
+00:00:54,100 --> 00:00:59,235
+If we enter an incomplete email address,
+the browser asks us to provide a valid
+
+18
+00:00:59,260 --> 00:01:03,535
+email format. After correcting the address,
+we'll deliberately enter a different
+
+19
+00:01:03,560 --> 00:01:09,215
+confirmation password. The application
+tells us that the passwords do not match.
+
+20
+00:01:09,240 --> 00:01:13,095
+These examples show validation,
+rather than a completed registration.
+
+21
+00:01:13,120 --> 00:01:16,785
+We'll now continue with a
+prepared Parent account.
+
+22
+00:01:16,810 --> 00:01:21,415
+To personalise our search, we'll create
+a child profile for Alex, a Secondary
+
+23
+00:01:21,440 --> 00:01:23,985
+Three student looking for Mathematics tuition.
+
+24
+00:01:24,010 --> 00:01:28,165
+Once we've saved the profile, we'll
+open Alex's search preferences.
+
+25
+00:01:28,190 --> 00:01:32,215
+We'll keep our hourly budget at fifty
+dollars and include both the North and
+
+26
+00:01:32,240 --> 00:01:37,545
+North-East regions. Alex is available
+on Tuesday afternoons, so we'll add an
+
+27
+00:01:37,570 --> 00:01:40,255
+availability window from two until six.
+
+28
+00:01:40,280 --> 00:01:45,695
+Next, we'll choose Woodlands MRT as our
+starting point, using the address returned
+
+29
+00:01:45,720 --> 00:01:49,515
+by OneMap. We'll select Car
+for the journey estimate.
+
+30
+00:01:49,540 --> 00:01:53,695
+For this example, cost is our first
+priority, followed by travel time.
+
+31
+00:01:53,720 --> 00:01:59,075
+We'll place Fee above Travel time,
+save our preferences, and find matching
+
+32
+00:01:59,100 --> 00:01:59,935
+lessons.
+
+33
+00:01:59,960 --> 00:02:04,285
+The results show qualifying lessons
+with their actual fees and timetables.
+
+34
+00:02:04,310 --> 00:02:09,045
+We can also see an approximate journey
+time and a suggested leave-by time, helping
+
+35
+00:02:09,070 --> 00:02:11,855
+us consider both the lesson and the trip there.
+
+36
+00:02:11,880 --> 00:02:14,175
+Let's save two options for Alex.
+
+37
+00:02:14,200 --> 00:02:17,515
+We'll choose Add lesson for the first option.
+
+38
+00:02:17,540 --> 00:02:22,215
+The confirmation shows which academically
+compatible child profiles we can tag, so
+
+39
+00:02:22,240 --> 00:02:24,765
+we can check that we're
+saving it for the right child.
+
+40
+00:02:24,790 --> 00:02:27,495
+We'll confirm Save to shortlist.
+
+41
+00:02:27,520 --> 00:02:31,725
+The saved lesson keeps its search and
+journey context, so we can refer to those
+
+42
+00:02:31,750 --> 00:02:33,215
+details later.
+
+43
+00:02:33,240 --> 00:02:37,295
+We'll then return to the results
+and add a second suitable lesson.
+
+44
+00:02:37,320 --> 00:02:41,845
+After checking the selected child and
+saving it, we'll open the shortlist and
+
+45
+00:02:41,870 --> 00:02:43,005
+filter by Alex.
+
+46
+00:02:43,030 --> 00:02:47,915
+Now we can select both Mathematics
+lessons and choose Compare lessons.
+
+47
+00:02:47,940 --> 00:02:52,185
+The comparison brings their fees and
+timetables together, making it easier to
+
+48
+00:02:52,210 --> 00:02:53,935
+weigh up the alternatives.
+
+49
+00:02:53,960 --> 00:02:58,655
+The journey details are grouped by
+starting place and shown as saved.
+
+50
+00:02:58,680 --> 00:03:03,275
+Comparing lessons does not request a fresh
+route, so these remain estimates from
+
+51
+00:03:03,300 --> 00:03:04,575
+the saved search.
+
+52
+00:03:04,600 --> 00:03:07,435
+Suppose we're interested in
+the Tuesday Mathematics group.
+
+53
+00:03:07,460 --> 00:03:11,935
+From the centre's public listing, we'll
+open Message centre and ask whether places
+
+54
+00:03:11,960 --> 00:03:16,255
+are available. After we send the
+question, it appears in our conversation.
+
+55
+00:03:16,280 --> 00:03:19,115
+We'll now switch to the Centre account.
+
+56
+00:03:19,140 --> 00:03:24,055
+The centre can open the same enquiry and
+reply, with both messages kept together
+
+57
+00:03:24,080 --> 00:03:25,575
+in one conversation.
+
+58
+00:03:25,600 --> 00:03:29,805
+Centre accounts can also view their
+centre's details and update its contact
+
+59
+00:03:29,830 --> 00:03:34,995
+information. Here, we'll open the editor
+to review the fields, then cancel without
+
+60
+00:03:35,020 --> 00:03:38,835
+saving. When contact changes are
+saved, they take effect directly.
+
+61
+00:03:38,860 --> 00:03:43,985
+Next, let's add an individual Secondary
+Three Mathematics lesson at forty-five
+
+62
+00:03:44,010 --> 00:03:48,675
+dollars per hour. We'll set its Tuesday
+time slot from four until five, then add
+
+63
+00:03:48,700 --> 00:03:50,295
+it to the working buffer.
+
+64
+00:03:50,320 --> 00:03:54,255
+We'll choose Publish offered
+lessons to commit the change.
+
+65
+00:03:54,280 --> 00:03:58,115
+To check the outcome, we'll open the
+public listing and find a new lesson in its
+
+66
+00:03:58,140 --> 00:03:58,935
+timetable.
+
+67
+00:03:58,960 --> 00:04:02,435
+We've seen how an existing
+centre manages its lessons.
+
+68
+00:04:02,460 --> 00:04:07,755
+Let's now follow a separate new centre,
+Harbour Learning, through registration.
+
+69
+00:04:07,780 --> 00:04:11,755
+Its completed form is prepared here,
+including the representative's details and
+
+70
+00:04:11,780 --> 00:04:13,205
+evidence of authority.
+
+71
+00:04:13,230 --> 00:04:16,735
+We'll submit the registration
+and check its status.
+
+72
+00:04:16,760 --> 00:04:19,765
+It is now Pending, awaiting
+administrator review.
+
+73
+00:04:19,790 --> 00:04:24,115
+Switching to the Administrator account,
+we'll open that same registration and
+
+74
+00:04:24,140 --> 00:04:25,995
+review the submitted details.
+
+75
+00:04:26,020 --> 00:04:29,115
+We'll enter a decision reason and approve it.
+
+76
+00:04:29,140 --> 00:04:30,875
+The pending queue then updates.
+
+77
+00:04:30,900 --> 00:04:34,895
+Finally, we'll return to the Centre
+workspace to check the outcome.
+
+78
+00:04:34,920 --> 00:04:39,815
+Harbour Learning is approved, but it is
+still marked Not visible because it has no
+
+79
+00:04:39,840 --> 00:04:41,055
+published lessons.
+
+80
+00:04:41,080 --> 00:04:44,765
+This shows the distinction
+between approval and publication.
+
+81
+00:04:44,790 --> 00:04:47,975
+Approval alone does not make the centre public.
+
+82
+00:04:48,000 --> 00:04:50,755
+A complete lesson must be published first.
+
+83
+00:04:50,780 --> 00:04:55,715
+That completes our walkthrough of
+TuitionFinder: helping parents discover, compare
+
+84
+00:04:55,740 --> 00:05:00,005
+and enquire about lessons, while giving
+centres and administrators a clear
+
+85
+00:05:00,030 --> 00:05:03,880
+workflow for reviewed registration
+and controlled publication.

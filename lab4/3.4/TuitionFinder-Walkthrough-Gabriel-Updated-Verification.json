@@ -1,0 +1,30 @@
+{
+  "checked_on": "2026-11-07",
+  "filename": "TuitionFinder-Walkthrough-Gabriel-Updated.mp4",
+  "duration_seconds": 307.966667,
+  "width": 1920,
+  "height": 1080,
+  "video_codec": "h264",
+  "audio_codec": "aac",
+  "size_bytes": 38456205,
+  "sha256": "a31c00b4fd872cadcd05fe1f8814f09f0cedc2816f047f0bf58f866ac72aa499",
+  "checks_this_update": [
+    "ffprobe duration, stream codecs and dimensions",
+    "SHA-256 matches the recorded updated-export verification"
+  ],
+  "prior_export_verification": {
+    "duration": 307.966667,
+    "width": 1920,
+    "height": 1080,
+    "fps": "30/1",
+    "videoCodec": "h264",
+    "audioCodec": "aac",
+    "audioPeakDbFS": -1.2,
+    "fullDecodePassed": true,
+    "subtitleCues": 85,
+    "subtitleTextMatchesApprovedScript": true,
+    "subtitleOverlaps": 0,
+    "sha256": "a31c00b4fd872cadcd05fe1f8814f09f0cedc2816f047f0bf58f866ac72aa499"
+  },
+  "scope": "This packaging check does not claim a fresh full decode, content review or application test run."
+}
