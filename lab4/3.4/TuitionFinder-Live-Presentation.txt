@@ -11,18 +11,20 @@ THIAN ZHI XIN JABEZ
 
 13 minutes of prepared content, with 2 minutes for recovery or questions.
 
+SIX SPEAKING SECTIONS
+Each section is one continuous speaking slot. Assign names separately. Read the narration aloud; headings, slide cues, screen actions and references are not spoken. Screen actions and handovers are included in the existing time budgets; preparation notes at the end are not spoken.
+
 RUNNING ORDER
-0:00-2:10 | Product, architecture and data flows | Slides 1-3
-2:10-6:00 | Parent search and comparison | Live application
-6:00-9:30 | Messages, centre management and review | Live application
-9:30-10:30 | Optimisation mechanisms | Slide 4
-10:30-11:15 | Security and consistency | Slide 5
-11:15-12:30 | Testing and delivery pipeline | Slide 6
-12:30-13:00 | Closing | Product slide
-13:00-15:00 | Recovery or questions | Reserve
+Section 1 | 0:00-2:00 | Introduction, system design and search scenario | 2:00
+Section 2 | 2:00-3:50 | Public discovery, preferences and matching | 1:50
+Section 3 | 3:50-6:20 | Saving, comparison and messaging | 2:30
+Section 4 | 6:20-8:50 | Centre publication, registration and approval | 2:30
+Section 5 | 8:50-10:40 | Optimisation, upgrades and design traceability | 1:50
+Section 6 | 10:40-13:00 | Testing, security, delivery and closing | 2:20
+13:00-15:00 | Recovery or questions | 2:00 reserve
 
 DEMO PROFILE AND LESSON ALTERNATIVES
-Use a saved Secondary 3 Mathematics profile. Set North and North-East, a S$50/hour budget, Tuesday 2:00-6:00 PM, a Woodlands origin and Car. Rank by Fee, Travel Time, then Rating. Reopen the saved preferences before the session.
+Use a saved Secondary 3 Mathematics profile. Set North and North-East, a S$50/hour budget, Tuesday 2:00-6:00 PM, a Woodlands origin and Car. Rank by Fee, then Travel Time. Reopen the saved preferences before the session.
 A: pre-saved | North | S$40/hour | Tuesday 4:00-5:30 PM
 B: save live | North-East | S$50/hour | Tuesday 5:00-6:00 PM
 
@@ -30,120 +32,207 @@ PREPARED SESSIONS
 Keep Guest, Parent, Centre and Administrator sessions ready. Prepare the existing approved centre, an enquiry thread and one complete lesson ready to save. Complete the new-centre form, select its OneMap address and use a unique demo name.
 
 REHEARSAL AND FALLBACK
-Time two full runs, including role switches, saves and provider waits, with a 13:00 finish. These times are budgets, not measured rehearsal results. If a live step fails, identify and play only its recorded chapter, then resume. The separate five-minute video remains a submission item. Keep full form entry, validation examples and extra features for Q&A.
+Time two full runs, including role switches, saves and provider waits, with a 13:00 finish. These times are budgets, not measured rehearsal results. If a live step fails, identify and play only its recorded chapter, then resume. The separate application video remains a submission item. The updated local walkthrough is 5:08; the older branch export is 4:01. Keep full form entry, validation examples and extra features for Q&A.
+
 
 ====================================================================
-0:00-2:10  OPENING AND SYSTEM DESIGN
+0:00-2:00  SECTION 1: INTRODUCTION, DESIGN AND SCENARIO
 
-0:00-0:30  Product and users
-On screen: Slide 1. Introduce TuitionFinder and the Parent, Centre and Administrator roles.
+Slide cues: 1 Introduction -> 2 Roles -> 3 Architecture -> 4 Flows -> 5 Live demo.
 
-TuitionFinder helps parents compare lessons against their child's learning needs, budget and availability. We will follow a parent from search to enquiry, then show how centres publish lessons and administrators review registrations.
+0:00-0:10  Product introduction
+On screen: Slide 1. Show the original application login screenshot.
 
-0:30-1:30  System architecture
-On screen: Slide 2. Point to the frontend, backend layers, database and provider gateways. Keep the source-folder labels visible.
+Hi! We'll walk you through TuitionFinder. It's an app for parents to find tuition lessons that fit their child's needs, budget and schedule.
 
-React and TypeScript provide the interface and shared state. Express boundaries handle HTTP, controls coordinate use cases, and repositories access PostgreSQL. Gateways separate Supabase Auth and OneMap from business logic. Application.ts connects these dependencies. Prisma manages the schema and migrations, while pg runs database queries. This modular monolith separates responsibilities within one application.
+0:10-0:20  Users and demonstration route
+On screen: Slide 2. Show the role overview with Parent, Centre and Administrator responsibilities.
 
-1:30-2:10  Search and publication flows
-On screen: Slide 3. Trace saved preferences through matching. Then trace registration, review and lesson publication. Mark persistence, role checks and the travel call.
+We'll show you the parent's side first, then switch over to the centre and admin accounts.
 
-Matching validates the selected child's saved preferences, checks published lessons and ranks suitable options. It requests travel estimates when an origin is set. In the centre workflow, the representative submits a registration and an administrator reviews it. Approval establishes ownership. The centre becomes publicly discoverable after it publishes a complete lesson.
+0:20-1:00  System architecture
+On screen: Slide 3. Point to frontend, backend layers, database and gateway interfaces.
 
-Architecture reference: lab3/frontend/src/pages and contexts, lab3/src/boundaries, controls, repositories and gateways, and lab3/src/Application.ts.
+Just a quick look at how we've put it together. We use React and TypeScript for the interface. On the backend, Express boundaries handle requests, controls run the application logic, and repositories access PostgreSQL. Gateways connect us to Supabase Auth and OneMap. We wire those parts together in our application setup. Prisma handles schema changes, while the pg library runs our queries. That way, we can change or test one part without having to work through everything else.
+
+1:00-1:30  Search and publication flows
+On screen: Slide 4. Trace saved preferences to matching, then registration to review and publication.
+
+These are the two flows you'll see in the demo. On the parent's side, we match published lessons to their saved preferences. If they've set a starting point, we estimate the journey too. On the centre's side, the admin approves ownership, then the centre publishes its lessons. We'll come back to matching later and show how it connects to our design, code and tests.
+
+Reference (not spoken): lab3/frontend/src/pages and contexts, lab3/src/boundaries, controls, repositories and gateways, and lab3/src/Application.ts.
+
+
+1:30-2:00  Demo context and running order
+On screen: Keep Slide 5 visible while briefly introducing the scenario and demo order. Then switch to the prepared Parent profile/search summary for the handover.
+
+Say we're a parent looking for Secondary 3 Maths in the North or North-East, within fifty dollars an hour, on Tuesday afternoons. We'll start with guest browsing, then use the parent's saved preferences to find, save and compare lessons, and message a centre. Then we'll show the centre publishing a lesson, registering a new centre, and the admin approving it. We'll finish by checking the new centre's public visibility.
+
+Handover cue (not spoken): Leave the prepared profile/search summary visible; the next section switches to Guest Browse.
 
 ====================================================================
-2:10-6:00  PARENT SEARCH AND COMPARISON
+2:00-3:50  SECTION 2: DISCOVERY, PREFERENCES AND MATCHING
 
-2:10-2:40  Search scenario
-On screen: Begin the Parent segment at 2:10. Show the prepared child profile and search summary.
+Slide cue: Slide 5 - keep the live-demo holding slide ready while showing the application.
 
-Our example is a Secondary 3 child seeking Mathematics in the North or North-East, within fifty dollars an hour and Tuesday afternoon availability. The saved profile supplies the academic details, while its preferences define the search.
-
-2:40-3:10  Public map browsing
+2:00-2:30  Public map browsing
 On screen: Use the Guest Browse view. Change one filter, open a marker summary and select View centre.
 
-Anyone can browse published centres without signing in. The filter updates the map, the marker summarises the centre, and View centre opens its public details.
+I'll start with the guest view. You can browse published centres without signing in. When I change this filter, the map updates. Clicking a marker gives us a summary, and View centre opens the full details.
 
-3:10-3:45  Saved profile and preferences
+2:30-3:05  Saved profile and preferences
 On screen: Switch to Parent. Reload the prepared profile and reopen its preferences. Point to budget, availability, origin and ranking.
 
-The child profile and preferences persist between sessions. Reopening them retrieves the saved settings that matching will use.
+Now I'll switch to the parent's account. We've saved the child's details already, so I'll bring those up here. We have our budget, Tuesday availability and Woodlands starting point. We've chosen Car, and we'll rank by fee first, then travel time.
 
-3:45-4:30  Matching results
+3:05-3:50  Matching results
 On screen: Run matching once. Inspect one qualifying lesson, its hourly fee, Tuesday slot and any available travel estimate.
 
-This lesson meets the academic, budget and timetable conditions. The ranking follows our saved priorities. When available, travel is an approximate planning estimate.
+Here's a result that fits what we're looking for: the right subject and year, within budget, with a Tuesday slot we can make. The results follow the priorities we saved: fee first, then travel time. Any journey time shown here is an estimate to help with planning.
 
-4:30-5:15  Cart and confirmed save
-On screen: Keep Lesson A pre-saved. Add Lesson B, open the cart, tag the demo child, select Confirm save and open Shortlist.
-
-We add the second alternative to the cart, assign it to the child and confirm the save. The shortlist now contains both saved lessons.
-
-5:15-6:00  Lesson comparison
-On screen: Select Lessons A and B and open comparison. Point to their fees and Tuesday times.
-
-The North lesson costs forty dollars an hour and runs from four to five-thirty. The North-East lesson costs fifty dollars and runs from five to six. Both fit the search individually. Comparing them together helps the parent choose an alternative.
-
+Handover cue (not spoken): Leave the matching results visible with Lesson B ready to add.
 
 ====================================================================
-6:00-9:30  MESSAGES AND CENTRE ADMINISTRATION
+3:50-6:20  SECTION 3: SAVING, COMPARISON AND MESSAGING
 
-6:00-6:30  Parent enquiry
+Slide cue: Slide 5 - continue the application demo; return to slides after Section 4.
+
+3:50-4:35  Direct lesson save
+On screen: Keep Lesson A pre-saved. Select Add lesson for Lesson B. In the immediate confirmation, check the eligible child tag and saved journey, select Save to shortlist and open Shortlist.
+
+I'll save this one so we can compare it with a lesson we picked earlier. Add lesson opens a confirmation, where we check the child and saved journey. I'll click Save to shortlist, and now we've got both options here.
+
+4:35-5:20  Lesson comparison
+On screen: Select the two lessons of the same subject and year, then Compare lessons. Point to fees, Tuesday times and saved journeys.
+
+The North lesson is forty dollars an hour, from four to five-thirty on Tuesday. The North-East lesson is fifty dollars an hour, from five to six. Either one would work for us, but they overlap, so we'd pick one of the two. We can also compare the journeys we saved. Opening this comparison doesn't request a new route.
+
+
+
+5:20-5:50  Parent enquiry
 On screen: Open the prepared centre thread and send: "Is there space in the Tuesday Secondary 3 Mathematics group?"
 
-The parent can enquire directly about a lesson. The sent question appears in the conversation.
+Say we want to check whether there's still a place available. We can message the centre here. I'll ask whether there's space in the Tuesday Secondary 3 Mathematics group. Once I send it, the question appears in this conversation.
 
-6:30-7:00  Centre reply
+5:50-6:20  Centre reply
 On screen: Switch to the Centre inbox and send the prepared reply. Show it in the Parent thread if it arrives within this slot.
 
-The representative replies in the same thread. Access to the conversation remains limited to authorised participants.
+Over in the centre's inbox, we can open the same conversation and reply. The backend checks that the person opening it is allowed to see the thread. I'll pass over here, and we'll stay in the centre account.
 
-7:00-8:00  Existing centre and lesson publication
-On screen: Preview Edit centre details, then cancel. Save the prepared lesson with Save card, select Publish offered lessons and verify it through View public listing.
-
-Centre details and lessons have separate controls. Detail submissions require administrator review. Here, we preview that editor, then save and publish a lesson. Its appearance in the public listing confirms publication.
-
-8:00-8:30  New centre registration
-On screen: Submit the completed form with its selected OneMap address. Show Pending and note the unique centre name for the next steps.
-
-This prepared form creates a new registration for administrator review. The new centre has no published lessons.
-
-8:30-9:05  Administrator decision
-On screen: Switch to Administrator and refresh. Open that exact Pending registration, check its name, enter the prepared reason and approve. Show the recorded decision.
-
-The administrator approves the registration with a reason. The representative gains ownership and permission to manage lessons. Public visibility still depends on lesson publication.
-
-9:05-9:30  Approval and public visibility
-On screen: Return to Centre and refresh My centres. Open the same newly approved centre and show its empty offered lessons and Not visible status. Keep its first publication for Q&A.
-
-The approved centre is now in My centres. It remains hidden from public discovery until the representative publishes its first complete lesson.
-
+Handover cue (not spoken): Leave the Centre session ready; the next section opens its existing approved centre.
 
 ====================================================================
-9:30-13:00  ENGINEERING EVIDENCE AND CLOSE
+6:20-8:50  SECTION 4: CENTRE PUBLICATION AND APPROVAL
 
-9:30-10:30  Optimisation mechanisms
-On screen: Slide 4. Connect each mechanism to the matching, map or messaging behaviour just demonstrated.
+Slide cues: Slide 5 during the application demo -> Slide 6 at the 8:50 handover.
 
-Matching caches up to one thousand result sets for ten minutes. After checking ownership and freshness, it can rerank results without new routing calls. Map clustering groups nearby centres and pages group members in batches of twenty. Messaging uses base delays of five seconds for a thread and fifteen for the inbox, pauses in hidden views and backs off after failures. These mechanisms reduce repeated work. Production speed-up has not been benchmarked.
+6:20-7:20  Existing centre and lesson publication
+On screen: Preview Edit centre details, then cancel. Save the prepared lesson with Save card, select Publish offered lessons and verify it through View public listing.
 
-10:30-11:15  Security and consistency
-On screen: Slide 5. Use the administrator decision or centre conversation to illustrate backend access checks.
+So, we're in the centre account now. This centre is already approved. This editor lets us change its contact details, description and opening hours. Changes to its identity or location need registration review. I'll close the editor and open the lesson we've prepared. We save the lesson card, then select Publish offered lessons. If we open the public listing, we can check that parents can see it.
 
-The backend checks identity, current role, account status and record ownership. It validates inputs, parameterises SQL queries and uses transactions for related local writes. The default limiter allows one hundred and twenty requests per IP per minute within one server process. Request IDs and health endpoints support diagnosis.
+7:20-7:50  New centre registration
+On screen: Submit the completed form with its selected OneMap address. Show Pending and note the unique centre name for the next steps.
 
-11:15-12:30  Testing and delivery pipeline
-On screen: Slide 6. Show the black box budget boundary and white box cache-expiry cases beside the recorded results. Show the CI configuration and a current run only if available.
+Let's try registering a new centre as well. We've filled in the form beforehand and picked the address through OneMap. I'll submit it now. The status is Pending, so it's waiting for an administrator to review it. This new centre has no published lessons yet.
 
-Black box cases check that a fee at the budget limit passes and a fee above it fails. White box cases check early rejection before routing and stale results at cache expiry. The focused run recorded on 1 November passed twenty-three matching and map tests and thirteen messaging-polling tests. GitHub Actions configures checks and builds, Chromium browser tests and PostgreSQL acceptance. Its gate requires all three jobs to pass. Render is configured to deploy main after checks pass and apply migrations at startup. Hosted deployment health needs separate verification.
+7:50-8:25  Administrator decision
+On screen: Switch to Administrator and refresh. Open that exact Pending registration, check its name, enter the prepared reason and approve. Show the recorded decision.
+
+Over in the admin account, here's the registration we just sent. I'll check the centre name, enter our reason and approve it. The decision is recorded here. The representative can now manage the centre and its lessons. They still need to publish a lesson before the centre appears in public search.
+
+8:25-8:50  Approval and public visibility
+On screen: Return to Centre and refresh My centres. Open the same newly approved centre and show its empty offered lessons and Not visible status. Keep its first publication for Q&A.
+
+Back in the centre account, the approved centre now appears under My centres. It has no offered lessons, and its status is still Not visible. It'll appear in public search once the owner publishes its first complete lesson. I'll pass over now to explain a few of the design choices behind that.
+
+
+
+Handover cue (not spoken): Finish on the approved centre’s Not visible status, then switch to Slide 6.
+
+====================================================================
+8:50-10:40  SECTION 5: OPTIMISATION, UPGRADES AND DESIGN TRACEABILITY
+
+Slide cues: Slide 6 at 8:50 -> Slide 7 at 9:50; hand over to Slide 8 at 10:40.
+
+8:50-9:50  Distinguishing features, optimisation and upgrades
+On screen: Slide 6. Show three product benefits and their supporting design. Point to RoutingGateway and its OneMap implementation for the upgrade example.
+
+A couple of choices are worth pointing out here. We compare the actual lesson slots and keep the journey details saved with them. We also keep approval separate from publication, as you just saw with the new centre.
+
+We've tried to avoid repeating work where we can. Matching caches up to a thousand result sets for ten minutes and checks they're still valid before reranking. Map clusters load in batches of twenty. Messaging pauses updates when its view is hidden and waits longer after failures. We haven't measured the production speed-up yet.
+
+If we wanted to add another routing provider later, we'd write a RoutingGateway adapter and connect it in our application setup. TravelControl would keep using the same interface. We'd test the adapter's contract and integration. Our matching tests already use fake gateways to avoid live provider calls.
+
+9:50-10:40  Trace the use case into design and implementation
+On screen: Slide 7 with four linked steps. Pre-open the UC-07 description, CD2 matching class diagram, MatchingControl.ts and the test evidence. Use tabs or focused excerpts; avoid scrolling through whole documents.
+
+9:50-10:15  Requirement
+For the traceability part, we'll use use case seven, Find Matching Centres. It starts with the parent's saved child profile and preferences. Seven B checks suitability, while Seven A handles travel. The rule is that the same lesson has to fit the child's subject and year, budget, and available times.
+
+10:15-10:40  Design and implementation
+On screen: Point to MatchingControl and its collaborators in CD2, then the same-lesson filters in evaluateCandidate. Use the diagram version reconciled with the application used for the demo.
+
+You can see that split in class diagram two: MatchingControl runs the matching, and TravelControl handles the journey. In the evaluateCandidate method, each filter narrows the same set of lesson sessions. That prevents us from taking a cheap price from one lesson and a suitable time from another. Repository and gateway interfaces let us supply controlled data in tests. I'll pass over here to show you the tests for this.
+
+Handover cue (not spoken): Keep Slide 7 and the matching implementation visible; the next section advances to Slide 8 to continue the trace into test evidence.
+
+====================================================================
+10:40-13:00  SECTION 6: TESTING, SECURITY, DELIVERY AND CLOSE
+
+Slide cues: Slide 8 at 10:40 -> Slide 9 at 11:50 -> Slide 10 at 12:30 -> Slide 11 for thanks and questions.
+
+10:40-11:15  Black box evidence
+On screen: Slide 8. Show BB01 in matching-black-box.test.ts alongside its input/expected/actual evidence. Explicitly label its legacy monthly-budget fixture; do not describe those numbers as today's hourly demo prices. Show the dated recorded run from MATCHING_TESTING.md.
+
+For black box testing, we split the fee cases into equivalence classes: within budget, over budget, or no known fee. At a monthly budget of three hundred, fees just below and exactly at the limit pass; one cent above fails. An unknown fee fails too. The test data here is from the older monthly-price version; the demo you just saw uses hourly prices. Our recorded run on thirty-first October passed all sixty-four tests in the selected suite.
+
+11:15-11:50  White box evidence and its scope
+On screen: Show evaluateCandidate early returns with WB01, and reapplyRanking guards with WB04/WB05. Label these as branch/guard evidence. Show the formal two-method basis-path worksheet only if completed and checked against the demo source.
+
+The white box tests check rejection before routing, plus ownership, changed inputs and cache expiry. The cache is valid just before ten minutes and stale at the limit. These are branch and guard checks. Formal basis-path coverage still needs control-flow graphs, complexity calculations and executed independent paths for two methods. That evidence is still outstanding.
+
+11:50-12:30  Security and delivery practices
+On screen: Slide 9. Show backend ownership checks, the CI jobs and deployment configuration. Show current hosted status only if verified.
+
+On the backend, we check identity, role, account status and ownership. We validate inputs, use parameterised SQL, and group related writes in transactions. GitHub Actions is set up for builds, browser tests and PostgreSQL checks. All jobs must pass the CI gate. Render is configured to deploy main after those checks and run migrations at startup. We'd check the hosted status separately to confirm it's healthy.
 
 12:30-13:00  Closing
-On screen: Return to the product slide and finish by 13:00. Preserve the final two minutes for recovery or questions.
+On screen: Slide 10. Return to the three product workflows, then advance to Slide 11 for the final thank you and questions. Finish by 13:00 and retain two minutes for recovery or questions.
 
-We have shown how a parent finds, compares and enquires about lessons, how a centre publishes an offering, and how an administrator reviews a new registration. TuitionFinder connects these workflows while controlling ownership and public visibility. Thank you.
+That's everything we wanted to show you. We went through the parent, centre and admin flows, then followed matching through the design, code and tests. The gateway setup also gives us a way to add another routing provider later. Thanks! Anything you'd like us to go back to?
 
-EVIDENCE REFERENCES
-Implementation: MatchingControl.ts and DiscoveryControl.ts in lab3/src/controls, ConversationContext.tsx in lab3/frontend/src/contexts, and lab3/frontend/src/visiblePolling.ts.
-Testing: lab3/docs/MATCHING_TESTING.md: BB01 budget boundaries, WB01 early returns and WB05 cache expiry. lab4/3.4/Implementation-Review.txt records the focused 1 November 2026 run on checkout 0db7e43. These are behaviour checks, not performance benchmarks.
-Pipeline: .github/workflows/ci.yml, render.yaml and lab3/pipeline/DEPLOYMENT.md. Checked-in configuration does not establish a successful hosted run.
+PRESENTER PREPARATION AND EVIDENCE
+Delivery: a relaxed walkthrough for one TA. Speak directly to him, use the narration as a guide, and pause naturally for the screen actions.
+Section split: six consecutive slots, with no presenter assignments. The traceability walkthrough continues from Section 5 into Section 6. Handover cues are stage directions, not additional narration.
+Timing: retain the fifteen-minute online-session limit recorded in the local brief, with thirteen minutes prepared. Lab 5 suggests about twenty minutes overall and 13-15 minutes of live product demonstration; this compressed schedule assumes the later fifteen-minute brief applies. Two actual timed rehearsals are still required.
+Slides: eleven Canva slides support the six speaking sections. Slides 1-4 cover the introduction, with the app login on Slide 1 and role overview on Slide 2; Slide 5 holds the live demo; Slide 6 covers benefits and upgrades; Slide 7 traces UC-07 through CD2 and code; Slide 8 shows test evidence; Slide 9 covers security and delivery; Slide 10 recaps the workflows; Slide 11 closes with thank you and questions. Detailed point-form notes include section timing and handovers.
+Application baseline: these UI instructions target main at cecf2cc. The docs branch application code is older; rehearse against the matching application build.
+Traceability: lab3/deliverables/1-use-case-model/Use_Case_Descriptions.pdf (UC-07, UC-07a, UC-07b); lab3/deliverables/2-design-model/class-diagram/CD2_Parent_Discovery_and_Matching.pdf; lab3/src/controls/MatchingControl.ts; lab3/test/matching-black-box.test.ts; lab3/test/matching-white-box.test.ts.
+Diagram reconciliation: older exports include retired provider/rating behaviour. Reconcile the current SRS, use-case descriptions, class diagrams and dialog map with the demo build before submission (Lab 5 section 3.2.2).
+Testing evidence: lab3/docs/MATCHING_TESTING.md records the 31 October selected-suite result. Its fixtures and numbers are historical. lab4/3.4/Implementation-Review.txt separately records 23 matching/map and 13 polling cases on 1 November; these are different suites and must not be presented as the BB01/WB01 execution evidence.
+Outstanding Lab 4 section 3.2.2 deliverable: no formal basis-path worksheet was found. Prepare and execute independent-path cases for two complex methods, with control-flow graphs, cyclomatic complexity, input, expected and actual results. evaluateCandidate and reapplyRanking are candidate methods; account for all relevant decisions and loops rather than treating the example branch tests as a complete basis set. Replace the scope note only after evidence exists.
+Submission checks: source/tests, updated SRS/use-case model, key class diagrams, dialog map, author credits, available meeting minutes, an index and the two coding-agent reflections/PDF belong in the deliverables. Each member submits their own peer review.
+Video duration check, 6 November: output/demo-video/walkthrough/TuitionFinder-Walkthrough-Gabriel-Updated.mp4 is 307.967 seconds (5:08), meeting Lab 5's 5-7 minute range. The updated video is now packaged beside this script as TuitionFinder-Walkthrough-Gabriel-Updated.mp4. SC2006_TuitionFinder_Application_Demo_FINAL.mp4 remains the older 241-second export. Duration verification does not certify the updated video's full content or narration.
+
+
+POSSIBLE TA QUESTIONS AND ANSWERS
+Preparation only - use these if asked after the walkthrough. These are suggested questions, not part of the timed narration.
+
+Q1. What do shared state and Express HTTP boundaries mean in your architecture?
+Answer: Shared state is information several parts of the React interface use, like the selected child or logged-in account. We share it through React Context. The Express boundaries are our API handlers. They check access and inputs, call the controls, and return the response. The controls handle the application rules.
+
+Q2. Why are you using both Prisma and pg?
+Answer: They do different jobs in our app. Prisma manages the database structure and migrations. We use pg to run SQL queries and transactions while the app is running. So we're using Prisma for schema changes, rather than Prisma Client for runtime queries.
+
+Q3. How do you make sure a matching result really fits the parent's needs?
+Answer: We apply the subject, year, budget and timetable checks to the same lesson session. That stops us from combining a cheap price from one lesson with a suitable time from another. We then rank qualifying results using the saved priorities. Ranking doesn't make an unsuitable lesson qualify.
+
+Q4. Why doesn't an approved centre appear in search straight away, and can another centre edit it?
+Answer: Approval gives the representative ownership and permission to manage that centre. They still need to publish a complete lesson before it appears in public search. The backend also checks the user's role and ownership, so hiding an edit button isn't our only protection against another centre changing it.
+
+Q5. How would you add a different routing provider?
+Answer: We'd write an adapter that implements RoutingGateway and connect it in the application setup. TravelControl would keep using that interface. We'd check the provider's capabilities and add contract and integration tests. It's an extension point we've designed for; another provider isn't implemented yet.
+
+Q6. What does your testing evidence prove, and what's still missing?
+Answer: The recorded 31 October run shows sixty-four tests passing in the selected suite. The black box examples check fee categories and budget boundaries; the white box examples check branches and guards. That's historical evidence. Formal basis-path coverage for two methods still needs the graphs, complexity calculations and executed independent paths documented.

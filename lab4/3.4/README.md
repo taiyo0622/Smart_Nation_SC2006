@@ -1,33 +1,62 @@
 # Section 3.4 Presentation and Application Video
 
-Team **TDDA_G5** presents TuitionFinder in a fifteen-minute online session, following the lecturer's presentation brief. The application video is a separate submission.
+Team **TDDA_G5** presents TuitionFinder in a fifteen-minute online session. The application video is a separate submission. This bundle was updated on **7 November 2026**.
 
-## Application video — final submission
+## Current presentation bundle
 
-- [Final application video — 4:01, 1080p](SC2006_TuitionFinder_Application_Demo_FINAL.mp4)
-- [Exact screen actions and narration](TuitionFinder-Application-Video.txt)
-- [Machine-readable scene, caption and narration timings](TuitionFinder-Video-Timeline.json)
-- [Verified export metadata and video SHA-256](TuitionFinder-Video-Verification.json)
+- [Presentation and live demo script (PDF)](TuitionFinder-Live-Presentation.pdf)
+- [Editable presentation script (TXT)](TuitionFinder-Live-Presentation.txt)
+- [Canva slides (PDF, 11 slides)](TuitionFinder-Canva-Slides.pdf)
+- [Editable slides with presenter notes (PowerPoint)](TuitionFinder-Canva-Slides.pptx)
+- [Presenter notes, including final-slide Q&A](TuitionFinder-Canva-Presenter-Notes.md)
+- [Original editable Canva deck](https://www.canva.com/design/DAHZXBTdW1s/edit)
 
-The current edit runs **4:01**, within the five-minute limit. It follows Guest discovery → registration validation → a clearly labelled prepared Parent account → matching, saved comparison and enquiry → Centre reply and lesson publication → a separate new registration → Administrator approval → the same centre’s private, empty-lesson outcome. It retains the approved application-footage style, visible native menus, purposeful cursor movement and narration aligned with the shown controls. Ratings and the administrator account-filtering detour are omitted.
+The script uses conversational wording for a walkthrough with one TA. It has six consecutive, unassigned speaking sections, thirteen minutes of prepared content and two minutes for recovery/questions. The six suggested TA questions and answers at the end are preparation material, outside the timed narration.
 
-Registration demonstrates malformed-email and mismatched-password validation only. The accepted take made **zero Supabase Auth requests** and triggered no confirmation email; it does not depict successful signup. Contact edits save directly, while identity/location changes follow registration review. The script includes precise recording and request-limit instructions. Previously verified application footage is reused, and no deleted demonstration records were recreated for this revision.
+The current deck has eleven slides: introduction, roles, architecture, search/publication flows, live demo, benefits/engineering, UC-07 traceability, testing, security/delivery, workflow recap, and final thanks/questions. Slide 5 introduces the parent scenario and demo order; its notes contain condensed action and narration prompts to fit Canva's 5,000-character limit. The TXT/PDF contains the full script. The final slide's notes contain all six Q&A answers. The PowerPoint export contains eleven slides and eleven presenter-note pages.
 
-## Live presentation and demonstration
+## Updated application video
 
-- [Presentation and live demo script](TuitionFinder-Live-Presentation.pdf)
-- [Editable script](TuitionFinder-Live-Presentation.txt)
+- [Current application video - 5:08, 1080p](TuitionFinder-Walkthrough-Gabriel-Updated.mp4)
+- [Subtitles](TuitionFinder-Walkthrough-Gabriel-Updated.srt)
+- [Video metadata, SHA-256 and verification scope](TuitionFinder-Walkthrough-Gabriel-Updated-Verification.json)
 
-The five-page script provides speaking notes and screen actions for six supporting slides and a live application demonstration. It budgets thirteen minutes of content, with two minutes for recovery or questions. It covers the product, architecture and data flows, Parent, Centre and Administrator scenarios, and engineering evidence. The architecture explanation lists Supabase Auth and OneMap.
+The current export runs **307.967 seconds**, within Lab 5's 5-7 minute range. Packaging checks confirmed H.264 video, AAC audio, 1920 x 1080 resolution, and a SHA-256 matching the recorded updated-export verification. That earlier verification records a successful full decode and subtitle checks; this packaging update does not claim a fresh full decode or a new review of the footage, narration or application.
 
-The demonstration uses generic prepared data: a Secondary 3 Mathematics profile, North and North-East, a S$50 hourly budget, Tuesday from 2 to 6 PM, a Woodlands origin, Car, and Fee, Travel Time and Rating priorities. Explain the controls and their results directly.
+## Demo order and prepared scenario
 
-Begin the Parent feature demonstration at 2:10. Prepare the saved profile and preferences beforehand. Demonstrate one map change, one matching result, one cart save and one comparison. After the centre replies, preview its existing centre's details editor, then add and publish one prepared lesson and use View public listing to show the new lesson. Centre detail submissions require administrator review; they do not become public immediately. The centre segment has one minute; the closing has thirty seconds, retaining the thirteen-minute budget. Then submit the completed new-centre form, approve that same registration in the Administrator account, and return to My centres to show the newly approved centre with no published lessons. Explain that it stays hidden publicly until its first complete lesson is published. Full field entry, validation examples and account edits are available for Q&A.
+Use a saved Secondary 3 Mathematics profile: North/North-East, S$50/hour budget, Tuesday 2-6 PM, Woodlands origin and Car. Rank by Fee, then Travel Time.
 
-The optimisation explanation covers bounded matching-cache reuse, map clustering with twenty-member pages, and visibility-aware messaging polling. On 1 November 2026, the focused matching/map tests passed 23 cases and messaging polling passed 13 cases on checkout `0db7e43`, which incorporated `origin/main` at `4b59141`. The testing segment uses concrete budget-boundary, early-return and cache-expiry examples from [MatchingControl testing](../../lab3/docs/MATCHING_TESTING.md). These are behaviour checks, not performance benchmarks. See [implementation review and rehearsal record](Implementation-Review.txt).
+Follow guest browsing, parent preferences and matching, lesson saving/comparison, parent enquiry and centre reply, existing-centre lesson publication, new-centre registration, administrator approval, and the same newly approved centre's private, empty-lesson outcome. Approval establishes ownership; public discovery still requires a complete published lesson.
 
-The schedule remains a budget. Two uninterrupted timed rehearsals on the actual demonstration system are pending; include role switches, saves and provider waits and finish the main content by 13:00.
+| Section | Time | Content |
+| --- | --- | --- |
+| 1 | 0:00-2:00 | Introduction, system design, demo context and order |
+| 2 | 2:00-3:50 | Public discovery, preferences and matching |
+| 3 | 3:50-6:20 | Saving, comparison and messaging |
+| 4 | 6:20-8:50 | Centre publication, registration and approval |
+| 5 | 8:50-10:40 | Optimisation, upgrades and design traceability |
+| 6 | 10:40-13:00 | Testing, security, delivery and closing |
 
-The five-minute application video is a separate submission item. It can also supply a fallback chapter for a failed live step; playing the complete video is not budgeted inside the fifteen-minute presentation.
+The UC-07 requirement/design/code/test trace continues across Sections 5 and 6. Finish the Slide 10 recap and Slide 11 thanks by 13:00; reserve 13:00-15:00 for recovery or questions.
+
+## Evidence and rehearsal limits
+
+Lab 4 describes a fifteen-minute demo; Lab 5 suggests about twenty minutes overall and 13-15 minutes of live product demonstration. This compressed schedule follows the later fifteen-minute online-session brief recorded by the team. Two actual timed rehearsals are still required.
+
+UI instructions target application source `cecf2cc`: Fee and Travel Time ranking, immediate Add lesson confirmation and Save to shortlist, and direct owner contact edits with identity/location changes subject to registration review. This documentation branch's application source is older; use the matching application build for rehearsal.
+
+Testing numbers remain explicitly dated: the 31 October MatchingControl report records 64 selected tests. The separate 1 November review records 23 matching/map and 13 polling cases. These are different suites, and no fresh application test run is claimed here. BB01 uses an older monthly-price fixture, while the live demo uses hourly prices.
+
+Remaining submission preparation includes reconciling design exports with the current app and completing formal basis-path evidence for two complex methods. Branch/guard tests alone do not establish formal basis-path coverage. The script and Q&A state this limitation.
+
+## Earlier repository export (retained for history)
+
+- [Earlier application video - 4:01](SC2006_TuitionFinder_Application_Demo_FINAL.mp4)
+- [Earlier screen actions and narration](TuitionFinder-Application-Video.txt)
+- [Earlier scene, caption and narration timings](TuitionFinder-Video-Timeline.json)
+- [Earlier video verification](TuitionFinder-Video-Verification.json)
+
+These files describe the older 4:01 video, not the current 5:08 export. Registration footage demonstrates malformed-email and mismatched-password validation only; it does not depict successful signup. The accepted recording triggered no Supabase Auth requests or confirmation email. See the earlier video script for recording limits.
 
 Section 3.4 sits alongside `coding-agent-exercise`, which contains the section 3.3 exercises.
