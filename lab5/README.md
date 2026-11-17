@@ -1,6 +1,13 @@
-# Lab 3 coursework document set
+# Lab 5 — Submission documents and final demo
 
 These are the Lab 3 working copies of the coursework documents. Lab 2 originals and genuine historical AI exchanges remain unchanged. Follow [WORKFLOW.md](../../../WORKFLOW.md) and the [current feature guides](../../docs/README.md).
+
+## Section 3.3 — Final demo
+
+- [Final demo overview and flow](3.3/README.md)
+- [Final demo script](3.3/TuitionFinder-Final-Demo-Script.pdf)
+- [Presentation slides](3.3/TuitionFinder-Final-Demo-Slides.pdf)
+- [Application demo video](3.3/TuitionFinder-Final-Demo-Video.mp4)
 
 ## Current models and exports
 
