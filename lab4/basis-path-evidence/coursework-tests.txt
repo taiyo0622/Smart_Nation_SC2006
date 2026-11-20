@@ -1,0 +1,39 @@
+▶ Basis paths: findMatches
+  ✔ F1-empty (3.5175ms)
+  ✔ F2-fresh (0.339ms)
+  ✔ F3-expired (0.575375ms)
+  ✔ F4-capacity (2022.395959ms)
+✔ Basis paths: findMatches (2027.983083ms)
+▶ Basis paths: reapplyRanking
+  ✔ R1-valid (1.997375ms)
+  ✔ R2-missing (0.485625ms)
+  ✔ R3-actor (0.208667ms)
+  ✔ R4-child (0.206209ms)
+  ✔ R5-expired (0.211125ms)
+  ✔ R6-inputs (0.238375ms)
+  ✔ R7-count (0.190208ms)
+  ✔ R8-content (0.182ms)
+✔ Basis paths: reapplyRanking (4.06825ms)
+▶ MatchingControl black box: equivalence partitions and boundary values
+  ✔ BB01 hourly fee 49.99: matches=true for budget 50/hour (5.157084ms)
+  ✔ BB01 hourly fee 50.00: matches=true for budget 50/hour (0.203834ms)
+  ✔ BB01 hourly fee 50.01: matches=false for budget 50/hour (0.160625ms)
+  ✔ BB01 hourly fee missing: matches=false for budget 50/hour (0.13375ms)
+  ✔ BB02 lesson 14:00:00–18:00:00: matches=true for 14:00–18:00 availability (0.17925ms)
+  ✔ BB02 lesson 13:59:00–18:00:00: matches=false for 14:00–18:00 availability (0.11525ms)
+  ✔ BB02 lesson 14:00:00–18:01:00: matches=false for 14:00–18:00 availability (0.13175ms)
+  ✔ BB03 effective journey 59.99 minutes: matches=true (2.699333ms)
+  ✔ BB03 effective journey 60 minutes: matches=true (0.192709ms)
+  ✔ BB03 effective journey 60.01 minutes: matches=false (0.241417ms)
+  ✔ BB04 unrestricted filters allow unknown fees and Sunday lessons but still require the selected subject (0.214417ms)
+  ✔ BB05 ranking is lexicographic, separates non-matches and preserves inputs (1.556ms)
+  ✔ BB06 empty results return zero counts and recovery guidance (0.092125ms)
+✔ MatchingControl black box: equivalence partitions and boundary values (12.354792ms)
+ℹ tests 25
+ℹ suites 3
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2285.109708

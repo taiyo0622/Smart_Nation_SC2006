@@ -6,17 +6,41 @@ import { matchingFixture } from "./matching-test.fixture.js";
 // Cases derive from input/output requirements, without inspecting private state.
 describe("MatchingControl black box: equivalence partitions and boundary values", () => {
   for (const [fee, expected] of [
-    [299.99, true],
-    [300, true],
-    [300.01, false],
+    [49.99, true],
+    [50, true],
+    [50.01, false],
     [null, false],
   ] as const) {
-    it(`BB01 monthly fee ${fee}: matches=${expected} for budget 300`, async () => {
+    it(`BB01 hourly fee ${fee === null ? "missing" : fee.toFixed(2)}: matches=${expected} for budget 50/hour`, async () => {
       const { matching, context } = matchingFixture();
+      Object.assign(context.preferences, { budget: 50, budget_unit: "HOURLY" });
+      const centreId = "bb01-hourly-centre";
       const result = await matching.evaluateCandidate(
         context,
-        centreFixture({ fee_per_month: fee }),
+        centreFixture({
+          centre_id: centreId,
+          fee_per_month: null,
+          offerings: [
+            {
+              subject: "MATHEMATICS",
+              level: "P3",
+              tutoringType: "GROUP",
+              hourlyRate: fee,
+            },
+          ],
+          sessions: [
+            sessionFixture({
+              centre_id: centreId,
+              subject: "MATHEMATICS",
+              level: "P3",
+              tutoring_type: "GROUP",
+            }),
+          ],
+        }),
       );
+      assert.equal(result.fee, fee);
+      assert.equal(result.feeUnit, "HOURLY");
+      assert.equal(result.monthlyFee, null);
       assert.equal(result.matches, expected);
       assert.equal(
         result.failure?.category ?? null,

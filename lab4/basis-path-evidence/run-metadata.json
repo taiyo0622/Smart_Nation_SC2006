@@ -1,0 +1,76 @@
+{
+  "date_singapore": "2026-11-20",
+  "application_baseline": "e1f21a43c4f46e5002ae8d9e5ca6d090a8c1e4cf",
+  "node": "25.6.1",
+  "scope": "Synthetic fixtures; no hosted database or live services.",
+  "runs": [
+    {
+      "working_directory": "lab3",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=spec",
+        "test/matching-black-box.test.ts",
+        "test/matching-white-box.test.ts",
+        "test/domain.test.ts",
+        "test/matching-correctness.test.ts",
+        "test/hourly-offerings.test.ts",
+        "test/matching-basis-path.test.ts"
+      ],
+      "log": "combined-tests.txt",
+      "exit_code": 0,
+      "passed": 77,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "working_directory": "lab3",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=spec",
+        "test/matching-basis-path.test.ts",
+        "test/matching-black-box.test.ts"
+      ],
+      "log": "coursework-tests.txt",
+      "exit_code": 0,
+      "passed": 25,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "working_directory": "lab3",
+      "command": [
+        "./node_modules/.bin/tsc",
+        "--noEmit"
+      ],
+      "log": "backend-typecheck.txt",
+      "exit_code": 0
+    },
+    {
+      "working_directory": ".",
+      "command": [
+        "python3",
+        "lab4/basis-path-evidence/verify_graphs.py"
+      ],
+      "log": "graph-check.txt",
+      "exit_code": 0
+    }
+  ],
+  "sha256": {
+    "lab3/src/controls/MatchingControl.ts": "af2e65c2b70e702a836e66b2692ab27892742d126d02fc886791f6ddb88a31f8",
+    "lab3/test/matching-test.fixture.ts": "0dfca91e08f2b1059a505def1602c55f05b50c10d0dfde2d4b2bee3b1465929a",
+    "lab3/test/fixtures.ts": "de75f415c2e84afc28e2f10f3e80f6cb4f2e3e7d609e88a6e7852e559bcefa08",
+    "lab4/basis-path-evidence/graphs.json": "04d999d8fb7a9685a931dfddc2879c194aef4088fdda8bec8e5b5b42e03ef5eb",
+    "lab3/test/matching-black-box.test.ts": "fd3ce6a3390861549d1f25dd1208e4fb9aa57163acf1067889c646d073b2762d",
+    "lab3/test/matching-white-box.test.ts": "53d3e246240375389fec4a045debf2b347eeca338bbdefd96dbc06982c70858d",
+    "lab3/test/domain.test.ts": "8c0238511c49d9b8a8e8eba5fe4bbdd3313a1c41fcfcebd79596f68e2ec2780d",
+    "lab3/test/matching-correctness.test.ts": "c5635dfcddb456559d9415405a5431879dcf017002f333271168c82280da3f61",
+    "lab3/test/hourly-offerings.test.ts": "fbc22ba7c03dddd6e059f51310545cb93ae0ffd6b3662b5433f0613bd9e5d537",
+    "lab3/test/matching-basis-path.test.ts": "5c8fd22790fb85d1a06c199c6c7b31c996c89ae0b3abe401a3b93ce12785d4b4"
+  }
+}
