@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-11T19:03:30.433446+08:00",
+  "checks": [
+    {
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=spec",
+        "test/matching-basis-path.test.ts"
+      ],
+      "cwd": "lab3",
+      "exit_code": 0,
+      "log": "basis-tests.txt"
+    },
+    {
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-reporter=spec",
+        "test/matching-black-box.test.ts",
+        "test/matching-white-box.test.ts",
+        "test/domain.test.ts",
+        "test/matching-correctness.test.ts",
+        "test/hourly-offerings.test.ts",
+        "test/matching-basis-path.test.ts"
+      ],
+      "cwd": "lab3",
+      "exit_code": 0,
+      "log": "combined-tests.txt"
+    },
+    {
+      "command": [
+        "./node_modules/.bin/tsc",
+        "--noEmit"
+      ],
+      "cwd": "lab3",
+      "exit_code": 0,
+      "log": "backend-typecheck.txt"
+    },
+    {
+      "command": [
+        "python",
+        "lab4/basis-path-evidence/verify_graphs.py"
+      ],
+      "cwd": ".",
+      "exit_code": 0,
+      "log": "graph-check.txt"
+    }
+  ],
+  "sha256": {
+    "lab3/src/controls/MatchingControl.ts": "ed31f1d32c4c0de0630353d0ca390d810a078a87674aaf3f4583016291ee58e3",
+    "lab3/test/matching-test.fixture.ts": "e42be52021b5c980eafd93e694a421910cb6c404b76237629707b2a3b251d455",
+    "lab3/test/matching-black-box.test.ts": "10cd1c7470a4bd5578a63b54489c9db82a6fe441532ab064af651659a905fb12",
+    "lab3/test/matching-white-box.test.ts": "7f4c9840d8c5d6faa326a3a0ff5938d3664b64a223439109e0ce88e1e41a79cd",
+    "lab3/test/domain.test.ts": "4c5beaa0d2c2fc9c80748534ebd25cd621e11570bbe07e729e49168c9c1faf45",
+    "lab3/test/matching-correctness.test.ts": "207dcbe6e8336cbe3d5338c82e3d3cd4ce5b4a100e5e44ae0b52a51f0b6f43e6",
+    "lab3/test/hourly-offerings.test.ts": "10b81eb69c71ac0c11a835352d73c728c820c7a2a76358bd57d3fe4b79fcc2f9",
+    "lab3/test/matching-basis-path.test.ts": "b1acd6b79675b5dd31b1a201f5c82ce50ace81067536217404401f92b296e669",
+    "lab4/basis-path-evidence/graphs.json": "cf030557b30dd40eb3fe81dcd4fb06728649c2edd7b1ec254ddedf9ce0809ecf",
+    "lab4/basis-path-evidence/01-worksheet.md": "935d04fca0e7f2797d5bc09f7256dd49a5e44a9855872f9f3c2773fc2cb2e559"
+  }
+}

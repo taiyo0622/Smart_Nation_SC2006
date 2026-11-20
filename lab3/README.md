@@ -14,13 +14,13 @@ Every deliverable listed in the Lab 3 manual §4 is in [`deliverables/`](deliver
 | 4   | Application skeleton                                                            | [`deliverables/4-application-skeleton/`](deliverables/4-application-skeleton/README.md) (the code itself is in `src/`, `frontend/`, `prisma/` and `test/`) |
 | 5   | AI project-initialisation PDF report (§3.3.5) and the AI-generated skeleton zip | [`deliverables/5-ai-report/`](deliverables/5-ai-report/README.md)                                                                                          |
 
-Each diagram folder has a PDF and PNG export beside its editable `.excalidraw` master. Updated copies of the Lab 2 documents (SRS, data dictionary, analysis class diagrams, initial dialog map, technology stack report) are in [`reference/lab2-carryover/`](reference/lab2-carryover/README.md), and the earlier technology report is in [`reference/earlier-tech-report/`](reference/earlier-tech-report/README.md). Feature and API documentation is in [`docs/`](docs/README.md).
+Each diagram folder has a PDF and PNG export beside its editable Excalidraw master. See the [Lab 2 submission](../lab2/completed-documents-ver-2/README.md) for the earlier analysis and the [original technology-stack report](../lab2/completed-documents/TuitionFinder_SG_Technology_Stack_AI_Report.pdf) for the earlier recommendation. The [Lab 5 design index](../lab5/3.2/README.md) contains the final SRS, use cases, dictionary and diagrams.
 
 ## Current documents and edit workflow
 
 Latest implemented onboarding: [register centre first, add lessons after approval](docs/CENTRE_REGISTRATION.md). Registration is details-only, approved owners manage lessons separately, and a new centre stays hidden until its first complete lesson is published. No new migration is required for this split.
 
-All 29 Lab 2 documents and supporting files have Lab 3 copies, preserving both original folder structures. Start with [current feature documentation](docs/README.md) and the [coursework index](reference/lab2-carryover/README.md). The earlier technology report is retained in [reference/earlier-tech-report](reference/earlier-tech-report/README.md). The `lab2/` originals are unchanged. Future changes follow the root [WORKFLOW.md](../WORKFLOW.md) and update feature docs in place. The [feature audit](docs/FEATURE_AUDIT.md) records gaps; [task priorities](docs/TASK_PRIORITIES.md) orders remaining work and acceptance criteria. Neither authorises starting all items.
+The [feature documentation](docs/README.md) describes the implementation. Documentation updates follow the [team workflow](../WORKFLOW.md). The [feature audit](docs/FEATURE_AUDIT.md) records gaps; [task priorities](docs/TASK_PRIORITIES.md) orders remaining work and acceptance criteria. Neither authorises starting all items.
 
 Prisma ORM 6.12 manages the PostgreSQL schema and migration history. The Express runtime continues to use `pg` directly, keeping database access explicit.
 

@@ -14,4 +14,4 @@ The demo introduces TuitionFinder SG and walks through the parent, tuition centr
 
 For the UC-07 trace on slides 7–9, use the [final CD2 matching diagram](../3.2/diagrams-final/CD2_Parent_Discovery_and_Matching.png) alongside [MatchingControl](../../lab3/src/controls/MatchingControl.ts).
 
-The [release testing evidence](../../lab4/basis-path-evidence/01-worksheet.md) supports the hourly-budget and basis-path examples in the presentation.
+Slide 9 reports the [11 November presentation run](../../lab4/presentation-evidence/2026-11-11/README.md), when 79 matching tests passed. The 20 November release run passed 77. The [Lab 4 testing index](../../lab4/README.md) explains the change and links both results.

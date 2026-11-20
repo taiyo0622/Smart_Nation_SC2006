@@ -1,0 +1,27 @@
+▶ Basis paths: findMatches
+  ✔ F1-empty (2.76225ms)
+  ✔ F2-fresh (0.401541ms)
+  ✔ F3-expired (0.694708ms)
+  ✔ F4-capacity (1750.8385ms)
+  ✔ F5-provider (5.275208ms)
+  ✔ F6 callback supplement: no provider ID short-circuits snapshot check (0.2265ms)
+  ✔ F7 callback supplement: provider ID with snapshot remains available (0.326084ms)
+✔ Basis paths: findMatches (1761.397959ms)
+▶ Basis paths: reapplyRanking
+  ✔ R1-valid (0.776458ms)
+  ✔ R2-missing (0.369167ms)
+  ✔ R3-actor (0.415334ms)
+  ✔ R4-child (0.164417ms)
+  ✔ R5-expired (0.227125ms)
+  ✔ R6-inputs (0.337583ms)
+  ✔ R7-count (0.177333ms)
+  ✔ R8-content (0.235333ms)
+✔ Basis paths: reapplyRanking (3.14025ms)
+ℹ tests 15
+ℹ suites 2
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2050.332541

@@ -12,4 +12,4 @@ This folder contains the demo materials for TuitionFinder SG.
 
 The demo introduces TuitionFinder SG and walks through the parent, tuition centre and administrator workflows. The presentation also covers the system design and software engineering practices used in the project.
 
-The [release testing evidence](../basis-path-evidence/01-worksheet.md) supports the hourly-budget and basis-path examples in the presentation.
+Slide 9 reports the [11 November presentation run](../presentation-evidence/2026-11-11/README.md), when 79 matching tests passed. The 20 November release run passed 77. The [Lab 4 testing index](../README.md) explains the change and links both results.

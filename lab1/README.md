@@ -1,6 +1,8 @@
 # SC2006 Lab 1 — TuitionFinder SG
 
-Earlier requirements-elicitation baseline, revised on 10 September 2026. Use the [Lab 2 documents](../lab2/README.md) for the latest requirements and analysis.
+The original Lab 1 submission contains the [v1.2 AI critique](original-v1.2/TuitionFinder_SG_AI_Critique.pdf), [v1.2 requirements](original-v1.2/TuitionFinder_SG_SRS.pdf), [use-case diagram](original-v1.2/Use-Case-Diagram.jpeg) and [v1.2 use-case descriptions](original-v1.2/TuitionFinder_SG_Use_Cases.pdf). These files come from the [original team submission](https://github.com/softwarelab3/2006-TDDA-T5/tree/18bb71a7af273114df01801d327134bb93c6b97f/lab1).
+
+The table below lists the later 10 September revisions. Subsequent analysis is in [Lab 2](../lab2/completed-documents-ver-2/README.md), and the final requirements and models are in [Lab 5](../lab5/3.2/README.md).
 
 ## Documents
 

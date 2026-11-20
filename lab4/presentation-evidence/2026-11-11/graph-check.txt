@@ -1,0 +1,2 @@
+findMatches: E=15, N=12, V(G)=5; 5 valid paths, vector rank=5, all graph edges covered: PASS
+reapplyRanking: E=20, N=14, V(G)=8; 8 valid paths, vector rank=8, all graph edges covered: PASS

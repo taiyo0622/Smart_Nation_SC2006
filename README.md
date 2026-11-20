@@ -1,13 +1,21 @@
 # TuitionFinder SG — SC2006
 
-A Singapore tuition-centre discovery and comparison project with Parent, tuition-centre and System Administrator roles.
+TuitionFinder SG helps Singapore parents find and compare lessons, tuition centres publish offerings, and administrators review registrations.
 
-Use [WORKFLOW.md](WORKFLOW.md) for agreed documentation-first edit cycles. Current working specifications are copied and revised under [Lab 3 documents](lab3/reference/lab2-carryover/README.md); Lab 1/2 files remain historical submissions.
+## Final submission
 
-- [Lab 1 — requirements elicitation](lab1/README.md)
-- [Lab 2 — requirements analysis](lab2/README.md)
-- [Lab 3 — design and implementation](lab3/README.md)
-- [Lab 4 — coding-agent exercise and demo preparation](lab4/)
-- [Lab 5 — submission documents and final demo](lab5/README.md)
+- [Final requirements, use cases, data dictionary and design diagrams](lab5/3.2/README.md)
+- [Demo video](lab5/3.3/TuitionFinder-Final-Demo-Video.mp4) · [Presentation slides and script](lab5/3.3/README.md)
+- [Lab 4 testing evidence and results by date](lab4/README.md)
 
-The non-Docker application boilerplate begins under `lab3/`. Earlier Lab 1 and Lab 2 work remains available as the requirements and analysis baseline.
+## Lab deliverables
+
+| Lab | Deliverables |
+| --- | --- |
+| [Lab 1](lab1/README.md) | Original AI critique, requirements, use-case model and UI mockups |
+| [Lab 2](lab2/completed-documents-ver-2/README.md) | Requirements analysis, class diagrams, dialog map and technology-stack report |
+| [Lab 3](lab3/README.md) | Software design, architecture, application source and setup |
+| [Lab 4](lab4/README.md) | Prototype, testing, coding-agent reflections and demo preparation |
+| [Lab 5](lab5/README.md) | Final documents and recorded demonstration |
+
+The team’s documentation and development workflow is described in [WORKFLOW.md](WORKFLOW.md).

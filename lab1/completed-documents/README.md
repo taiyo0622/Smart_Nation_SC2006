@@ -1,6 +1,6 @@
 # Lab 1 completed documents
 
-This folder retains the earlier elicitation baseline. The [Lab 2 documents](../../lab2/README.md) contain the latest requirements and analysis.
+This folder contains the revised Lab 1 elicitation baseline. The [Lab 1 index](../README.md) links the original v1.2 critique and model. The [Lab 2 analysis](../../lab2/completed-documents-ver-2/README.md) and [final Lab 5 specifications](../../lab5/3.2/README.md) document subsequent revisions.
 
 | Deliverable | Revision |
 | --- | --- |
