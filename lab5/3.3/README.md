@@ -12,4 +12,6 @@ This folder contains the final demo materials for TuitionFinder SG.
 
 The demo introduces TuitionFinder SG and walks through the parent, tuition centre and administrator workflows. The presentation also covers the system design and software engineering practices used in the project.
 
+For the UC-07 trace on slides 7–9, use the [final CD2 matching diagram](../3.2/diagrams-final/CD2_Parent_Discovery_and_Matching.png) alongside [MatchingControl](../../lab3/src/controls/MatchingControl.ts).
+
 The [release testing evidence](../../lab4/basis-path-evidence/01-worksheet.md) supports the hourly-budget and basis-path examples in the presentation.
